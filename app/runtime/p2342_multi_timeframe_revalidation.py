@@ -34,12 +34,12 @@ def evaluate(symbol,side,context):
     return RevalidationResult(
         symbol=symbol,
         side=side,
-        m1=context.get("m1",False),
-        m5=context.get("m5",False),
-        m15=context.get("m15",False),
-        h1=context.get("h1",False),
-        trend_filter=context.get("trend_filter",False),
-        volatility_filter=context.get("volatility_filter",False),
-        session_filter=context.get("session_filter",False),
-        support_resistance_filter=context.get("support_resistance_filter",False)
+        m1=context.get("m1"),
+        m5=context.get("m5"),
+        m15=context.get("m15"),
+        h1=context.get("h1"),
+        trend_filter=context.get("trend_filter"),
+        volatility_filter=context.get("volatility_filter"),
+        session_filter=context.get("session_filter"),
+        support_resistance_filter=context.get("support_resistance_filter")
     )
