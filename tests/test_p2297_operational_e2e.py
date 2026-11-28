@@ -19,7 +19,7 @@ class OperationalE2E(unittest.TestCase):
             cfg=default_ftmo_config()
             cfg.update(spread=0.0001,slippage=0.00001,commission=0.01)
             (root/"config.json").write_text(json.dumps(cfg))
-            env={"MIND_STRATEGY_KEY_HEX":key.hex(),"MIND_STRATEGY_REGISTRY_PATH":str(path),"MIND_STRATEGY_REGISTRY_SHA256":hashlib.sha256(envelope).hexdigest()}
+            env={"MIND_STRATEGY_MIN_ISSUED_AT":payload["issued_at"],"MIND_STRATEGY_KEY_HEX":key.hex(),"MIND_STRATEGY_REGISTRY_PATH":str(path),"MIND_STRATEGY_REGISTRY_SHA256":hashlib.sha256(envelope).hexdigest()}
             cwd=os.getcwd()
             try:
                 os.chdir(root)
@@ -36,6 +36,8 @@ class OperationalE2E(unittest.TestCase):
                     self.assertEqual(result["paper_broker"]["decision"],"PAPER_ORDER_ACCEPTED")
                     self.assertEqual(result["production"],"BLOCKED")
                     self.assertEqual(g.submit_order("PAPER",dict(trade,strategy_id="unknown"),regime,genome)["decision"],"REJECT_ORDER")
+                    with patch.dict(os.environ,{"MIND_STRATEGY_MIN_ISSUED_AT":now.isoformat()}):
+                        self.assertEqual(gateway().submit_order("PAPER",trade,regime,genome)["decision"],"REJECT_ORDER")
                     path.write_bytes(envelope+b" ")
                     self.assertEqual(gateway().submit_order("PAPER",trade,regime,genome)["decision"],"REJECT_ORDER")
                     self.assertEqual(len((root/"broker.jsonl").read_text().splitlines()),1)
