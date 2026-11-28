@@ -1,6 +1,13 @@
 from __future__ import annotations
+from math import isfinite
 
 def institutional_targets(ctx: dict) -> dict:
+    try:
+        return _institutional_targets(ctx)
+    except (ValueError, TypeError, KeyError, OverflowError):
+        return {"approved":False,"decision":"BLOCK_INVALID_INPUT","mode":"PAPER_ONLY","real_orders":"FORBIDDEN"}
+
+def _institutional_targets(ctx: dict) -> dict:
     entry=float(ctx["entry"])
     stop=float(ctx["stop"])
     side=str(ctx["side"]).upper()
@@ -14,6 +21,10 @@ def institutional_targets(ctx: dict) -> dict:
     vwap=float(ctx.get("vwap", entry))
     round_number=float(ctx.get("round_number", entry))
 
+    if side not in {"BUY", "SELL"} or not all(isfinite(v) and v > 0 for v in (entry, stop, swing_high, swing_low, session_high, session_low, liquidity_high, liquidity_low, vwap, round_number)) or not isfinite(atr) or atr < 0:
+        raise ValueError("INVALID_MARKET_INPUT")
+    if (side == "BUY" and stop >= entry) or (side == "SELL" and stop <= entry) or swing_high < swing_low or session_high < session_low or liquidity_high < liquidity_low:
+        raise ValueError("INVALID_MARKET_STRUCTURE")
     risk=abs(entry-stop)
     if risk<=0:
         return {"approved":False,"decision":"BLOCK_INVALID_RISK","mode":"PAPER_ONLY","real_orders":"FORBIDDEN"}
@@ -51,7 +62,9 @@ def institutional_targets(ctx: dict) -> dict:
         partial_1=entry-risk
         partial_2=entry-risk*2
 
-    rr=round(rr,2)
+    if not isfinite(rr) or not isfinite(target) or target <= 0:
+        raise ValueError("INVALID_TARGET")
+    # Approval uses unrounded risk/reward.
 
     if rr < 2:
         decision="BLOCK_TARGET_BELOW_2R"
