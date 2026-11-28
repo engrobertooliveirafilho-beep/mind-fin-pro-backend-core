@@ -51,4 +51,9 @@ def load_operational_registry():
     envelope = json.loads(raw)
     if set(envelope) != {"payload", "signature"}:
         raise ValueError("ENVELOPE_SCHEMA")
-    return StrategyRegistry(envelope["payload"], envelope["signature"], key)
+    registry = StrategyRegistry(envelope["payload"], envelope["signature"], key)
+    # Independently maintained minimum issuance timestamp; mandatory for operational use.
+    floor = datetime.fromisoformat(os.environ["MIND_STRATEGY_MIN_ISSUED_AT"])
+    if floor.utcoffset() is None or registry._issued < floor:
+        raise ValueError("REGISTRY_ROLLBACK")
+    return registry
