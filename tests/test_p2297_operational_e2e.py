@@ -1,4 +1,4 @@
-import unittest, tempfile, os, json, hashlib, hmac, secrets
+import unittest, tempfile, os, json, hashlib, hmac, secrets, sqlite3
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
@@ -19,7 +19,11 @@ class OperationalE2E(unittest.TestCase):
             cfg=default_ftmo_config()
             cfg.update(spread=0.0001,slippage=0.00001,commission=0.01)
             (root/"config.json").write_text(json.dumps(cfg))
-            env={"MIND_STRATEGY_MIN_ISSUED_AT":payload["issued_at"],"MIND_STRATEGY_KEY_HEX":key.hex(),"MIND_STRATEGY_REGISTRY_PATH":str(path),"MIND_STRATEGY_REGISTRY_SHA256":hashlib.sha256(envelope).hexdigest()}
+            state=root/"state.sqlite"
+            with sqlite3.connect(state) as db:
+                db.execute("CREATE TABLE registry_floor (id INTEGER PRIMARY KEY, issued TEXT NOT NULL, digest TEXT NOT NULL)")
+                db.execute("INSERT INTO registry_floor VALUES (1,?,?)",(payload["issued_at"],hashlib.sha256(envelope).hexdigest()))
+            env={"MIND_STRATEGY_STATE_PATH":str(state),"MIND_STRATEGY_MIN_ISSUED_AT":payload["issued_at"],"MIND_STRATEGY_KEY_HEX":key.hex(),"MIND_STRATEGY_REGISTRY_PATH":str(path),"MIND_STRATEGY_REGISTRY_SHA256":hashlib.sha256(envelope).hexdigest()}
             cwd=os.getcwd()
             try:
                 os.chdir(root)
@@ -38,6 +42,9 @@ class OperationalE2E(unittest.TestCase):
                     self.assertEqual(g.submit_order("PAPER",dict(trade,strategy_id="unknown"),regime,genome)["decision"],"REJECT_ORDER")
                     with patch.dict(os.environ,{"MIND_STRATEGY_MIN_ISSUED_AT":now.isoformat()}):
                         self.assertEqual(gateway().submit_order("PAPER",trade,regime,genome)["decision"],"REJECT_ORDER")
+                    with sqlite3.connect(state) as db:
+                        db.execute("UPDATE registry_floor SET issued=? WHERE id=1",(now.isoformat(),))
+                    self.assertEqual(gateway().submit_order("PAPER",trade,regime,genome)["decision"],"REJECT_ORDER")
                     path.write_bytes(envelope+b" ")
                     self.assertEqual(gateway().submit_order("PAPER",trade,regime,genome)["decision"],"REJECT_ORDER")
                     self.assertEqual(len((root/"broker.jsonl").read_text().splitlines()),1)
