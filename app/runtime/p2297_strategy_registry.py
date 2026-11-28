@@ -56,4 +56,25 @@ def load_operational_registry():
     floor = datetime.fromisoformat(os.environ["MIND_STRATEGY_MIN_ISSUED_AT"])
     if floor.utcoffset() is None or registry._issued < floor:
         raise ValueError("REGISTRY_ROLLBACK")
+    enforce_monotonic(os.environ["MIND_STRATEGY_STATE_PATH"], registry._issued, hashlib.sha256(raw).hexdigest())
     return registry
+
+def enforce_monotonic(path, issued, digest):
+    """Serialize updates across processes; state directory must be externally protected."""
+    import sqlite3
+    from pathlib import Path
+    if not Path(path).is_file():
+        raise ValueError("REGISTRY_STATE_NOT_PROVISIONED")
+    db = sqlite3.connect(path, timeout=5, isolation_level=None)
+    try:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute("SELECT issued, digest FROM registry_floor WHERE id=1").fetchone()
+        if row is None:
+            raise ValueError("REGISTRY_STATE_MISSING")
+        previous = datetime.fromisoformat(row[0])
+        if issued < previous or (issued == previous and digest != row[1]):
+            raise ValueError("REGISTRY_MONOTONIC_VIOLATION")
+        db.execute("UPDATE registry_floor SET issued=?, digest=? WHERE id=1", (issued.isoformat(), digest))
+        db.commit()
+    finally:
+        db.close()
