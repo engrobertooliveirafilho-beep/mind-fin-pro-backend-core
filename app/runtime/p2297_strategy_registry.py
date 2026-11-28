@@ -44,7 +44,7 @@ def load_operational_registry():
     """Read externally provisioned key and pinned registry envelope; never log secrets."""
     import os
     from pathlib import Path
-    key = bytes.fromhex(os.environ["MIND_STRATEGY_KEY_HEX"])
+    key = read_dpapi_key(os.environ["MIND_STRATEGY_KEY_PATH"])
     raw = Path(os.environ["MIND_STRATEGY_REGISTRY_PATH"]).read_bytes()
     if not hmac.compare_digest(hashlib.sha256(raw).hexdigest(), os.environ["MIND_STRATEGY_REGISTRY_SHA256"]):
         raise ValueError("REGISTRY_PIN_MISMATCH")
@@ -78,3 +78,30 @@ def enforce_monotonic(path, issued, digest):
         db.commit()
     finally:
         db.close()
+
+def read_dpapi_key(path):
+    """Decrypt a CurrentUser DPAPI blob without shell or environment plaintext."""
+    import ctypes as ct
+    from ctypes import wintypes as wt
+    from pathlib import Path
+    class Blob(ct.Structure):
+        _fields_ = [("cbData", wt.DWORD), ("pbData", ct.POINTER(ct.c_ubyte))]
+    raw = Path(path).read_bytes()
+    buf = (ct.c_ubyte * len(raw)).from_buffer_copy(raw)
+    src, dst = Blob(len(raw), buf), Blob()
+    crypt = ct.WinDLL("crypt32", use_last_error=True)
+    kernel = ct.WinDLL("kernel32", use_last_error=True)
+    decrypt = crypt.CryptUnprotectData
+    decrypt.argtypes = [ct.POINTER(Blob), ct.c_void_p, ct.c_void_p, ct.c_void_p, ct.c_void_p, wt.DWORD, ct.POINTER(Blob)]
+    decrypt.restype = wt.BOOL
+    kernel.LocalFree.argtypes = [ct.c_void_p]
+    kernel.LocalFree.restype = ct.c_void_p
+    if not decrypt(ct.byref(src), None, None, None, None, 1, ct.byref(dst)):
+        raise ct.WinError(ct.get_last_error())
+    try:
+        if dst.cbData != 32:
+            raise ValueError("INVALID_DPAPI_KEY_LENGTH")
+        return ct.string_at(dst.pbData, dst.cbData)
+    finally:
+        ct.memset(dst.pbData, 0, dst.cbData)
+        kernel.LocalFree(dst.pbData)
