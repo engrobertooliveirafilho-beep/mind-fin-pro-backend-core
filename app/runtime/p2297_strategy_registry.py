@@ -39,3 +39,16 @@ class StrategyRegistry:
     def __call__(self, strategy_id):
         self._check_time()
         return dict(self._records[strategy_id])
+
+def load_operational_registry():
+    """Read externally provisioned key and pinned registry envelope; never log secrets."""
+    import os
+    from pathlib import Path
+    key = bytes.fromhex(os.environ["MIND_STRATEGY_KEY_HEX"])
+    raw = Path(os.environ["MIND_STRATEGY_REGISTRY_PATH"]).read_bytes()
+    if not hmac.compare_digest(hashlib.sha256(raw).hexdigest(), os.environ["MIND_STRATEGY_REGISTRY_SHA256"]):
+        raise ValueError("REGISTRY_PIN_MISMATCH")
+    envelope = json.loads(raw)
+    if set(envelope) != {"payload", "signature"}:
+        raise ValueError("ENVELOPE_SCHEMA")
+    return StrategyRegistry(envelope["payload"], envelope["signature"], key)
