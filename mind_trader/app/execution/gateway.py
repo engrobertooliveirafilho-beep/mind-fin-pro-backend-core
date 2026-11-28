@@ -1,6 +1,7 @@
 import json, uuid, math
 from app.runtime.p2343_post_loss_governance_gate import post_loss_gate
 from app.runtime.p2297_approval_guard import eligibility
+from app.runtime.p2297_strategy_registry import load_operational_registry
 from pathlib import Path
 from datetime import datetime, UTC
 from mind_trader.app.engines.core import RiskGuardian, FTMOGuardian, FTMOConfig, TradeIntent
@@ -27,6 +28,11 @@ def ftmo_config_from_ruleset(config):
 
 class ExecutionGateway:
     def __init__(self, ledger_path="mind_trader/logs/P8.41_EXECUTION_LEDGER.jsonl", ftmo_config_path="mind_trader/config/ftmo_ruleset.json", paper_session_path="mind_trader/logs/P8.48_PAPER_SESSION.json", paper_day_ledger_path="mind_trader/logs/P8.48_PAPER_DAY_LEDGER.jsonl", paper_broker_ledger_path="mind_trader/logs/P8.95_PAPER_BROKER_LEDGER.jsonl", trusted_context_provider=None, trusted_strategy_resolver=None):
+        if trusted_strategy_resolver is None:
+            try:
+                trusted_strategy_resolver=load_operational_registry()
+            except Exception:
+                trusted_strategy_resolver=None
         self.trusted_strategy_resolver=trusted_strategy_resolver
         self.trusted_context_provider=trusted_context_provider
         self.risk=RiskGuardian()
@@ -158,6 +164,10 @@ class ExecutionGateway:
         if allowed and mode=="PAPER":
             paper_order={"symbol":trade.symbol,"side":trade_dict.get("side","BUY"),"entry":trade.entry,"stop":trade.stop,"target":trade.target,"risk_amount":trade.risk_amount,"strategy_id":trade.strategy_id}
             paper_broker=paper_route_order(paper_order,ledger_path=self.paper_broker_ledger_path,ftmo_config_path=self.paper.ftmo_config_path)
+
+        if allowed and mode=="PAPER":
+            allowed=bool(paper_broker and paper_broker.get("decision")=="PAPER_ORDER_ACCEPTED")
+            checks.append({"layer":"PAPER_BROKER","ok":allowed,"reason":paper_broker.get("decision") if paper_broker else "MISSING_BROKER_RESULT"})
 
         return write_execution_ledger({"mode":mode,"symbol":trade.symbol,"strategy_id":trade.strategy_id,"genome_id":genome.get("genome_id"),"regime":regime_report.get("regime"),"ftmo_config_version":self.ftmo_ruleset.get("version"),"ftmo_config_hash":self.ftmo_config_valid.get("hash"),"checks":checks,"paper_broker":paper_broker,"decision":"ACCEPT_SIMULATED_ORDER" if allowed else "REJECT_ORDER","order_status":"SIMULATED_ACCEPTED" if allowed else "SIMULATED_REJECTED","production":"BLOCKED","real_broker_routing":"DISABLED","edge_claim":"NONE"},self.ledger_path)
 
