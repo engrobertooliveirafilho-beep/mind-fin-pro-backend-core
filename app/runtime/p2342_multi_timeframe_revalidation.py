@@ -14,6 +14,8 @@ class RevalidationResult:
     support_resistance_filter:bool
 
     def approved(self):
+        if any(type(v) is not bool for v in (self.m1, self.m5, self.m15, self.h1, self.trend_filter, self.volatility_filter, self.session_filter, self.support_resistance_filter)):
+            return False
         score=sum([
             self.m1,
             self.m5,
@@ -27,6 +29,8 @@ class RevalidationResult:
         return score >= 7
 
 def evaluate(symbol,side,context):
+    if not isinstance(context, dict):
+        context = {}
     return RevalidationResult(
         symbol=symbol,
         side=side,
