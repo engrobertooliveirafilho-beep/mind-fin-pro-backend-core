@@ -152,7 +152,7 @@ def verified_features(payload, expected_sha256, symbol, timeframe, as_of):
     vol_state="HIGH" if atr_pct and atr_pct>0.08 else ("LOW" if atr_pct and atr_pct<0.02 else "NORMAL")
 
 
-    frame = pd.DataFrame([dict(x, time=x["open_time"]) for x in rows])
+    frame = pd.DataFrame([{**{k: x[k] for k in ("open", "high", "low", "close")}, "time": x["open_time"]} for x in rows])
     result = add_features(frame)
     return {"symbol": symbol, "timeframe": timeframe, "sha256": verified["sha256"],
             "as_of": verified["as_of"], "last_close": r["close_time"],
@@ -162,3 +162,10 @@ def verified_features(payload, expected_sha256, symbol, timeframe, as_of):
                        "volatility_state": vol_state,
                        "session": session(datetime.fromisoformat(r["open_time"]).hour)},
             "dna": result.iloc[-1].to_dict()}
+
+
+def authenticated_features(payload, manifest, signature, trusted_keys, symbol, timeframe, as_of):
+    """Verify producer identity before extracting causal OHLC features."""
+    from app.runtime.p2342_manifest_auth import authenticate_candles
+    authenticate_candles(payload, manifest, signature, trusted_keys, symbol, timeframe, as_of)
+    return verified_features(payload, manifest["sha256"], symbol, timeframe, as_of)
