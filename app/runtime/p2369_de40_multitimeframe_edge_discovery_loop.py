@@ -65,6 +65,17 @@ def load_candles(path: Path, limit: Optional[int] = None) -> List[Candle]:
     return out
 
 
+def load_verified_candles(payload, expected_sha256, symbol, timeframe, as_of):
+    from app.runtime.p2342_candle_contract import validate_candles
+    verified = validate_candles(payload, expected_sha256, symbol, timeframe, as_of)
+    if len(verified["candles"]) < 500:
+        raise ValueError("insufficient candles")
+    candles = [Candle(index=i, time=row["close_time"], open=row["open"],
+                      high=row["high"], low=row["low"], close=row["close"])
+               for i, row in enumerate(verified["candles"])]
+    return candles, verified["sha256"]
+
+
 def sma(values: List[float], i: int, period: int):
     if i - period + 1 < 0:
         return None
