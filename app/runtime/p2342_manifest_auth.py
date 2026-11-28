@@ -7,6 +7,8 @@ from app.runtime.p2342_candle_contract import validate_candles
 def authenticate_candles(payload, manifest, signature, trusted_keys, symbol, timeframe, as_of):
     if not isinstance(manifest, dict) or set(manifest) != {"key_id", "symbol", "timeframe", "as_of", "sha256"}:
         raise ValueError("MANIFEST_SCHEMA")
+    if any(not isinstance(manifest[k], str) or not manifest[k] for k in manifest):
+        raise ValueError("MANIFEST_FIELD_TYPE")
     key = trusted_keys.get(manifest["key_id"])
     if not isinstance(key, bytes) or len(key) < 32:
         raise ValueError("UNTRUSTED_KEY")
