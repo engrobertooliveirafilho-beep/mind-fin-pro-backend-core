@@ -1,6 +1,7 @@
 import unittest, tempfile, os, json, hashlib, hmac, secrets, sqlite3
 from pathlib import Path
 from contextlib import closing
+from app.runtime.p2297_strategy_registry import state_mac
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 from mind_trader.app.execution.gateway import ExecutionGateway
@@ -22,13 +23,13 @@ class OperationalE2E(unittest.TestCase):
             (root/"config.json").write_text(json.dumps(cfg))
             state=root/"state.sqlite"
             with closing(sqlite3.connect(state)) as db, db:
-                db.execute("CREATE TABLE registry_floor (id INTEGER PRIMARY KEY, issued TEXT NOT NULL, digest TEXT NOT NULL)")
-                db.execute("INSERT INTO registry_floor VALUES (1,?,?)",(payload["issued_at"],hashlib.sha256(envelope).hexdigest()))
-            env={"MIND_STRATEGY_STATE_PATH":str(state),"MIND_STRATEGY_MIN_ISSUED_AT":payload["issued_at"],"MIND_STRATEGY_KEY_HEX":key.hex(),"MIND_STRATEGY_REGISTRY_PATH":str(path),"MIND_STRATEGY_REGISTRY_SHA256":hashlib.sha256(envelope).hexdigest()}
+                db.execute("CREATE TABLE registry_floor (id INTEGER PRIMARY KEY, issued TEXT NOT NULL, digest TEXT NOT NULL, mac TEXT NOT NULL)")
+                db.execute("INSERT INTO registry_floor VALUES (1,?,?,?)",(payload["issued_at"],hashlib.sha256(envelope).hexdigest(),state_mac(key,payload["issued_at"],hashlib.sha256(envelope).hexdigest())))
+            env={"MIND_STRATEGY_STATE_PATH":str(state),"MIND_STRATEGY_MIN_ISSUED_AT":payload["issued_at"],"MIND_STRATEGY_KEY_PATH":str(root/"fixture.dpapi"),"MIND_STRATEGY_REGISTRY_PATH":str(path),"MIND_STRATEGY_REGISTRY_SHA256":hashlib.sha256(envelope).hexdigest()}
             cwd=os.getcwd()
             try:
                 os.chdir(root)
-                with patch.dict(os.environ,env):
+                with patch.dict(os.environ,env), patch('app.runtime.p2297_strategy_registry.read_dpapi_key',return_value=key):
                     def gateway():
                         return ExecutionGateway(ledger_path=str(root/"execution.jsonl"),ftmo_config_path=str(root/"config.json"),paper_session_path=str(root/"session.json"),paper_day_ledger_path=str(root/"day.jsonl"),paper_broker_ledger_path=str(root/"broker.jsonl"))
                     g=gateway()
@@ -44,7 +45,7 @@ class OperationalE2E(unittest.TestCase):
                     with patch.dict(os.environ,{"MIND_STRATEGY_MIN_ISSUED_AT":now.isoformat()}):
                         self.assertEqual(gateway().submit_order("PAPER",trade,regime,genome)["decision"],"REJECT_ORDER")
                     with closing(sqlite3.connect(state)) as db, db:
-                        db.execute("UPDATE registry_floor SET issued=? WHERE id=1",(now.isoformat(),))
+                        db.execute("UPDATE registry_floor SET issued=?, mac=? WHERE id=1",(now.isoformat(),state_mac(key,now.isoformat(),hashlib.sha256(envelope).hexdigest())))
                     self.assertEqual(gateway().submit_order("PAPER",trade,regime,genome)["decision"],"REJECT_ORDER")
                     path.write_bytes(envelope+b" ")
                     self.assertEqual(gateway().submit_order("PAPER",trade,regime,genome)["decision"],"REJECT_ORDER")
