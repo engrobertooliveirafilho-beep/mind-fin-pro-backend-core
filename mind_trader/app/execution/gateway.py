@@ -1,5 +1,6 @@
 import json, uuid, math
 from app.runtime.p2343_post_loss_governance_gate import post_loss_gate
+from app.runtime.p2297_approval_guard import eligibility
 from pathlib import Path
 from datetime import datetime, UTC
 from mind_trader.app.engines.core import RiskGuardian, FTMOGuardian, FTMOConfig, TradeIntent
@@ -25,7 +26,8 @@ def ftmo_config_from_ruleset(config):
     return FTMOConfig(account_size=config["account_size"],profit_target=config["profit_target"],max_daily_loss=config["max_daily_loss"],max_total_loss=config["max_total_loss"],max_daily_trades=config["max_daily_trades"],allowed_symbols=tuple(config["allowed_symbols"]),restricted_symbols=tuple(config["restricted_symbols"]),restricted_news_events=config["restricted_news_events"])
 
 class ExecutionGateway:
-    def __init__(self, ledger_path="mind_trader/logs/P8.41_EXECUTION_LEDGER.jsonl", ftmo_config_path="mind_trader/config/ftmo_ruleset.json", paper_session_path="mind_trader/logs/P8.48_PAPER_SESSION.json", paper_day_ledger_path="mind_trader/logs/P8.48_PAPER_DAY_LEDGER.jsonl", paper_broker_ledger_path="mind_trader/logs/P8.95_PAPER_BROKER_LEDGER.jsonl", trusted_context_provider=None):
+    def __init__(self, ledger_path="mind_trader/logs/P8.41_EXECUTION_LEDGER.jsonl", ftmo_config_path="mind_trader/config/ftmo_ruleset.json", paper_session_path="mind_trader/logs/P8.48_PAPER_SESSION.json", paper_day_ledger_path="mind_trader/logs/P8.48_PAPER_DAY_LEDGER.jsonl", paper_broker_ledger_path="mind_trader/logs/P8.95_PAPER_BROKER_LEDGER.jsonl", trusted_context_provider=None, trusted_strategy_resolver=None):
+        self.trusted_strategy_resolver=trusted_strategy_resolver
         self.trusted_context_provider=trusted_context_provider
         self.risk=RiskGuardian()
         cfg,val=load_ftmo_config(ftmo_config_path)
@@ -98,6 +100,26 @@ class ExecutionGateway:
             return {"layer":"POST_LOSS","ok":False,"reason":"POST_LOSS_PROVENANCE_BLOCK",
                     "error_type":type(exc).__name__}
 
+    def _strategy_check(self, trade_dict):
+        try:
+            strategy_id=trade_dict["strategy_id"]
+            if not isinstance(strategy_id,str) or not strategy_id.strip():
+                raise ValueError("INVALID_STRATEGY_ID")
+            record=self.trusted_strategy_resolver(strategy_id)
+            if record["strategy_id"] != strategy_id or record["symbol"] != trade_dict["symbol"]:
+                raise ValueError("STRATEGY_IDENTITY_MISMATCH")
+            family=record["family"]
+            if not isinstance(family,str) or not family.strip():
+                raise ValueError("INVALID_FAMILY")
+            if family.strip().upper() in {"VWAP_REVERSION","LIQUIDITY_SWEEP_REVERSAL"}:
+                reason=eligibility(family.strip().upper(),record["confirmation"],record)
+                return {"layer":"STRATEGY_AUTHORITY","ok":False,"reason":reason}
+            if record["execution_status"] != "PAPER_EXECUTION_APPROVED":
+                raise ValueError("STRATEGY_NOT_APPROVED")
+            return {"layer":"STRATEGY_AUTHORITY","ok":True,"reason":"TRUSTED_REGISTRY_APPROVED"}
+        except Exception:
+            return {"layer":"STRATEGY_AUTHORITY","ok":False,"reason":"STRATEGY_AUTHORITY_BLOCK"}
+
     def submit_order(self, mode, trade_dict, regime_report, genome):
         if mode in LIVE_MODE_TO_ACTION:
             lock=institutional_live_lock(LIVE_MODE_TO_ACTION[mode],{"mode":mode,"trade":trade_dict})
@@ -108,6 +130,10 @@ class ExecutionGateway:
 
         if not self.ftmo or not self.ftmo_config_valid.get("valid"):
             return write_execution_ledger({"mode":mode,"decision":"BLOCKED_INVALID_FTMO_CONFIG","ftmo_config_validation":self.ftmo_config_valid,"production":"BLOCKED","edge_claim":"NONE"},self.ledger_path)
+
+        strategy_check=self._strategy_check(trade_dict)
+        if not strategy_check["ok"]:
+            return write_execution_ledger({"mode":mode,"decision":"REJECT_ORDER","checks":[strategy_check],"production":"BLOCKED","real_broker_routing":"DISABLED","edge_claim":"NONE"},self.ledger_path)
 
         session_check=self.paper.pre_trade_check(trade_dict.get("risk_amount",0))
         if mode=="PAPER" and not session_check["allowed"]:
@@ -120,7 +146,7 @@ class ExecutionGateway:
         trade=TradeIntent(mode="FTMO_EVALUATION_SIMULATION_MODE",symbol=trade_dict["symbol"],strategy_id=trade_dict["strategy_id"],regime=regime_report.get("regime","UNDEFINED"),entry=trade_dict["entry"],stop=trade_dict.get("stop"),target=trade_dict["target"],risk_amount=trade_dict["risk_amount"],open_risk=trade_dict.get("open_risk",0),daily_pnl=trade_dict.get("daily_pnl",0),total_pnl=trade_dict.get("total_pnl",0),daily_trades=trade_dict.get("daily_trades",0),loss_streak=trade_dict.get("loss_streak",0),session_allowed=trade_dict.get("session_allowed",True),news_blocked=trade_dict.get("news_blocked",False))
 
         rule_audit=audit_rule_application(trade_dict,self.ftmo_ruleset)
-        checks=[post_loss]
+        checks=[strategy_check,post_loss]
         ok,reason=self.risk.validate(trade); checks.append({"layer":"RISK","ok":ok,"reason":reason})
         fok,freason=self.ftmo.validate(trade); checks.append({"layer":"FTMO_RULESET","ok":fok and rule_audit["decision"]=="ALLOW_FTMO_SIMULATION","reason":freason,"config_hash":self.ftmo_config_valid.get("hash")})
         rok,rreason=require_defined_regime(regime_report); checks.append({"layer":"REGIME","ok":rok,"reason":rreason})
