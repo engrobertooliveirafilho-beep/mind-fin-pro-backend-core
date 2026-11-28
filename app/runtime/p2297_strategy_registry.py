@@ -56,10 +56,14 @@ def load_operational_registry():
     floor = datetime.fromisoformat(os.environ["MIND_STRATEGY_MIN_ISSUED_AT"])
     if floor.utcoffset() is None or registry._issued < floor:
         raise ValueError("REGISTRY_ROLLBACK")
-    enforce_monotonic(os.environ["MIND_STRATEGY_STATE_PATH"], registry._issued, hashlib.sha256(raw).hexdigest())
+    enforce_monotonic(os.environ["MIND_STRATEGY_STATE_PATH"], registry._issued, hashlib.sha256(raw).hexdigest(), key)
     return registry
 
-def enforce_monotonic(path, issued, digest):
+def state_mac(key, issued, digest):
+    raw = json.dumps([issued, digest], separators=(",", ":")).encode()
+    return hmac.new(key, b"registry-floor-v1\x00" + raw, hashlib.sha256).hexdigest()
+
+def enforce_monotonic(path, issued, digest, key):
     """Serialize updates across processes; state directory must be externally protected."""
     import sqlite3
     from pathlib import Path
@@ -68,13 +72,15 @@ def enforce_monotonic(path, issued, digest):
     db = sqlite3.connect(path, timeout=5, isolation_level=None)
     try:
         db.execute("BEGIN IMMEDIATE")
-        row = db.execute("SELECT issued, digest FROM registry_floor WHERE id=1").fetchone()
+        row = db.execute("SELECT issued, digest, mac FROM registry_floor WHERE id=1").fetchone()
         if row is None:
             raise ValueError("REGISTRY_STATE_MISSING")
+        if not hmac.compare_digest(state_mac(key, row[0], row[1]), row[2]):
+            raise ValueError("REGISTRY_STATE_AUTH_FAILED")
         previous = datetime.fromisoformat(row[0])
         if issued < previous or (issued == previous and digest != row[1]):
             raise ValueError("REGISTRY_MONOTONIC_VIOLATION")
-        db.execute("UPDATE registry_floor SET issued=?, digest=? WHERE id=1", (issued.isoformat(), digest))
+        db.execute("UPDATE registry_floor SET issued=?, digest=?, mac=? WHERE id=1", (issued.isoformat(), digest, state_mac(key, issued.isoformat(), digest)))
         db.commit()
     finally:
         db.close()
