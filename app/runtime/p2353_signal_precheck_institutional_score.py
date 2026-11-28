@@ -59,7 +59,10 @@ def institutional_signal_score(signal: dict, context: dict) -> dict:
 
     score = max(0, min(100, score))
 
-    if score < 40:
+    if post_loss["status"] != "APPROVED":
+        decision = "BLOCK"
+        lot_multiplier = 0.0
+    elif score < 40:
         decision = "BLOCK"
         lot_multiplier = 0.0
     elif score < 60:
