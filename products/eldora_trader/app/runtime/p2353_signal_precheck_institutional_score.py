@@ -37,14 +37,14 @@ def institutional_signal_score(signal: dict, context: dict) -> dict:
     else:
         reasons.append("POST_LOSS_GATE_BLOCK")
 
-    correlation_ok = bool(context.get("correlation_ok", True))
+    correlation_ok = context.get("correlation_ok") is True
     if correlation_ok:
         score += 10
         reasons.append("CORRELATION_OK")
     else:
         reasons.append("CORRELATION_RISK")
 
-    governance_ok = bool(context.get("governance_ok", True))
+    governance_ok = context.get("governance_ok") is True
     if governance_ok:
         score += 10
         reasons.append("GOVERNANCE_OK")
@@ -59,7 +59,10 @@ def institutional_signal_score(signal: dict, context: dict) -> dict:
 
     score = max(0, min(100, score))
 
-    if score < 40:
+    if post_loss["status"] != "APPROVED" or not correlation_ok or not governance_ok:
+        decision = "BLOCK"
+        lot_multiplier = 0.0
+    elif score < 40:
         decision = "BLOCK"
         lot_multiplier = 0.0
     elif score < 60:

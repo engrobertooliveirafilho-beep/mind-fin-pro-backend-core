@@ -1,0 +1,9 @@
+CORRECTED=app\runtime\p2351_regime_detection_engine.py
+CORRECTED=app\runtime\p2361_dynamic_position_sizing_engine.py
+CORRECTED=products\eldora_trader\app\runtime\p2351_regime_detection_engine.py
+CORRECTED=products\eldora_trader\app\runtime\p2361_dynamic_position_sizing_engine.py
+DIVERGENCE_PENDING=p2352_early_move_trade_management.py
+DIVERGENCE_PENDING=p2353_signal_precheck_institutional_score.py
+DIVERGENCE_PENDING=p2362_full_signal_decision_pipeline.py
+DIVERGENCE_PENDING=p2366_institutional_targeting_engine.py
+FILES_CHANGED=4

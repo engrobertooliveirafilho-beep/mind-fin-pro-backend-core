@@ -4,7 +4,7 @@ def detect_regime(context: dict) -> dict:
     atr = float(context.get("atr", 0))
     adx = float(context.get("adx", 0))
     rsi = float(context.get("rsi", 50))
-    spread = float(context.get("spread", 0))
+    spread = float(context.get("spread", float("inf")))
     session = str(context.get("session", "UNKNOWN")).upper()
     timeframe = str(context.get("timeframe", "M1")).upper()
 
