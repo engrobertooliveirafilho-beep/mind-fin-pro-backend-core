@@ -1,0 +1,13 @@
+CHECKPOINT=6c988b0e29db8160775a6a9a08f7c3d702ac7067
+test_crypto (test_ftmo_margin_native.FTMOMargin.test_crypto) ... ok
+test_forex (test_ftmo_margin_native.FTMOMargin.test_forex) ... ok
+test_invalid_rate (test_ftmo_margin_native.FTMOMargin.test_invalid_rate) ... ok
+test_metal (test_ftmo_margin_native.FTMOMargin.test_metal) ... ok
+test_usd (test_ftmo_margin_native.FTMOMargin.test_usd) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+TEST_EXIT=0
+PAPER_ONLY=TRUE
