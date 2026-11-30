@@ -263,7 +263,9 @@ def backtest_sma_cross(
     account_currency="USD",
     ftmo_metadata_path=None,
     ftmo_volume_lots=None,
-    ftmo_commission_per_side=None
+    ftmo_commission_per_side=None,
+    margin_provider=None,
+    rollover_provider=None
 ):
     ftmo_spec = None
     if any(v is not None for v in (ftmo_metadata_path, ftmo_volume_lots, ftmo_commission_per_side)):
@@ -362,6 +364,12 @@ def backtest_sma_cross(
 
         return result
 
+    from .financial_scenario import require_free_margin
+    if any(p is not None and not callable(p) for p in (margin_provider, rollover_provider)):
+        raise ValueError('INVALID_FINANCIAL_PROVIDER')
+    if (margin_provider is None) != (rollover_provider is None):
+        raise ValueError('INCOMPLETE_FINANCIAL_PROVIDERS')
+    margin_events=[]
     cash=float(initial_capital)
     equity=[cash]
     trades=[]
@@ -398,6 +406,14 @@ def backtest_sma_cross(
 
     for i,bar in enumerate(data):
 
+        if entry is not None and rollover_provider is not None:
+            swap = rollover_provider(entry["last_ts"], bar["ts"], entry["price"])
+            if type(swap) not in (int,float) or not math.isfinite(swap):
+                raise ValueError("INVALID_ROLLOVER_CASH")
+            cash += swap
+            entry["swap"] += swap
+            entry["last_ts"] = bar["ts"]
+
         # Executar apenas sinais de candles anteriores.
         if pending is not None:
             action,signal_index,signal_ts=pending
@@ -408,13 +424,29 @@ def backtest_sma_cross(
             if action=="BUY" and entry is None:
                 fill=bar["open"]+spread_at(bar["ts"],"ENTRY_OPEN",True)+slippage_points
 
+                required=0.0
+                if margin_provider is not None:
+                    required=margin_provider(fill,bar['ts'])
+                    if type(required) not in (int,float) or not math.isfinite(required):
+                        raise ValueError('INVALID_MARGIN')
+                    try:
+                        require_free_margin(cash,0,required,cost_per_trade)
+                    except ValueError as exc:
+                        if str(exc) != 'INSUFFICIENT_FREE_MARGIN':
+                            raise
+                        margin_events.append({'ts':bar['ts'],'status':'BLOCKED','required':required})
+                        pending=None
+                        equity.append(cash)
+                        continue
+                    margin_events.append({'ts':bar['ts'],'status':'ACCEPTED','required':required})
                 cash-=cost_per_trade
 
                 entry={
                     "price":fill,
                     "signal_ts":signal_ts,
                     "fill_ts":bar["ts"],
-                    "fill_index":i
+                    "fill_index":i,
+                    "last_ts":bar["ts"], "swap":0.0, "margin":required
                 }
 
             elif action=="SELL" and entry is not None:
@@ -430,7 +462,7 @@ def backtest_sma_cross(
                 )
 
                 commission=2*cost_per_trade
-                net=gross-commission
+                net=gross-commission+entry['swap']
 
                 # Entrada ja debitada anteriormente.
                 cash+=gross-cost_per_trade
@@ -449,6 +481,7 @@ def backtest_sma_cross(
                     "gross_pnl_native":gross_native,
                     "pnl_conversion_applied":pnl_converter is not None,
                     "commission":commission,
+                    "swap":entry["swap"],
                     "pnl":net
                 })
 
@@ -503,7 +536,7 @@ def backtest_sma_cross(
     open_commission=cost_per_trade if entry else 0.0
 
     expected_cash=(
-        initial_capital+realized-open_commission
+        initial_capital+realized-open_commission+(entry['swap'] if entry else 0.0)
     )
 
     if not math.isclose(
@@ -535,7 +568,11 @@ def backtest_sma_cross(
             "open_position":entry is not None,
             "open_entry_commission":open_commission,
             "pending_signal_unfilled":pending is not None,
-            "cash_reconciled":True
+            "cash_reconciled":True,
+            "open_swap":entry["swap"] if entry else 0.0,
+            "used_margin":entry["margin"] if entry else 0.0,
+            "free_margin":equity[-1]-(entry["margin"] if entry else 0.0),
+            "margin_events":margin_events
         },
         "execution_model":"NEXT_BAR_OPEN",
         "price_reference":price_reference,
