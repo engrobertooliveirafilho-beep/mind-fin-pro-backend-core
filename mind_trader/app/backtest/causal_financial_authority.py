@@ -632,3 +632,53 @@ def load_monetary_contract(path, expected_sha256, *, symbol, account_currency):
     if multiplier <= 0 or commission < 0:
         raise ValueError("INVALID_MONETARY_CONTRACT_COST")
     return multiplier, commission
+
+
+FTMO_METADATA_SHA256 = "971e6f5fb27286a45ad8f923b96279388cb9052619beb103bef8cd523c0cd5ee"
+
+
+def load_ftmo_contract_metadata(path, *, symbol):
+    """Current FTMO specification, not historical cost authority."""
+    def unique_pairs(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("DUPLICATE_FTMO_FIELD")
+            result[key] = value
+        return result
+
+    doc = json.loads(sealed_bytes(path, FTMO_METADATA_SHA256),
+                     object_pairs_hook=unique_pairs)
+    if (doc.get("schema") != "MT5_RAW_CONTRACT_METADATA_V1"
+            or doc.get("server") != "FTMO-Server3"
+            or doc.get("account_currency") != "USD"
+            or doc.get("paper_only") is not True
+            or doc.get("collection_policy") != "READ_ONLY_AUTHORIZED"
+            or doc.get("real_orders") != "FORBIDDEN"):
+        raise ValueError("INVALID_FTMO_METADATA_IDENTITY")
+    rows = doc["symbols"]
+    names = [row["name"] for row in rows]
+    if (len(rows) != 167 or len(set(names)) != len(rows)
+            or doc["symbols_collected"] != len(rows)
+            or doc["symbols_available"] != len(rows)
+            or doc["symbols_failed"] != []):
+        raise ValueError("INVALID_FTMO_CATALOG")
+    if symbol not in names:
+        raise ValueError("FTMO_SYMBOL_NOT_FOUND")
+    row = rows[names.index(symbol)]
+    if type(row["trade_calc_mode"]) is not int or row["trade_calc_mode"] not in (0, 4):
+        raise ValueError("UNSUPPORTED_FTMO_CALCULATION_MODE")
+    values = {key: finite(row[key]) for key in (
+        "trade_contract_size", "point", "trade_tick_size",
+        "volume_min", "volume_max", "volume_step")}
+    if min(values.values()) <= 0 or values["volume_min"] > values["volume_max"]:
+        raise ValueError("INVALID_FTMO_SPECIFICATION")
+    currency = row["currency_profit"]
+    if not isinstance(currency, str) or not currency:
+        raise ValueError("INVALID_FTMO_PROFIT_CURRENCY")
+    return dict(values, symbol=symbol, profit_currency=currency,
+                account_currency="USD", trade_calc_mode=row["trade_calc_mode"],
+                captured_at=doc["captured_at"], source_sha256=FTMO_METADATA_SHA256,
+                metadata_integrity_verified=True, paper_only=True,
+                historical_costs_verified=False, monetary_authority_verified=False,
+                promotion_allowed=False)
