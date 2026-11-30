@@ -257,8 +257,22 @@ def backtest_sma_cross(
     spread_points=0.0,
     price_reference="ASSUMED_MID",
     pnl_converter=None,
-    spread_provider=None
+    spread_provider=None,
+    monetary_contract_path=None,
+    monetary_contract_sha256=None,
+    account_currency="USD"
 ):
+    contract_bound = monetary_contract_path is not None or monetary_contract_sha256 is not None
+    if contract_bound:
+        if monetary_contract_path is None or monetary_contract_sha256 is None:
+            raise ValueError("INCOMPLETE_MONETARY_CONTRACT")
+        if pnl_converter is not None:
+            raise ValueError("MONETARY_CONTRACT_FX_UNSUPPORTED")
+        from mind_trader.app.backtest.causal_financial_authority import load_monetary_contract
+        contract_multiplier, cost_per_trade = load_monetary_contract(
+            monetary_contract_path, monetary_contract_sha256,
+            symbol=symbol, account_currency=account_currency
+        )
     if (
         type(fast) is not int
         or type(slow) is not int
@@ -513,6 +527,9 @@ def backtest_sma_cross(
         ),
         "pnl_conversion_applied":pnl_converter is not None,
         "historical_conversion_certified":False,
+        "monetary_contract_hash_verified":contract_bound,
+        "monetary_contract_sha256":monetary_contract_sha256 if contract_bound else None,
+        "monetary_authority_verified":False,
         "broker_costs_verified":False,
         "swap_model_verified":False,
         "currency_conversion_verified":False,
