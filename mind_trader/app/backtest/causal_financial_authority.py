@@ -87,6 +87,14 @@ def load_fx_candidates(
         sealed_bytes(path, expected_sha256)
     )
 
+    if authority.get("schema") == "P11_MULTI_RESOLUTION_FX_AUTHORITY_V1":
+        return load_multi_resolution_fx_candidates(
+            authority,
+            symbol=symbol,
+            timeframe=timeframe,
+            source_sha256=source_sha256
+        )
+
     if (
         authority.get("schema")
         != "P11_FX_QUOTE_AUTHORITY_CANDIDATE_V2"
@@ -229,7 +237,12 @@ def convert_candidate_scenario(
         raise ValueError("FX_QUOTE_UNAVAILABLE")
 
     bid = quote["bid"]
-    ask = bid + spread
+    observed_ask = quote.get("observed_ask")
+    ask = bid + spread if observed_ask is None else observed_ask
+
+    basis = quote.get(
+        "quote_basis", "ORIGINAL_BAR_BID_OPEN"
+    )
 
     return {
         "pnl_usd": convert_pnl_to_usd(
@@ -238,8 +251,191 @@ def convert_candidate_scenario(
         "target_epoch": target_epoch,
         "quote_epoch": quote["quote_epoch"],
         "bid": bid,
-        "assumed_ask": ask,
-        "cost_basis": "ASSUMED_ASK_RESEARCH_SCENARIO",
+        "assumed_ask": ask if observed_ask is None else None,
+        "observed_ask": observed_ask,
+        "effective_ask": ask,
+        "quote_epoch_ms": quote.get(
+            "quote_epoch_ms", quote["quote_epoch"] * 1000
+        ),
+        "quote_basis": basis,
+        "cost_basis": (
+            "OBSERVED_TICK_RESEARCH_SCENARIO"
+            if observed_ask is not None
+            else "ASSUMED_ASK_RESEARCH_SCENARIO"
+        ),
         "historical_conversion_certified": False,
         "promotion_allowed": False
+    }
+
+
+def load_multi_resolution_fx_candidates(
+    authority, *, symbol, timeframe, source_sha256
+):
+    if (
+        authority.get("schema")
+        != "P11_MULTI_RESOLUTION_FX_AUTHORITY_V1"
+        or authority.get("paper_only") is not True
+        or authority.get("promotion_allowed") is not False
+        or authority.get("historical_conversion_certified")
+        is not False
+        or authority.get("strictly_prior_quotes") is not True
+        or authority.get("mixed_quote_basis") is not True
+    ):
+        raise ValueError("INVALID_MULTI_RESOLUTION_AUTHORITY")
+
+    def valid_hash(value):
+        return (
+            isinstance(value,str)
+            and len(value)==64
+            and all(c in "0123456789abcdef" for c in value)
+        )
+
+    for field in (
+        "parent_authority_sha256",
+        "m1_supplement_sha256",
+        "tick_supplement_sha256",
+        "financial_authority_sha256"
+    ):
+        if not valid_hash(authority.get(field)):
+            raise ValueError("INVALID_AUTHORITY_ANCESTRY_HASH")
+
+    matches=[
+        r for r in authority["links"]
+        if r["symbol"]==symbol
+        and r["timeframe"]==timeframe
+    ]
+
+    if (
+        len(matches)!=1
+        or matches[0]["target_source_sha256"]!=source_sha256
+    ):
+        raise ValueError("FX_DATASET_IDENTITY_MISMATCH")
+
+    link=matches[0]
+
+    if (
+        link.get("promotion_allowed") is not False
+        or link.get("historical_conversion_certified") is not False
+    ):
+        raise ValueError("INVALID_FX_LINK")
+
+    expected_age={
+        "M15":900,"M30":1800,"H1":3600,
+        "H4":14400,"D1":86400
+    }.get(timeframe)
+
+    if (
+        expected_age is None
+        or link["maximum_quote_age_seconds"]!=expected_age
+    ):
+        raise ValueError("INVALID_FX_AGE_POLICY")
+
+    routes={
+        "JPY":("USDJPY","INVERSE"),
+        "CHF":("USDCHF","INVERSE"),
+        "CAD":("USDCAD","INVERSE"),
+        "EUR":("EURUSD","DIRECT"),
+        "GBP":("GBPUSD","DIRECT")
+    }
+
+    if (
+        link["account_currency"]!="USD"
+        or routes.get(link["profit_currency"])
+        !=(link["fx_symbol"],link["direction"])
+    ):
+        raise ValueError("INVALID_CURRENCY_ROUTE")
+
+    raw=sealed_bytes(
+        link["rates_file"],link["rates_sha256"]
+    )
+
+    rows={}
+    counts={}
+
+    for row in csv.DictReader(
+        io.StringIO(raw.decode("utf-8-sig"))
+    ):
+        target=int(row["target_epoch"])
+        quote_ms=int(row["quote_epoch_ms"])
+
+        age=validate_quote_time(
+            target*1000,quote_ms,expected_age*1000
+        )
+
+        if age!=int(row["age_milliseconds"]):
+            raise ValueError("FX_AGE_MISMATCH")
+
+        bid=finite(float(row["bid"]))
+
+        if bid<=0 or target in rows:
+            raise ValueError("INVALID_FX_RECORD")
+
+        basis=row["quote_basis"]
+
+        if basis not in (
+            "ORIGINAL_BAR_BID_OPEN",
+            "M1_BID_OPEN",
+            "OBSERVED_BID_ASK_TICK"
+        ):
+            raise ValueError("UNKNOWN_FX_QUOTE_BASIS")
+
+        if row["historical_conversion_certified"].lower()!="false":
+            raise ValueError("INVALID_HISTORICAL_CLAIM")
+
+        hashes=row["source_sha256"].split(";")
+
+        if not all(valid_hash(h) for h in hashes):
+            raise ValueError("INVALID_SOURCE_HASH")
+
+        ask=None
+
+        if basis=="OBSERVED_BID_ASK_TICK":
+            ask=finite(float(row["ask"]))
+
+            if ask<bid:
+                raise ValueError("INVALID_BID_ASK")
+
+        else:
+            if row["ask"]!="" or quote_ms%1000:
+                raise ValueError("INVALID_BAR_QUOTE")
+
+        if basis=="M1_BID_OPEN":
+            if quote_ms+60000>target*1000:
+                raise ValueError("M1_BAR_NOT_COMPLETED")
+
+        counts[basis]=counts.get(basis,0)+1
+
+        rows[target]={
+            "quote_epoch":quote_ms//1000,
+            "quote_epoch_ms":quote_ms,
+            "bid":bid,
+            "observed_ask":ask,
+            "quote_basis":basis,
+            "source_hashes":tuple(hashes)
+        }
+
+    total=link["target_rows"]
+
+    if (
+        type(total) is not int
+        or total<=0
+        or len(rows)>total
+        or len(rows)!=link["matched_rows"]
+        or total-len(rows)!=link["remaining_gaps"]
+        or counts!=link["quote_basis_counts"]
+        or link["full_coverage_candidate"]
+        is not (len(rows)==total)
+    ):
+        raise ValueError("FX_COVERAGE_MISMATCH")
+
+    return {
+        "symbol":symbol,
+        "timeframe":timeframe,
+        "source_sha256":source_sha256,
+        "direction":link["direction"],
+        "rows":rows,
+        "full_coverage_candidate":len(rows)==total,
+        "bid_only":counts.get("OBSERVED_BID_ASK_TICK",0)==0,
+        "historical_conversion_certified":False,
+        "promotion_allowed":False
     }

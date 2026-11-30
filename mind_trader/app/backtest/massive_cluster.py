@@ -844,6 +844,11 @@ def bind_sealed_fx_converter(
             "account_pnl_usd":result["pnl_usd"],
             "bid":result["bid"],
             "assumed_ask":result["assumed_ask"],
+            "observed_ask":result["observed_ask"],
+            "effective_ask":result["effective_ask"],
+            "quote_epoch_ms":result["quote_epoch_ms"],
+            "quote_basis":result["quote_basis"],
+            "cost_basis":result["cost_basis"],
             "valuation_basis":"BAR_OPEN_ANCHORED_FX_SCENARIO",
             "historical_conversion_certified":False
         })

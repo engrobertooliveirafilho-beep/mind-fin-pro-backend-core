@@ -9,8 +9,13 @@ def bad():
 def test_p105_orchestrates_only_certified_routes():
     o=orchestrate([good(),bad()],[{"batch_start":0,"batch_size":1000}])
     assert o["routes_total"]==2
-    assert o["routes_accepted"]==1
-    assert o["routes_blocked"]==1
+    assert o["routes_accepted"]==0
+    assert o["routes_blocked"]==2
+    for route in o["routes"]:
+        assert route["backtest_allowed"] is False
+        assert route["route_status"] == "BLOCKED_DATASET_NOT_CERTIFIED"
+        assert route["promotion_allowed"] is False
+        assert route["real_broker"] == "DISABLED"
     assert o["live"]=="FORBIDDEN"
 
 def test_p105_blocks_promotion():
