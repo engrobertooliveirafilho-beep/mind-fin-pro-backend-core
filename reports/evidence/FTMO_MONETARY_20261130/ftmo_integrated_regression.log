@@ -1,0 +1,13 @@
+CHECKPOINT=5e8622f3d433d26eb9ab46261afc8bd76a207bc1
+test_et621 (test_ftmo_monetary_integration.TestFTMOIntegration.test_et621) ... ok
+test_market_core (test_ftmo_monetary_integration.TestFTMOIntegration.test_market_core) ... ok
+test_original (test_ftmo_monetary_integration.TestFTMOIntegration.test_original) ... ok
+test_tampering (test_ftmo_monetary_integration.TestFTMOIntegration.test_tampering) ... ok
+test_unknown_symbol (test_ftmo_monetary_integration.TestFTMOIntegration.test_unknown_symbol) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.109s
+
+OK
+TEST_EXIT=0
+PAPER_ONLY=TRUE
