@@ -265,10 +265,11 @@ def backtest_sma_cross(
     ftmo_volume_lots=None,
     ftmo_commission_per_side=None,
     margin_provider=None,
-    rollover_provider=None
+    rollover_provider=None,
+    ftmo_fx_quote_provider=None
 ):
     ftmo_spec = None
-    if any(v is not None for v in (ftmo_metadata_path, ftmo_volume_lots, ftmo_commission_per_side)):
+    if any(v is not None for v in (ftmo_metadata_path, ftmo_volume_lots, ftmo_commission_per_side, ftmo_fx_quote_provider)):
         from decimal import Decimal
         from mind_trader.app.backtest.causal_financial_authority import load_ftmo_contract_metadata, finite
         if (ftmo_metadata_path is None or ftmo_volume_lots is None
@@ -277,10 +278,20 @@ def backtest_sma_cross(
                 or pnl_converter is not None):
             raise ValueError("INVALID_FTMO_BINDING")
         ftmo_spec = load_ftmo_contract_metadata(ftmo_metadata_path, symbol=symbol)
-        if (ftmo_spec["trade_calc_mode"] != 0
-                or ftmo_spec["profit_currency"] != account_currency
+        if (ftmo_spec["trade_calc_mode"] not in (0,4)
                 or ftmo_spec["account_currency"] != account_currency):
             raise ValueError("UNSUPPORTED_FTMO_PNL_MODEL")
+        if ftmo_spec["profit_currency"] != account_currency:
+            if not callable(ftmo_fx_quote_provider):
+                raise ValueError("FTMO_CAUSAL_FX_REQUIRED")
+            from .financial_scenario import convert
+            def pnl_converter(amount, timestamp, phase):
+                dt = datetime.fromisoformat(timestamp.replace("Z","+00:00"))
+                if dt.tzinfo is None:
+                    raise ValueError("FX_TIMESTAMP_REQUIRES_OFFSET")
+                epoch = dt.timestamp()
+                quote = ftmo_fx_quote_provider(ftmo_spec["profit_currency"],epoch,phase)
+                return float(convert(Decimal(str(amount)),ftmo_spec["profit_currency"],quote,epoch,900))
         volume = Decimal(str(finite(ftmo_volume_lots)))
         minimum, maximum, step = (Decimal(str(ftmo_spec[k])) for k in
                                    ("volume_min", "volume_max", "volume_step"))
