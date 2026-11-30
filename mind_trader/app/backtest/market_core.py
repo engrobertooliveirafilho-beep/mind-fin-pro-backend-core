@@ -247,26 +247,203 @@ def metrics(equity, trades):
     pf=(sum(wins)/abs(sum(losses))) if losses else (999 if wins else 0)
     return {"trades":len(trades),"net_profit":sum(pnl),"max_drawdown":dd,"profit_factor":pf,"expectancy":statistics.mean(pnl),"win_rate":len(wins)/len(pnl)}
 
-def backtest_sma_cross(symbol,timeframe,fast=9,slow=21,initial_capital=100000,cost_per_trade=1.0,slippage_points=0.0,db_path="mind_trader/data/market.sqlite"):
+def backtest_sma_cross(
+    symbol,timeframe,fast=9,slow=21,
+    initial_capital=100000,cost_per_trade=1.0,
+    slippage_points=0.0,
+    db_path="mind_trader/data/market.sqlite",
+    *,
+    contract_multiplier=1.0,
+    spread_points=0.0
+):
+    if (
+        type(fast) is not int
+        or type(slow) is not int
+        or not 0<fast<slow
+    ):
+        raise ValueError("INVALID_SMA_PARAMETERS")
+
+    values=(
+        initial_capital,cost_per_trade,
+        slippage_points,contract_multiplier,
+        spread_points
+    )
+
+    if any(
+        type(v) not in (int,float)
+        or not math.isfinite(v)
+        for v in values
+    ):
+        raise ValueError("INVALID_FINANCIAL_PARAMETERS")
+
+    if (
+        initial_capital<=0
+        or contract_multiplier<=0
+        or min(
+            cost_per_trade,
+            slippage_points,
+            spread_points
+        )<0
+    ):
+        raise ValueError("INVALID_FINANCIAL_PARAMETERS")
+
     data=load_ohlcv(symbol,timeframe,db_path)
-    if len(data)<slow+10: raise ValueError("DADOS_INSUFICIENTES_REAIS")
-    closes=[x["close"] for x in data]; f=sma(closes,fast); s=sma(closes,slow)
-    cash=initial_capital; pos=0; entry=0; trades=[]; equity=[cash]
-    for i in range(1,len(data)):
-        if f[i-1] is None or s[i-1] is None: continue
+
+    if len(data)<slow+10:
+        raise ValueError("DADOS_INSUFICIENTES_REAIS")
+
+    closes=[x["close"] for x in data]
+    f=sma(closes,fast)
+    s=sma(closes,slow)
+
+    cash=float(initial_capital)
+    equity=[cash]
+    trades=[]
+    entry=None
+    pending=None
+
+    half_spread=spread_points/2
+
+    for i,bar in enumerate(data):
+
+        # Executar apenas sinais de candles anteriores.
+        if pending is not None:
+            action,signal_index,signal_ts=pending
+
+            if signal_index>=i:
+                raise RuntimeError("NONCAUSAL_EXECUTION")
+
+            if action=="BUY" and entry is None:
+                fill=bar["open"]+half_spread+slippage_points
+
+                cash-=cost_per_trade
+
+                entry={
+                    "price":fill,
+                    "signal_ts":signal_ts,
+                    "fill_ts":bar["ts"],
+                    "fill_index":i
+                }
+
+            elif action=="SELL" and entry is not None:
+                fill=bar["open"]-half_spread-slippage_points
+
+                gross=(
+                    fill-entry["price"]
+                )*contract_multiplier
+
+                commission=2*cost_per_trade
+                net=gross-commission
+
+                # Entrada ja debitada anteriormente.
+                cash+=gross-cost_per_trade
+
+                trades.append({
+                    "entry":entry["price"],
+                    "exit":fill,
+                    "entry_signal_ts":entry["signal_ts"],
+                    "entry_ts":entry["fill_ts"],
+                    "entry_index":entry["fill_index"],
+                    "exit_signal_ts":signal_ts,
+                    "exit_ts":bar["ts"],
+                    "exit_index":i,
+                    "ts":bar["ts"],
+                    "gross_pnl":gross,
+                    "commission":commission,
+                    "pnl":net
+                })
+
+                entry=None
+
+            pending=None
+
+        # Avaliacao de patrimonio no fechamento.
+        if entry is None:
+            marked=cash
+        else:
+            liquidation=(
+                bar["close"]-half_spread-slippage_points
+            )
+
+            marked=(
+                cash
+                +(liquidation-entry["price"])
+                *contract_multiplier
+                -cost_per_trade
+            )
+
+        equity.append(marked)
+
+        # Sinal produzido somente apos o fechamento.
+        if i==0:
+            continue
+
+        if any(
+            v is None
+            for v in (f[i-1],s[i-1],f[i],s[i])
+        ):
+            continue
+
         buy=f[i-1]<=s[i-1] and f[i]>s[i]
         sell=f[i-1]>=s[i-1] and f[i]<s[i]
-        price=data[i]["close"]
-        if buy and pos==0:
-            pos=1; entry=price+slippage_points; cash-=cost_per_trade
-        elif sell and pos==1:
-            exitp=price-slippage_points; pnl=exitp-entry-cost_per_trade
-            cash+=pnl; trades.append({"entry":entry,"exit":exitp,"pnl":pnl,"ts":data[i]["ts"]}); pos=0
-        equity.append(cash + ((price-entry) if pos else 0))
+
+        if buy and entry is None:
+            pending=("BUY",i,bar["ts"])
+
+        elif sell and entry is not None:
+            pending=("SELL",i,bar["ts"])
+
     m=metrics(equity,trades)
-    report={"symbol":symbol,"timeframe":timeframe,"strategy":"SMA_CROSS","params":{"fast":fast,"slow":slow,"cost_per_trade":cost_per_trade,"slippage_points":slippage_points},"metrics":m,"edge_claim":"NONE","decision":"RESEARCH_ONLY_NOT_PROMOTED"}
-    report["trades"] = trades
-    return report
+
+    realized=sum(t["pnl"] for t in trades)
+    open_commission=cost_per_trade if entry else 0.0
+
+    expected_cash=(
+        initial_capital+realized-open_commission
+    )
+
+    if not math.isclose(
+        cash,expected_cash,
+        rel_tol=1e-10,abs_tol=1e-8
+    ):
+        raise RuntimeError("CASH_RECONCILIATION_FAILED")
+
+    return {
+        "symbol":symbol,
+        "timeframe":timeframe,
+        "strategy":"SMA_CROSS",
+        "params":{
+            "fast":fast,
+            "slow":slow,
+            "cost_per_trade":cost_per_trade,
+            "slippage_points":slippage_points,
+            "spread_points":spread_points,
+            "contract_multiplier":contract_multiplier
+        },
+        "metrics":m,
+        "trades":trades,
+        "equity":equity,
+        "financial_reconciliation":{
+            "initial_capital":initial_capital,
+            "final_cash":cash,
+            "final_equity":equity[-1],
+            "realized_net_profit":realized,
+            "open_position":entry is not None,
+            "open_entry_commission":open_commission,
+            "pending_signal_unfilled":pending is not None,
+            "cash_reconciled":True
+        },
+        "execution_model":"NEXT_BAR_OPEN",
+        "price_reference":"ASSUMED_MID",
+        "financial_model":"PARAMETERIZED_RESEARCH_ONLY",
+        "broker_costs_verified":False,
+        "swap_model_verified":False,
+        "currency_conversion_verified":False,
+        "edge_claim":"NONE",
+        "decision":"RESEARCH_ONLY_NOT_PROMOTED",
+        "scientific_edge_certified":False,
+        "promotion_allowed":False
+    }
 
 def walk_forward(symbol,timeframe,windows=3,db_path="mind_trader/data/market.sqlite"):
     data=load_ohlcv(symbol,timeframe,db_path)
