@@ -254,7 +254,8 @@ def backtest_sma_cross(
     db_path="mind_trader/data/market.sqlite",
     *,
     contract_multiplier=1.0,
-    spread_points=0.0
+    spread_points=0.0,
+    price_reference="ASSUMED_MID"
 ):
     if (
         type(fast) is not int
@@ -302,7 +303,20 @@ def backtest_sma_cross(
     entry=None
     pending=None
 
-    half_spread=spread_points/2
+    if price_reference not in (
+        "ASSUMED_MID","BID"
+    ):
+        raise ValueError("INVALID_PRICE_REFERENCE")
+
+    buy_spread=(
+        spread_points if price_reference=="BID"
+        else spread_points/2
+    )
+
+    sell_spread=(
+        0.0 if price_reference=="BID"
+        else spread_points/2
+    )
 
     for i,bar in enumerate(data):
 
@@ -314,7 +328,7 @@ def backtest_sma_cross(
                 raise RuntimeError("NONCAUSAL_EXECUTION")
 
             if action=="BUY" and entry is None:
-                fill=bar["open"]+half_spread+slippage_points
+                fill=bar["open"]+buy_spread+slippage_points
 
                 cash-=cost_per_trade
 
@@ -326,7 +340,7 @@ def backtest_sma_cross(
                 }
 
             elif action=="SELL" and entry is not None:
-                fill=bar["open"]-half_spread-slippage_points
+                fill=bar["open"]-sell_spread-slippage_points
 
                 gross=(
                     fill-entry["price"]
@@ -362,7 +376,7 @@ def backtest_sma_cross(
             marked=cash
         else:
             liquidation=(
-                bar["close"]-half_spread-slippage_points
+                bar["close"]-sell_spread-slippage_points
             )
 
             marked=(
@@ -434,7 +448,7 @@ def backtest_sma_cross(
             "cash_reconciled":True
         },
         "execution_model":"NEXT_BAR_OPEN",
-        "price_reference":"ASSUMED_MID",
+        "price_reference":price_reference,
         "financial_model":"PARAMETERIZED_RESEARCH_ONLY",
         "broker_costs_verified":False,
         "swap_model_verified":False,

@@ -8,7 +8,8 @@ from mind_trader.app.data.dataset_lineage_gate import require_dataset_with_linea
 def _execute_causal_long(
     rows,signals,symbol,timeframe,strategy,params,
     initial_capital,cost_per_trade,
-    contract_multiplier,spread_points,slippage_points
+    contract_multiplier,spread_points,slippage_points,
+    price_reference="ASSUMED_MID"
 ):
     import math
 
@@ -40,7 +41,20 @@ def _execute_causal_long(
     trades=[]
     entry=None
     pending=None
-    adjustment=spread_points/2+slippage_points
+    if price_reference not in (
+        "ASSUMED_MID","BID"
+    ):
+        raise ValueError("INVALID_PRICE_REFERENCE")
+
+    buy_adjustment=(
+        spread_points if price_reference=="BID"
+        else spread_points/2
+    )+slippage_points
+
+    sell_adjustment=(
+        0.0 if price_reference=="BID"
+        else spread_points/2
+    )+slippage_points
 
     previous_ts=None
 
@@ -70,7 +84,7 @@ def _execute_causal_long(
                 raise RuntimeError("NONCAUSAL_EXECUTION")
 
             if action=="BUY" and entry is None:
-                fill=opening+adjustment
+                fill=opening+buy_adjustment
                 cash-=cost_per_trade
 
                 entry={
@@ -81,7 +95,7 @@ def _execute_causal_long(
                 }
 
             elif action=="SELL" and entry is not None:
-                fill=opening-adjustment
+                fill=opening-sell_adjustment
 
                 gross=(
                     fill-entry["price"]
@@ -115,7 +129,7 @@ def _execute_causal_long(
 
         if entry is not None:
             marked+=(
-                closing-adjustment-entry["price"]
+                closing-sell_adjustment-entry["price"]
             )*contract_multiplier-cost_per_trade
 
         equity.append(marked)
@@ -163,7 +177,7 @@ def _execute_causal_long(
             "cash_reconciled":True
         },
         "execution_model":"NEXT_BAR_OPEN",
-        "price_reference":"ASSUMED_MID",
+        "price_reference":price_reference,
         "financial_model":"PARAMETERIZED_RESEARCH_ONLY",
         "broker_costs_verified":False,
         "swap_model_verified":False,
@@ -181,7 +195,8 @@ def backtest_breakout(
     initial_capital=100000,cost_per_trade=1.0,
     db_path="mind_trader/data/market.sqlite",
     *,contract_multiplier=1.0,
-    spread_points=0.0,slippage_points=0.0
+    spread_points=0.0,slippage_points=0.0,
+    price_reference="ASSUMED_MID"
 ):
     import math
 
@@ -217,7 +232,7 @@ def backtest_breakout(
         {"lookback":lookback,"buffer":buffer},
         initial_capital,cost_per_trade,
         contract_multiplier,spread_points,
-        slippage_points
+        slippage_points,price_reference
     )
 
 def backtest_pullback(
@@ -225,7 +240,8 @@ def backtest_pullback(
     initial_capital=100000,cost_per_trade=1.0,
     db_path="mind_trader/data/market.sqlite",
     *,contract_multiplier=1.0,
-    spread_points=0.0,slippage_points=0.0
+    spread_points=0.0,slippage_points=0.0,
+    price_reference="ASSUMED_MID"
 ):
     import math
 
@@ -271,7 +287,7 @@ def backtest_pullback(
         {"ema":ema,"pullback_depth":pullback_depth},
         initial_capital,cost_per_trade,
         contract_multiplier,spread_points,
-        slippage_points
+        slippage_points,price_reference
     )
 
 def synthetic_trades_from_backtest(report):
@@ -282,7 +298,129 @@ def synthetic_trades_from_backtest(report):
 
     return trades
 
-def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", dataset_id=None, catalog_path="mind_trader/reports/P8.61_data_catalog.json", lineage_path="mind_trader/reports/P8.64_dataset_lineage.json"):
+def resolve_financial_authority(
+    path,expected_sha256,*,symbol,timeframe,
+    source_sha256,volume,commission,slippage
+):
+    import hashlib
+    import json
+    import math
+    from pathlib import Path
+    from decimal import Decimal
+
+    raw=Path(path).read_bytes()
+
+    if hashlib.sha256(raw).hexdigest()!=expected_sha256:
+        raise ValueError("FINANCIAL_AUTHORITY_HASH_MISMATCH")
+
+    a=json.loads(raw)
+
+    if (
+        a.get("schema")!="P11_FINANCIAL_AUTHORITY_CANDIDATE_V1"
+        or a.get("paper_only") is not True
+        or a.get("promotion_allowed") is not False
+        or a.get("historical_costs_verified") is not False
+    ):
+        raise ValueError("INVALID_FINANCIAL_AUTHORITY")
+
+    matches=[
+        r for r in a["instruments"]
+        if r["symbol"]==symbol
+    ]
+
+    if len(matches)!=1:
+        raise ValueError("INSTRUMENT_NOT_UNIQUE")
+
+    r=matches[0]
+
+    if (
+        r.get("current_metadata_verified") is not True
+        or r.get("historical_costs_verified") is not False
+        or r.get("promotion_allowed") is not False
+    ):
+        raise ValueError("INVALID_INSTRUMENT_AUTHORITY")
+
+    links=[
+        x for x in r["dataset_links"]
+        if x["timeframe"]==timeframe
+        and x["source_sha256"]==source_sha256
+    ]
+
+    if len(links)!=1:
+        raise ValueError("FINANCIAL_DATASET_IDENTITY_MISMATCH")
+
+    if r["chart_price_reference"]!="BID":
+        raise ValueError("UNSUPPORTED_PRICE_REFERENCE")
+
+    if (
+        not r.get("profit_currency")
+        or not r.get("account_currency")
+        or r["profit_currency"]!=r["account_currency"]
+    ):
+        raise ValueError("VERIFIED_CURRENCY_CONVERSION_REQUIRED")
+
+    values=(
+        volume,commission,slippage,
+        r["volume_min"],r["volume_max"],
+        r["volume_step"],r["contract_size"],
+        r["spread_price_current"]
+    )
+
+    if any(
+        type(v) not in (int,float)
+        or not math.isfinite(v)
+        for v in values
+    ):
+        raise ValueError("INVALID_FINANCIAL_VALUES")
+
+    if (
+        min(volume,r["volume_min"],r["volume_step"],
+            r["contract_size"])<=0
+        or min(commission,slippage,
+               r["spread_price_current"])<0
+        or not r["volume_min"]<=volume<=r["volume_max"]
+    ):
+        raise ValueError("INVALID_FINANCIAL_RANGE")
+
+    v=Decimal(str(volume))
+    step=Decimal(str(r["volume_step"]))
+    minimum=Decimal(str(r["volume_min"]))
+
+    if (v-minimum)%step!=0:
+        raise ValueError("INVALID_VOLUME_STEP")
+
+    multiplier=r["contract_size"]*volume
+
+    if not math.isfinite(multiplier):
+        raise ValueError("INVALID_CONTRACT_MULTIPLIER")
+
+    return {
+        "execution_kwargs":{
+            "contract_multiplier":multiplier,
+            "spread_points":r["spread_price_current"],
+            "slippage_points":slippage,
+            "cost_per_trade":commission,
+            "price_reference":"BID"
+        },
+        "symbol":symbol,
+        "timeframe":timeframe,
+        "source_sha256":source_sha256,
+        "authority_sha256":expected_sha256,
+        "broker_symbol":r["broker_symbol"],
+        "server":r["server"],
+        "volume_lots":volume,
+        "account_currency":r["account_currency"],
+        "cost_basis":"CURRENT_SPREAD_SCENARIO",
+        "historical_costs_verified":False,
+        "commission_verified":False,
+        "slippage_verified":False,
+        "swap_model_verified":False,
+        "promotion_allowed":False,
+        "scientific_edge_certified":False
+    }
+
+
+def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", dataset_id=None, catalog_path="mind_trader/reports/P8.61_data_catalog.json", lineage_path="mind_trader/reports/P8.64_dataset_lineage.json", *, financial_authority_path=None, financial_authority_sha256=None, volume_lots=None, commission=None, slippage=None):
     if not isinstance(dataset_id, str) or not dataset_id.strip():
         return {
             "genome_id": genome.get("genome_id"),
@@ -337,12 +475,77 @@ def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", datase
                 "edge_claim":"NONE"
             }
 
+        financial=None
+        execution_kwargs={}
+
+        supplied=(
+            financial_authority_path,
+            financial_authority_sha256,
+            volume_lots,commission,slippage
+        )
+
+        if any(x is not None for x in supplied):
+            try:
+                if any(x is None for x in supplied):
+                    raise ValueError("INCOMPLETE_FINANCIAL_AUTHORITY")
+
+                import json
+                from pathlib import Path
+
+                catalog=json.loads(
+                    Path(catalog_path).read_text(
+                        encoding="utf-8-sig"
+                    )
+                )
+
+                if isinstance(catalog,dict):
+                    catalog=catalog["datasets"]
+
+                matches=[
+                    r for r in catalog
+                    if r.get("dataset_id")==dataset_id
+                ]
+
+                if len(matches)!=1:
+                    raise ValueError("DATASET_NOT_UNIQUE")
+
+                record=matches[0]
+
+                if (
+                    record.get("symbol")!=genome["symbol"]
+                    or record.get("timeframe")!=genome["timeframe"]
+                ):
+                    raise ValueError("DATASET_IDENTITY_MISMATCH")
+
+                financial=resolve_financial_authority(
+                    financial_authority_path,
+                    financial_authority_sha256,
+                    symbol=genome["symbol"],
+                    timeframe=genome["timeframe"],
+                    source_sha256=record["source_hash"],
+                    volume=volume_lots,
+                    commission=commission,
+                    slippage=slippage
+                )
+
+                execution_kwargs=financial["execution_kwargs"]
+
+            except Exception as exc:
+                return {
+                    "genome_id":genome.get("genome_id"),
+                    "status":"BLOCKED_FINANCIAL_AUTHORITY",
+                    "reason":str(exc),
+                    "production":"BLOCKED",
+                    "edge_claim":"NONE",
+                    "promotion_allowed":False
+                }
+
         if genome["strategy_type"]=="SMA_CROSS":
-            bt=backtest_sma_cross(genome["symbol"],genome["timeframe"],fast=p["fast"],slow=p["slow"],db_path=snapshot)
+            bt=backtest_sma_cross(genome["symbol"],genome["timeframe"],fast=p["fast"],slow=p["slow"],db_path=snapshot,**execution_kwargs)
         elif genome["strategy_type"]=="BREAKOUT":
-            bt=backtest_breakout(genome["symbol"],genome["timeframe"],lookback=p["lookback"],buffer=p["buffer"],db_path=snapshot)
+            bt=backtest_breakout(genome["symbol"],genome["timeframe"],lookback=p["lookback"],buffer=p["buffer"],db_path=snapshot,**execution_kwargs)
         elif genome["strategy_type"]=="PULLBACK":
-            bt=backtest_pullback(genome["symbol"],genome["timeframe"],ema=p["ema"],pullback_depth=p["pullback_depth"],db_path=snapshot)
+            bt=backtest_pullback(genome["symbol"],genome["timeframe"],ema=p["ema"],pullback_depth=p["pullback_depth"],db_path=snapshot,**execution_kwargs)
         else:
             return {"genome_id":genome["genome_id"],"status":"SKIPPED_UNSUPPORTED_STRATEGY","production":"BLOCKED","edge_claim":"NONE"}
 
@@ -367,6 +570,13 @@ def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", datase
                 "edge_claim": "NONE"
             }
 
+        if financial is not None:
+            bt["financial_authority"]=financial
+            bt["financial_model"]="CURRENT_COST_SCENARIO_ONLY"
+
+        bt["promotion_allowed"]=False
+        bt["scientific_edge_certified"]=False
+
         validation=validate_backtest_trades(synthetic_trades_from_backtest(bt))
         return {"genome_id":genome["genome_id"],"status":"TESTED","dataset_id":dataset_id,
                 "snapshot":{
@@ -380,9 +590,16 @@ def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", datase
     except Exception as e:
         return {"genome_id":genome["genome_id"],"status":"FAILED","reason":str(e),"production":"BLOCKED","edge_claim":"NONE"}
 
-def massive_backtest_cluster(genomes, db_path="mind_trader/data/market.sqlite", limit=None, dataset_id=None, catalog_path="mind_trader/reports/P8.61_data_catalog.json", lineage_path="mind_trader/reports/P8.64_dataset_lineage.json"):
+def massive_backtest_cluster(genomes, db_path="mind_trader/data/market.sqlite", limit=None, dataset_id=None, catalog_path="mind_trader/reports/P8.61_data_catalog.json", lineage_path="mind_trader/reports/P8.64_dataset_lineage.json", *, financial_authority_path=None, financial_authority_sha256=None, volume_lots=None, commission=None, slippage=None):
     started=time.time(); selected=genomes[:limit] if limit else genomes
-    results=[run_genome_backtest(g,db_path,dataset_id,catalog_path,lineage_path) for g in selected]
+    results=[run_genome_backtest(
+            g,db_path,dataset_id,catalog_path,lineage_path,
+            financial_authority_path=financial_authority_path,
+            financial_authority_sha256=financial_authority_sha256,
+            volume_lots=volume_lots,
+            commission=commission,
+            slippage=slippage
+        ) for g in selected]
     ranked=sorted(results,key=lambda r: float(r.get("backtest",{}).get("metrics",{}).get("expectancy",0)),reverse=True)
     return {"requested":len(genomes),"executed":len(selected),"tested":sum(1 for r in results if r["status"]=="TESTED"),"failed":sum(1 for r in results if r["status"]=="FAILED"),"skipped":sum(1 for r in results if r["status"].startswith("SKIPPED")),"blocked":sum(1 for r in results if r["status"].startswith("BLOCKED")),"elapsed_sec":round(time.time()-started,6),"ranking":ranked,"decision":"RESEARCH_ONLY","production":"BLOCKED","edge_claim":"NONE"}
 
