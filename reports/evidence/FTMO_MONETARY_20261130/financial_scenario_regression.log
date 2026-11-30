@@ -1,0 +1,17 @@
+CHECKPOINT=f3e7b6358ae5fe4ff4e7a2b4d1430b757a07bc89
+test_cfd (test_financial_scenario.FinancialScenarioTests.test_cfd) ... ok
+test_forex_net (test_financial_scenario.FinancialScenarioTests.test_forex_net) ... ok
+test_future_fx (test_financial_scenario.FinancialScenarioTests.test_future_fx) ... ok
+test_invalid_volume (test_financial_scenario.FinancialScenarioTests.test_invalid_volume) ... ok
+test_inverse_fx (test_financial_scenario.FinancialScenarioTests.test_inverse_fx) ... ok
+test_missing_fx (test_financial_scenario.FinancialScenarioTests.test_missing_fx) ... ok
+test_negative_commission (test_financial_scenario.FinancialScenarioTests.test_negative_commission) ... ok
+test_short (test_financial_scenario.FinancialScenarioTests.test_short) ... ok
+test_zero_margin (test_financial_scenario.FinancialScenarioTests.test_zero_margin) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.127s
+
+OK
+TEST_EXIT=0
+PAPER_ONLY=TRUE
