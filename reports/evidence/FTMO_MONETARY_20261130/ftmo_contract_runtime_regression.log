@@ -1,0 +1,13 @@
+CHECKPOINT=12a3ef4d785b88df6e081aa77cde59a69bcb29e6
+test_backtest_binding (test_ftmo_contract_runtime.ContractIntegration.test_backtest_binding) ... ok
+test_calendar_boundary (test_ftmo_contract_runtime.ContractIntegration.test_calendar_boundary) ... ok
+test_fx_required (test_ftmo_contract_runtime.ContractIntegration.test_fx_required) ... ok
+test_rate_binding (test_ftmo_contract_runtime.ContractIntegration.test_rate_binding) ... ok
+test_rate_mismatch (test_ftmo_contract_runtime.ContractIntegration.test_rate_mismatch) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.214s
+
+OK
+TEST_EXIT=0
+PAPER_ONLY=TRUE
