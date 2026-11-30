@@ -31,7 +31,7 @@ def load_catalog():
             seen.add(actual)
     return verified
 
-def build_coverage_matrix():
+def _build_coverage_matrix_original():
     datasets = load_catalog()
     registry=build_registry()
     matrix=[]
@@ -61,6 +61,14 @@ def build_coverage_matrix():
                 "real_broker":"DISABLED"
             })
     return matrix
+
+
+def build_coverage_matrix():
+    from mind_trader.app.p11_data_coverage_engine.acquisition_authority import (
+        bind_coverage_matrix,
+    )
+    return bind_coverage_matrix(_build_coverage_matrix_original())
+
 
 def coverage_summary(matrix):
     total=len(matrix)
