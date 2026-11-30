@@ -1,4 +1,4 @@
-from app.p10_real_dataset_registry_bridge.engine import bridge_dataset, bridge_many, run
+from mind_trader.app.p10_real_dataset_registry_bridge.engine import bridge_dataset, bridge_many, run
 
 def good():
     return {"dataset_id":"D1","asset":"WIN","timeframe":"M1","source":"MT5_CSV","audit":{"schema_ok":True,"rows":220,"timestamp_order":True,"duplicate_ratio":0,"missing_ratio":0,"ohlcv_consistency":True,"unique_closes":40,"volume_validity":True}}
@@ -6,9 +6,10 @@ def good():
 def bad():
     return {"dataset_id":"D2","asset":"WIN","timeframe":"M1","source":"MT5_CSV","audit":{"schema_ok":False,"rows":10}}
 
-def test_p103_bridge_certified_dataset_allows_backtest_only():
+def test_p103_bridge_blocks_unverified_provenance():
     r=bridge_dataset(good())
-    assert r["backtest_allowed"] is True
+    assert r["backtest_allowed"] is False
+    assert r["certification"]["certification"]["quality_checks_passed"] is True
     assert r["live"]=="FORBIDDEN"
     assert r["real_broker"]=="DISABLED"
 

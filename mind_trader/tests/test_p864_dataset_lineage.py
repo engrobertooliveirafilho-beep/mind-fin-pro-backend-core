@@ -12,8 +12,14 @@ def test_create_lineage():
     assert len(r["lineage_hash"])==64
     assert r["production"]=="BLOCKED"
 
-def test_verify_lineage_ok():
-    r=create_dataset_lineage(sample_dataset(),sample_manifest())
+def test_verify_lineage_ok(tmp_path):
+    import hashlib
+    p=tmp_path/'raw.csv'
+    p.write_bytes(b'fixture-data')
+    m=sample_manifest()
+    m['file_path']=str(p)
+    m['file_checksum']=hashlib.sha256(p.read_bytes()).hexdigest()
+    r=create_dataset_lineage(sample_dataset(),m,str(tmp_path/'lineage.json'))
     v=verify_lineage(r)
     assert v["valid"] is True
     assert v["decision"]=="LINEAGE_OK"

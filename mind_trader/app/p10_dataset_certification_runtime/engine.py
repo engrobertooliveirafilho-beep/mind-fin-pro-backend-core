@@ -14,23 +14,39 @@ REQUIRED_CHECKS=[
 ]
 
 def certify_dataset(audit):
-    rows=audit.get("rows",0)
-    checks={
-        "schema_ok":audit.get("schema_ok") is True,
-        "min_rows":rows>=200,
-        "timestamp_order":audit.get("timestamp_order",True) is True,
-        "duplicate_ratio":audit.get("duplicate_ratio",0)<=0.001,
-        "missing_ratio":audit.get("missing_ratio",0)<=0.001,
-        "ohlcv_consistency":audit.get("ohlcv_consistency",True) is True,
-        "price_variance":audit.get("unique_closes",21)>=20,
-        "volume_validity":audit.get("volume_validity",True) is True
+    import math
+
+    if not isinstance(audit, dict):
+        audit = {}
+
+    def integer_at_least(value, minimum):
+        return type(value) is int and value >= minimum
+
+    def valid_ratio(value):
+        return (
+            type(value) in (int, float)
+            and math.isfinite(value)
+            and 0 <= value <= 0.001
+        )
+
+    checks = {
+        "schema_ok": audit.get("schema_ok") is True,
+        "min_rows": integer_at_least(audit.get("rows"), 200),
+        "timestamp_order": audit.get("timestamp_order") is True,
+        "duplicate_ratio": valid_ratio(audit.get("duplicate_ratio")),
+        "missing_ratio": valid_ratio(audit.get("missing_ratio")),
+        "ohlcv_consistency": audit.get("ohlcv_consistency") is True,
+        "price_variance": integer_at_least(audit.get("unique_closes"), 20),
+        "volume_validity": audit.get("volume_validity") is True
     }
     score=sum(checks.values())/len(checks)
     return {
         "checks":checks,
         "certification_score":round(score,6),
-        "certified":score==1.0,
-        "status":"CERTIFIED" if score==1.0 else "REJECTED_OR_PENDING_FIX",
+        "certified":False,
+        "quality_checks_passed":score==1.0,
+        "provenance_certified":False,
+        "status":"QUALITY_PASS_PROVENANCE_PENDING" if score==1.0 else "REJECTED_OR_PENDING_FIX",
         "live":"FORBIDDEN",
         "real_broker":"DISABLED",
         "edge":"NOT_PROVEN",

@@ -40,12 +40,23 @@ def backtest_pullback(symbol,timeframe,ema=20,pullback_depth=0.5,initial_capital
     return {"symbol":symbol,"timeframe":timeframe,"strategy":"PULLBACK","params":{"ema":ema,"pullback_depth":pullback_depth},"metrics":metrics(equity,trades),"trades":trades,"decision":"RESEARCH_ONLY_NOT_PROMOTED","production":"BLOCKED","edge_claim":"NONE"}
 
 def synthetic_trades_from_backtest(report):
-    trades=report.get("trades")
-    if trades is not None: return trades
-    m=report.get("metrics",{}); n=int(m.get("trades",0)); exp=float(m.get("expectancy",0))
-    return [{"pnl":exp} for _ in range(n)]
+    trades = report.get("trades")
+
+    if not isinstance(trades, list):
+        raise ValueError("BLOCKED_MISSING_OBSERVED_TRADES")
+
+    return trades
 
 def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", dataset_id=None, catalog_path="mind_trader/reports/P8.61_data_catalog.json", lineage_path="mind_trader/reports/P8.64_dataset_lineage.json"):
+    if not isinstance(dataset_id, str) or not dataset_id.strip():
+        return {
+            "genome_id": genome.get("genome_id"),
+            "status": "BLOCKED_DATASET_LINEAGE",
+            "reason": "DATASET_ID_REQUIRED",
+            "production": "BLOCKED",
+            "edge_claim": "NONE"
+        }
+
     if dataset_id:
         ds=require_dataset_with_lineage(dataset_id,catalog_path,lineage_path)
         if not ds["allowed"]:

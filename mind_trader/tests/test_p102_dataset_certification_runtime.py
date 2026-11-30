@@ -1,8 +1,9 @@
-from app.p10_dataset_certification_runtime.engine import certify_dataset, register_certification, run
+from mind_trader.app.p10_dataset_certification_runtime.engine import certify_dataset, register_certification, run
 
-def test_p102_certifies_clean_dataset():
+def test_p102_quality_pass_requires_provenance():
     c=certify_dataset({"schema_ok":True,"rows":220,"timestamp_order":True,"duplicate_ratio":0,"missing_ratio":0,"ohlcv_consistency":True,"unique_closes":40,"volume_validity":True})
-    assert c["certified"] is True
+    assert c["quality_checks_passed"] is True
+    assert c["certified"] is False
     assert c["live"]=="FORBIDDEN"
 
 def test_p102_rejects_bad_dataset():

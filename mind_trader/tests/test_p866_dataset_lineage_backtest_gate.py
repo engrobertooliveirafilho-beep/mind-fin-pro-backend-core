@@ -1,4 +1,4 @@
-import csv, math
+import csv, math, hashlib
 from mind_trader.app.backtest.market_core import ingest_ohlcv_csv
 from mind_trader.app.genomes.strategy_genome import make_genome
 from mind_trader.app.data.data_catalog import register_dataset
@@ -16,9 +16,10 @@ def seed(tmp_path, with_lineage=True):
     ingest_ohlcv_csv(p,"TEST","1m",str(dbp))
     catalog=tmp_path/"catalog.json"
     lineage=tmp_path/"lineage.json"
-    ds=register_dataset("TEST","1m","abc",180,True,str(catalog))
+    digest=hashlib.sha256(p.read_bytes()).hexdigest()
+    ds=register_dataset("TEST","1m",digest,180,True,str(catalog))
     if with_lineage:
-        create_dataset_lineage(ds,{"file_path":str(p),"file_checksum":"abc","db_path":str(dbp),"ingestion_result":{"quality":{"rows":180,"quality_passed":True}}},str(lineage))
+        create_dataset_lineage(ds,{"file_path":str(p),"file_checksum":digest,"db_path":str(dbp),"ingestion_result":{"quality":{"rows":180,"quality_passed":True}}},str(lineage))
     return dbp,catalog,lineage,ds
 
 def test_dataset_lineage_gate_ok(tmp_path):

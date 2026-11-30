@@ -1,7 +1,7 @@
 import json, hashlib
 from pathlib import Path
 from datetime import datetime, UTC
-from app.p10_dataset_certification_runtime.engine import register_certification
+from mind_trader.app.p10_dataset_certification_runtime.engine import register_certification
 
 def bridge_dataset(dataset_record):
     dataset_id=dataset_record.get("dataset_id") or hashlib.sha256(json.dumps(dataset_record,sort_keys=True).encode()).hexdigest()[:18]
