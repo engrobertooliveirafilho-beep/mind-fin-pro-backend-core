@@ -9,8 +9,17 @@ def test_p16_walk_forward_dispatcher():
 
 def test_p16_monte_carlo_dispatcher():
     r=monte_carlo_dispatcher(sample)
-    assert r[0]["REAL_ORDERS"]=="FORBIDDEN"
-    assert r[0]["monte_carlo_runs"]==100
+
+    assert len(r)==len(sample)
+    assert len(r)>0
+
+    for item in r:
+        assert item["REAL_ORDERS"]=="FORBIDDEN"
+        assert item["monte_carlo_runs"]==0
+        assert item["monte_carlo_status"]=="MONTE_CARLO_REJECTED"
+        assert item["validation_reason"]=="OBSERVED_TRADE_LEDGER_REQUIRED"
+        assert item["scientific_edge_certified"] is False
+        assert item["promotion_allowed"] is False
 
 def test_p16_edge_decay_detector():
     r=edge_decay_detector([{"profit_factor":2.0,"walk_forward_score":0.6,"monte_carlo_stability":1.4}])

@@ -113,11 +113,91 @@ def walk_forward(rows,patterns):
     return {"approved":train["profit_factor"]>=1.10 and test["profit_factor"]>=1.05 and train["trades"]>=3 and test["trades"]>=1,"train":train,"test":test}
 
 def monte_carlo(trades):
-    if len(trades)<8: return {"approved":False}
-    sims=[]
-    for _ in range(100):
-        t=trades[:]; random.shuffle(t); sims.append(sum(t))
-    return {"approved":sorted(sims)[10]>0,"q10_return":round(sorted(sims)[10],6)}
+    import math
+    import random
+    import statistics
+
+    if not isinstance(trades,(list,tuple)):
+        return {
+            "approved":False,
+            "reason":"INVALID_TRADE_LIST",
+            "scientific_edge_certified":False
+        }
+
+    if any(
+        type(x) not in (int,float)
+        or not math.isfinite(x)
+        for x in trades
+    ):
+        return {
+            "approved":False,
+            "reason":"INVALID_PNL",
+            "scientific_edge_certified":False
+        }
+
+    if len(trades)<8:
+        return {
+            "approved":False,
+            "reason":"INSUFFICIENT_TRADES",
+            "scientific_edge_certified":False
+        }
+
+    # Circular moving-block bootstrap.
+    # Preserves short-range ordering within each block.
+    n=len(trades)
+    block=max(2,int(math.sqrt(n)))
+    runs=1000
+    rnd=random.Random(826)
+    nets=[]
+    drawdowns=[]
+
+    for _ in range(runs):
+        sample=[]
+
+        while len(sample)<n:
+            start=rnd.randrange(n)
+
+            sample.extend(
+                trades[(start+j)%n]
+                for j in range(block)
+            )
+
+        sample=sample[:n]
+
+        cur=0.0
+        peak=0.0
+        dd=0.0
+
+        for pnl in sample:
+            cur+=pnl
+            peak=max(peak,cur)
+            dd=max(dd,peak-cur)
+
+        nets.append(cur)
+        drawdowns.append(dd)
+
+    nets.sort()
+    drawdowns.sort()
+
+    q10=nets[int(0.10*(runs-1))]
+    q05=nets[int(0.05*(runs-1))]
+    q95dd=drawdowns[int(0.95*(runs-1))]
+
+    return {
+        "approved":False,
+        "bootstrap_positive":q05>0,
+        "q10_return":round(q10,6),
+        "q05_return":round(q05,6),
+        "p95_drawdown":round(q95dd,6),
+        "return_stddev":statistics.pstdev(nets),
+        "sims":runs,
+        "block_size":block,
+        "seed":826,
+        "method":"CIRCULAR_MOVING_BLOCK_BOOTSTRAP",
+        "reason":"REQUIRES_VERIFIED_OOS_AND_COSTS",
+        "scientific_edge_certified":False,
+        "promotion_allowed":False
+    }
 
 def build_combos(queue):
     grouped={}
