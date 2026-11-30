@@ -266,7 +266,8 @@ def backtest_sma_cross(
     ftmo_commission_per_side=None,
     margin_provider=None,
     rollover_provider=None,
-    ftmo_fx_quote_provider=None
+    ftmo_fx_quote_provider=None,
+    ftmo_provider_config=None
 ):
     ftmo_spec = None
     if any(v is not None for v in (ftmo_metadata_path, ftmo_volume_lots, ftmo_commission_per_side, ftmo_fx_quote_provider)):
@@ -299,6 +300,17 @@ def backtest_sma_cross(
             raise ValueError("INVALID_FTMO_VOLUME")
         contract_multiplier = float(volume * Decimal(str(ftmo_spec["trade_contract_size"])))
         cost_per_trade = finite(ftmo_commission_per_side)
+    if ftmo_provider_config is not None:
+        if ftmo_spec is None or margin_provider is not None or rollover_provider is not None:
+            raise ValueError("INVALID_FTMO_PROVIDER_BINDING")
+        from .financial_scenario import bind_contract_providers, scheduled_rollovers
+        config = dict(ftmo_provider_config)
+        calendar = config.pop("calendar")
+        if not config.get("ftmo_rates_path"):
+            raise ValueError("FTMO_RATES_REQUIRED")
+        margin_provider, rollover_provider = bind_contract_providers(
+            ftmo_metadata_path, symbol=symbol, lots=ftmo_volume_lots,
+            rollover_events=scheduled_rollovers(**calendar), **config)
     contract_bound = monetary_contract_path is not None or monetary_contract_sha256 is not None
     if contract_bound:
         if monetary_contract_path is None or monetary_contract_sha256 is None:
