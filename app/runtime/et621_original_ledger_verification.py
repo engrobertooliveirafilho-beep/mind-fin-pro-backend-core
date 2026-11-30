@@ -64,6 +64,8 @@ def convert_ftmo_points_scenario(raw, expected_sha256, *, edge_id, symbol,
     from mind_trader.app.backtest.causal_financial_authority import load_ftmo_contract_metadata
     verified = verify_original_csv(raw, expected_sha256, edge_id=edge_id)
     spec = load_ftmo_contract_metadata(metadata_path, symbol=symbol)
+    if spec["trade_calc_mode"] != 0:
+        raise LedgerBlocked("unsupported FTMO calculation mode")
     if spec["profit_currency"] != spec["account_currency"]:
         raise LedgerBlocked("historical FX authority required")
     volume = number(volume_lots)
