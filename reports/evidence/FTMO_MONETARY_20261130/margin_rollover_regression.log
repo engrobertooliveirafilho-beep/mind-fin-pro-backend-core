@@ -1,0 +1,15 @@
+CHECKPOINT=8c4ea1102a4f4417a3ee76ce8a58f12f0ff211a4
+test_block (test_margin_rollover_integration.MarginRolloverTests.test_block) ... ok
+test_cfd_margin (test_margin_rollover_integration.MarginRolloverTests.test_cfd_margin) ... ok
+test_closed_swap (test_margin_rollover_integration.MarginRolloverTests.test_closed_swap) ... ok
+test_forex_margin (test_margin_rollover_integration.MarginRolloverTests.test_forex_margin) ... ok
+test_interest (test_margin_rollover_integration.MarginRolloverTests.test_interest) ... ok
+test_open_swap (test_margin_rollover_integration.MarginRolloverTests.test_open_swap) ... ok
+test_triple_points (test_margin_rollover_integration.MarginRolloverTests.test_triple_points) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.003s
+
+OK
+TEST_EXIT=0
+PAPER_ONLY=TRUE
