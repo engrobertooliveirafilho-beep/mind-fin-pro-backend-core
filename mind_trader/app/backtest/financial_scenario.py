@@ -93,3 +93,44 @@ def rollover_scenario(*, mode, lots, contract_size, point, price, swap_rate,
             raise ValueError("INVALID_SWAP_DAY_BASIS")
         return v*c*px*r*days/(100*basis)
     raise ValueError("UNSUPPORTED_SWAP_MODE")
+
+
+HISTORICAL_SYMBOLS = frozenset(["ADAUSD","AUDCAD","AUDCHF","AUDJPY","AUDNZD","AUDUSD","AUS200.cash","BTCUSD","CADCHF","CADJPY","CHFJPY","COCOA.c","COFFEE.c","DASHUSD","DOGEUSD","DOTUSD","ETHUSD","EU50.cash","EURAUD","EURCAD","EURCHF","EURGBP","EURJPY","EURNZD","EURUSD","GBPAUD","GBPCAD","GBPCHF","GBPJPY","GBPNZD","GBPUSD","GER40.cash","HK50.cash","JP225.cash","LTCUSD","NEOUSD","NZDCAD","NZDCHF","NZDJPY","NZDUSD","SOYBEAN.c","UK100.cash","UKOIL.cash","US100.cash","US2000.cash","US30.cash","US500.cash","USDCAD","USDCHF","USDJPY","USOIL.cash","WHEAT.c","XAGUSD","XAUUSD","XMRUSD","XPDUSD","XPTUSD","XRPUSD"])
+
+def bind_contract_providers(metadata_path, *, symbol, lots, leverage,
+                            margin_rate, margin_fx, swap_fx,
+                            rollover_events, annual_days=None,
+                            cfd_tick_price=None):
+    """Bind current sealed specifications to explicit PAPER assumptions.
+    Calendar callback returns (MT5 weekday, reference price) for each
+    rollover in (start, end]. FX callbacks convert native amounts to USD.
+    Neither callback nor current metadata proves historical broker costs."""
+    from .causal_financial_authority import sealed_bytes, FTMO_METADATA_SHA256
+    import json
+    if symbol not in HISTORICAL_SYMBOLS:
+        raise ValueError("OUTSIDE_RECONCILED_UNIVERSE")
+    spec = load_ftmo_contract_metadata(metadata_path, symbol=symbol)
+    doc = json.loads(sealed_bytes(metadata_path, FTMO_METADATA_SHA256))
+    row = next(r for r in doc["symbols"] if r["name"] == symbol)
+    v = number(lots)
+    lo, hi, step = map(number,(spec["volume_min"],spec["volume_max"],spec["volume_step"]))
+    if not lo <= v <= hi or (v-lo)%step:
+        raise ValueError("INVALID_VOLUME")
+    if not all(callable(x) for x in (margin_fx,swap_fx,rollover_events)):
+        raise ValueError("MISSING_SCENARIO_PROVIDER")
+    def margin(price, ts):
+        native = margin_scenario(mode=spec["trade_calc_mode"],lots=v,
+            contract_size=spec["trade_contract_size"],price=price,
+            leverage=leverage,margin_rate=margin_rate,
+            tick_price=cfd_tick_price,tick_size=spec["trade_tick_size"])
+        return float(number(margin_fx(native,row["currency_margin"],ts)))
+    def rollover(start,end,entry):
+        total = Decimal(0)
+        for weekday,price in rollover_events(start,end):
+            native = rollover_scenario(mode=row["swap_mode"],lots=v,
+                contract_size=spec["trade_contract_size"],point=spec["point"],
+                price=price,swap_rate=row["swap_long"],weekday=weekday,
+                triple_weekday=row["swap_rollover3days"],annual_days=annual_days)
+            total += number(swap_fx(native,spec["profit_currency"],end))
+        return float(total)
+    return margin, rollover
