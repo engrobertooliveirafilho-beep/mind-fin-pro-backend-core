@@ -100,7 +100,7 @@ HISTORICAL_SYMBOLS = frozenset(["ADAUSD","AUDCAD","AUDCHF","AUDJPY","AUDNZD","AU
 def bind_contract_providers(metadata_path, *, symbol, lots, leverage,
                             margin_rate, margin_fx, swap_fx,
                             rollover_events, annual_days=None,
-                            cfd_tick_price=None):
+                            cfd_tick_price=None, ftmo_rates_path=None):
     """Bind current sealed specifications to explicit PAPER assumptions.
     Calendar callback returns (MT5 weekday, reference price) for each
     rollover in (start, end]. FX callbacks convert native amounts to USD.
@@ -118,7 +118,22 @@ def bind_contract_providers(metadata_path, *, symbol, lots, leverage,
         raise ValueError("INVALID_VOLUME")
     if not all(callable(x) for x in (margin_fx,swap_fx,rollover_events)):
         raise ValueError("MISSING_SCENARIO_PROVIDER")
+    if ftmo_rates_path is not None:
+        import csv, io
+        raw = sealed_bytes(ftmo_rates_path, "424ea1dbe70f1fc74e386d707581d8db865fb9b7161c30f1529c722461421071")
+        rates = list(csv.DictReader(io.StringIO(raw.decode('ascii'))))
+        selected = [x for x in rates if x['symbol']==symbol and x['side']=='ORDER_TYPE_BUY']
+        if len(selected)!=9 or any(x['rate_ok']!='true' for x in selected):
+            raise ValueError('INVALID_FTMO_RATE_EVIDENCE')
+        values = {(number(x['initial_rate']),number(x['leverage'])) for x in selected}
+        if len(values)!=1 or next(iter(values))!=(number(margin_rate),number(leverage)):
+            raise ValueError('FTMO_RATE_MISMATCH')
     def margin(price, ts):
+        if ftmo_rates_path is not None:
+            native = ftmo_margin_native(mode=spec['trade_calc_mode'],lots=v,
+                contract_size=spec['trade_contract_size'],price=price,
+                leverage=leverage,initial_rate=margin_rate)
+            return float(number(margin_fx(native,row['currency_margin'],ts)))
         native = margin_scenario(mode=spec["trade_calc_mode"],lots=v,
             contract_size=spec["trade_contract_size"],price=price,
             leverage=leverage,margin_rate=margin_rate,
