@@ -599,3 +599,36 @@ def resolve_execution_spread(
         raise ValueError("INVALID_EXECUTION_SPREAD")
 
     return value
+
+
+def load_monetary_contract(path, expected_sha256, *, symbol, account_currency):
+    """Bind a same-currency, fixed-commission research contract to trusted bytes.
+
+    The expected digest must originate independently from the caller's
+    trusted evidence ledger. Integrity alone does not certify broker origin.
+    """
+    def unique_pairs(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("DUPLICATE_CONTRACT_FIELD")
+            result[key] = value
+        return result
+
+    raw = sealed_bytes(path, expected_sha256)
+    contract = json.loads(raw, object_pairs_hook=unique_pairs)
+    if not isinstance(contract, dict) or (
+        contract.get("schema") != "P11_MONETARY_CONTRACT_V1"
+        or contract.get("paper_only") is not True
+        or contract.get("symbol") != symbol
+        or not isinstance(symbol, str) or not symbol
+        or not isinstance(account_currency, str) or not account_currency
+        or contract.get("account_currency") != account_currency
+        or contract.get("profit_currency") != account_currency
+    ):
+        raise ValueError("MONETARY_CONTRACT_IDENTITY_MISMATCH")
+    multiplier = finite(contract.get("contract_multiplier"))
+    commission = finite(contract.get("commission_per_side"))
+    if multiplier <= 0 or commission < 0:
+        raise ValueError("INVALID_MONETARY_CONTRACT_COST")
+    return multiplier, commission
