@@ -1,4 +1,4 @@
-import csv, sqlite3, json, math, statistics
+import csv, sqlite3, json, math, statistics, tempfile
 from pathlib import Path
 from datetime import datetime, UTC
 
@@ -63,12 +63,17 @@ def sma(vals,n):
     return [None if i+1<n else sum(vals[i+1-n:i+1])/n for i in range(len(vals))]
 
 def metrics(equity, trades):
-    if not trades: return {"trades":0,"net_profit":0,"max_drawdown":0,"profit_factor":0,"expectancy":0,"win_rate":0}
+    if any(not math.isfinite(v) for v in equity):
+        raise ValueError("INVALID_EQUITY")
+    peak = equity[0] if equity else 0
+    dd = 0
+    for v in equity:
+        peak = max(peak,v)
+        dd = max(dd,peak-v)
+    if not trades:
+        return {"trades":0,"net_profit":0,"max_drawdown":dd,"profit_factor":0,"expectancy":0,"win_rate":0}
     pnl=[t["pnl"] for t in trades]
     wins=[x for x in pnl if x>0]; losses=[x for x in pnl if x<0]
-    peak=equity[0]; dd=0
-    for v in equity:
-        peak=max(peak,v); dd=max(dd,peak-v)
     pf=(sum(wins)/abs(sum(losses))) if losses else (999 if wins else 0)
     return {"trades":len(trades),"net_profit":sum(pnl),"max_drawdown":dd,"profit_factor":pf,"expectancy":statistics.mean(pnl),"win_rate":len(wins)/len(pnl)}
 
@@ -95,17 +100,22 @@ def backtest_sma_cross(symbol,timeframe,fast=9,slow=21,initial_capital=100000,co
 def walk_forward(symbol,timeframe,windows=3,db_path="mind_trader/data/market.sqlite"):
     data=load_ohlcv(symbol,timeframe,db_path)
     if len(data)<90: raise ValueError("WALK_FORWARD_REQUER_90_BARRAS_REAIS")
+    if type(windows) is not int or windows < 1:
+        raise ValueError("INVALID_WINDOWS")
+    if len(data)//windows < 31:
+        raise ValueError("INSUFFICIENT_WINDOW_DATA")
     chunk=len(data)//windows
     results=[]
     for w in range(windows):
         start=w*chunk; end=(w+1)*chunk if w<windows-1 else len(data)
-        tmp=f"mind_trader/data/wf_{w}.sqlite"
-        con=db(tmp)
-        for x in data[start:end]:
-            con.execute("INSERT OR IGNORE INTO ohlcv(symbol,timeframe,ts,open,high,low,close,volume,source_file,ingested_at) VALUES(?,?,?,?,?,?,?,?,?,?)",(symbol,timeframe,x["ts"],x["open"],x["high"],x["low"],x["close"],x["volume"],"walk_forward_slice",datetime.now(UTC).isoformat()))
-        con.commit(); con.close()
-        try: results.append(backtest_sma_cross(symbol,timeframe,db_path=tmp))
-        except Exception as e: results.append({"error":str(e)})
+        with tempfile.TemporaryDirectory(prefix="eldora_wf_") as workdir:
+            tmp=str(Path(workdir)/"window.sqlite")
+            con=db(tmp)
+            for x in data[start:end]:
+                con.execute("INSERT OR IGNORE INTO ohlcv(symbol,timeframe,ts,open,high,low,close,volume,source_file,ingested_at) VALUES(?,?,?,?,?,?,?,?,?,?)",(symbol,timeframe,x["ts"],x["open"],x["high"],x["low"],x["close"],x["volume"],"walk_forward_slice",datetime.now(UTC).isoformat()))
+            con.commit(); con.close()
+            try: results.append(backtest_sma_cross(symbol,timeframe,db_path=tmp))
+            except Exception as e: results.append({"error":str(e)})
     stable=all(("metrics" in r and r["metrics"]["trades"]>0) for r in results)
     return {"windows":windows,"results":results,"stable":stable,"decision":"NOT_PROMOTED" if not stable else "CANDIDATE_REQUIRES_MORE_VALIDATION"}
 

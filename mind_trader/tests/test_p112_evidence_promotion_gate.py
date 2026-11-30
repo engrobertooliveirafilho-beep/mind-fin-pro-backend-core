@@ -8,9 +8,9 @@ def full_candidate():
         "causality_claim":{"claim_id":"c","tests":{t:True for t in REQUIRED_CAUSALITY_TESTS}}
     }
 
-def test_p112_allows_only_paper_promotion():
+def test_p112_blocks_unverified_paper_promotion():
     r=evaluate_paper_promotion(full_candidate())
-    assert r["paper_promotion_allowed"] is True
+    assert r["paper_promotion_allowed"] is False
     assert r["live_promotion_allowed"] is False
     assert r["real_broker_allowed"] is False
 

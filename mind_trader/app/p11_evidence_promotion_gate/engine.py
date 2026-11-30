@@ -7,7 +7,8 @@ from app.p11_causality_evidence_firewall.engine import evaluate_causality_claim,
 def evaluate_paper_promotion(candidate):
     edge=evaluate_edge_evidence(candidate.get("edge_candidate",{}))
     causality=evaluate_causality_claim(candidate.get("causality_claim",{}))
-    paper_allowed=edge["paper_edge_evidence"] is True and causality["causality_proven"] is True
+    # Caller-supplied booleans are not independently verified evidence.
+    paper_allowed=False
     return {
         "candidate_id":candidate.get("candidate_id","unknown"),
         "edge":edge,

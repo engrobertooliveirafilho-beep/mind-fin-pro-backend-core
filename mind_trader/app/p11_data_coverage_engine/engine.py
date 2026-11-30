@@ -1,15 +1,47 @@
-import json
+import json, os, hashlib
 from pathlib import Path
 from datetime import datetime, UTC
 from app.p11_global_market_registry.engine import build_registry
 
 TIMEFRAMES=["TICK","M1","M5","M15","M30","H1","H4","D1"]
 
+def load_catalog():
+    path = os.environ.get("P11_DATASET_CATALOG")
+    if not path:
+        return []
+    payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    if payload.get("paper_only") is not True:
+        raise ValueError("INVALID_CATALOG_MODE")
+    datasets = payload.get("datasets", [])
+    verified = []
+    seen = set()
+    for item in datasets:
+        if item.get("structural_pass") is not True:
+            continue
+        source = Path(item["path"])
+        h = hashlib.sha256()
+        with source.open("rb") as f:
+            for block in iter(lambda: f.read(1048576), b""):
+                h.update(block)
+        actual = h.hexdigest()
+        if actual.lower() != item["sha256"].lower():
+            raise ValueError("DATASET_HASH_MISMATCH")
+        if actual not in seen:
+            verified.append(item)
+            seen.add(actual)
+    return verified
+
 def build_coverage_matrix():
+    datasets = load_catalog()
     registry=build_registry()
     matrix=[]
     for asset in registry:
         for tf in TIMEFRAMES:
+            matches = [
+                d for d in datasets
+                if d.get("symbol") == asset["symbol"]
+                and d.get("timeframe") == tf
+            ]
             matrix.append({
                 "asset_id":asset["asset_id"],
                 "symbol":asset["symbol"],
@@ -17,9 +49,14 @@ def build_coverage_matrix():
                 "country":asset["country"],
                 "timeframe":tf,
                 "dataset_required":True,
-                "dataset_present":False,
+                "dataset_present":bool(matches),
+                "candidate_count":len(matches),
+                "candidate_hashes":[d["sha256"] for d in matches],
                 "certified":False,
-                "coverage_status":"MISSING_DATA",
+                "coverage_status":(
+                    "STRUCTURAL_CANDIDATE"
+                    if matches else "MISSING_DATA"
+                ),
                 "live":"FORBIDDEN",
                 "real_broker":"DISABLED"
             })
