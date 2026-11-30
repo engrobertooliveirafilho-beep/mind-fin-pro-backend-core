@@ -1,0 +1,15 @@
+test_duplicate_field (__main__.MonetaryTests.test_duplicate_field) ... ok
+test_engine_integration (__main__.MonetaryTests.test_engine_integration) ... ok
+test_incomplete_binding (__main__.MonetaryTests.test_incomplete_binding) ... ok
+test_negative_commission (__main__.MonetaryTests.test_negative_commission) ... ok
+test_real_mode (__main__.MonetaryTests.test_real_mode) ... ok
+test_tampering (__main__.MonetaryTests.test_tampering) ... ok
+test_valid_contract (__main__.MonetaryTests.test_valid_contract) ... ok
+test_wrong_currency (__main__.MonetaryTests.test_wrong_currency) ... ok
+test_wrong_symbol (__main__.MonetaryTests.test_wrong_symbol) ... ok
+test_zero_multiplier (__main__.MonetaryTests.test_zero_multiplier) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.120s
+
+OK
