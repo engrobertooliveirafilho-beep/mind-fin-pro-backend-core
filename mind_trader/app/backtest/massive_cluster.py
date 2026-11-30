@@ -1,6 +1,6 @@
 import json, time
 from pathlib import Path
-from mind_trader.app.backtest.market_core import backtest_sma_cross, load_ohlcv, metrics
+from mind_trader.app.backtest.market_core import backtest_sma_cross, load_ohlcv, metrics, capture_research_snapshot
 from mind_trader.app.validation.edge_validation import validate_backtest_trades
 from mind_trader.app.genomes.strategy_genome import validate_genome
 from mind_trader.app.data.dataset_lineage_gate import require_dataset_with_lineage
@@ -75,12 +75,39 @@ def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", datase
 
     p=genome["params"]
     try:
+        snapshot=capture_research_snapshot(
+            db_path,
+            ds["database_sha256"],
+            dataset_id,
+            genome["symbol"],
+            genome["timeframe"]
+        )
+
+        capture_check=require_dataset_with_lineage(
+            dataset_id,catalog_path,lineage_path,
+            expected_symbol=genome["symbol"],
+            expected_timeframe=genome["timeframe"],
+            expected_db_path=db_path
+        )
+
+        if (
+            not capture_check["allowed"]
+            or capture_check.get("database_sha256")!=snapshot.sha256
+        ):
+            return {
+                "genome_id":genome.get("genome_id"),
+                "status":"BLOCKED_DATASET_LINEAGE",
+                "reason":"SNAPSHOT_AUTHORITY_CHANGED",
+                "production":"BLOCKED",
+                "edge_claim":"NONE"
+            }
+
         if genome["strategy_type"]=="SMA_CROSS":
-            bt=backtest_sma_cross(genome["symbol"],genome["timeframe"],fast=p["fast"],slow=p["slow"],db_path=db_path)
+            bt=backtest_sma_cross(genome["symbol"],genome["timeframe"],fast=p["fast"],slow=p["slow"],db_path=snapshot)
         elif genome["strategy_type"]=="BREAKOUT":
-            bt=backtest_breakout(genome["symbol"],genome["timeframe"],lookback=p["lookback"],buffer=p["buffer"],db_path=db_path)
+            bt=backtest_breakout(genome["symbol"],genome["timeframe"],lookback=p["lookback"],buffer=p["buffer"],db_path=snapshot)
         elif genome["strategy_type"]=="PULLBACK":
-            bt=backtest_pullback(genome["symbol"],genome["timeframe"],ema=p["ema"],pullback_depth=p["pullback_depth"],db_path=db_path)
+            bt=backtest_pullback(genome["symbol"],genome["timeframe"],ema=p["ema"],pullback_depth=p["pullback_depth"],db_path=snapshot)
         else:
             return {"genome_id":genome["genome_id"],"status":"SKIPPED_UNSUPPORTED_STRATEGY","production":"BLOCKED","edge_claim":"NONE"}
 
@@ -106,7 +133,15 @@ def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", datase
             }
 
         validation=validate_backtest_trades(synthetic_trades_from_backtest(bt))
-        return {"genome_id":genome["genome_id"],"status":"TESTED","dataset_id":dataset_id,"backtest":bt,"validation":validation,"production":"BLOCKED","edge_claim":"NONE"}
+        return {"genome_id":genome["genome_id"],"status":"TESTED","dataset_id":dataset_id,
+                "snapshot":{
+                    "sha256":snapshot.sha256,
+                    "dataset_id":snapshot.dataset_id,
+                    "symbol":snapshot.symbol,
+                    "timeframe":snapshot.timeframe,
+                    "isolated_in_memory":True,
+                    "provenance_certified":False
+                },"backtest":bt,"validation":validation,"production":"BLOCKED","edge_claim":"NONE"}
     except Exception as e:
         return {"genome_id":genome["genome_id"],"status":"FAILED","reason":str(e),"production":"BLOCKED","edge_claim":"NONE"}
 

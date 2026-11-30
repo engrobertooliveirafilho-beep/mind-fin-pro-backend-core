@@ -37,8 +37,12 @@ def lag_correlation(rows_leader, rows_follower, lag=1):
     return {"lag":lag,"correlation":corr(x[:-lag],y[lag:]),"sample_size":len(x)-lag}
 
 def cross_asset_report(symbol_a, symbol_b, timeframe, db_path="mind_trader/data/market.sqlite", window=30):
-    a=load_ohlcv(symbol_a,timeframe,db_path)
-    b=load_ohlcv(symbol_b,timeframe,db_path)
+    try:
+        a=load_ohlcv(symbol_a,timeframe,db_path)
+        b=load_ohlcv(symbol_b,timeframe,db_path)
+    except FileNotFoundError:
+        a=[]
+        b=[]
     if len(a)<window+5 or len(b)<window+5:
         return {"asset_a":symbol_a,"asset_b":symbol_b,"decision":"INSUFFICIENT_DATA","edge_claim":"NONE","production":"BLOCKED"}
     xs,ys,ts=align_returns(a,b)

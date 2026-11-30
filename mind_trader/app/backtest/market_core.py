@@ -126,12 +126,108 @@ def ingest_ohlcv_csv(csv_path, symbol, timeframe, db_path="mind_trader/data/mark
     }
 
 
+from dataclasses import dataclass
+from contextlib import closing
+import hashlib
+
+
+@dataclass(frozen=True, slots=True)
+class ResearchSnapshot:
+    payload: bytes
+    sha256: str
+    dataset_id: str
+    symbol: str
+    timeframe: str
+
+    def __post_init__(self):
+        if type(self.payload) is not bytes:
+            raise ValueError("SNAPSHOT_PAYLOAD_NOT_IMMUTABLE")
+
+        if hashlib.sha256(self.payload).hexdigest()!=self.sha256:
+            raise ValueError("SNAPSHOT_HASH_MISMATCH")
+
+        if not all(
+            isinstance(x,str) and x.strip()
+            for x in (self.dataset_id,self.symbol,self.timeframe)
+        ):
+            raise ValueError("SNAPSHOT_IDENTITY_MISSING")
+
+
+def capture_research_snapshot(
+    db_path, expected_sha256, dataset_id, symbol, timeframe
+):
+    from mind_trader.app.data.dataset_lineage import database_identity
+
+    p=Path(db_path).resolve(strict=True)
+
+    before=database_identity(p)
+
+    if before["sha256"]!=expected_sha256:
+        raise ValueError("SNAPSHOT_SOURCE_HASH_MISMATCH")
+
+    payload=p.read_bytes()
+
+    if hashlib.sha256(payload).hexdigest()!=expected_sha256:
+        raise ValueError("SNAPSHOT_CAPTURE_HASH_MISMATCH")
+
+    after=database_identity(p)
+
+    if after["sha256"]!=expected_sha256:
+        raise ValueError("SNAPSHOT_SOURCE_CHANGED")
+
+    snapshot=ResearchSnapshot(
+        payload,expected_sha256,dataset_id,symbol,timeframe
+    )
+
+    # Confirmar que o snapshot pode ser aberto e consultado.
+    rows=load_ohlcv(symbol,timeframe,snapshot)
+
+    if not rows:
+        raise ValueError("SNAPSHOT_EMPTY_SERIES")
+
+    return snapshot
+
+
 def load_ohlcv(symbol,timeframe,db_path="mind_trader/data/market.sqlite"):
-    con=db(db_path)
-    cur=con.execute("SELECT ts,open,high,low,close,volume FROM ohlcv WHERE symbol=? AND timeframe=? ORDER BY ts",(symbol,timeframe))
-    data=[dict(ts=a,open=b,high=c,low=d,close=e,volume=f) for a,b,c,d,e,f in cur.fetchall()]
-    con.close()
-    return data
+    query=(
+        "SELECT ts,open,high,low,close,volume FROM ohlcv "
+        "WHERE symbol=? AND timeframe=? ORDER BY ts"
+    )
+
+    if isinstance(db_path,ResearchSnapshot):
+        snapshot=db_path
+
+        if symbol!=snapshot.symbol or timeframe!=snapshot.timeframe:
+            raise ValueError("SNAPSHOT_SERIES_MISMATCH")
+
+        if hashlib.sha256(snapshot.payload).hexdigest()!=snapshot.sha256:
+            raise ValueError("SNAPSHOT_HASH_MISMATCH")
+
+        with closing(sqlite3.connect(":memory:")) as con:
+            con.deserialize(snapshot.payload)
+            con.execute("PRAGMA trusted_schema=OFF")
+            con.execute("PRAGMA query_only=ON")
+
+            if con.execute("PRAGMA quick_check").fetchall()!=[("ok",)]:
+                raise ValueError("SNAPSHOT_SQLITE_INTEGRITY_FAILED")
+
+            rows=con.execute(query,(symbol,timeframe)).fetchall()
+
+    else:
+        p=Path(db_path).resolve(strict=True)
+
+        with closing(sqlite3.connect(
+            p.as_uri()+"?mode=ro",uri=True
+        )) as con:
+            con.execute("PRAGMA trusted_schema=OFF")
+            con.execute("PRAGMA query_only=ON")
+            rows=con.execute(query,(symbol,timeframe)).fetchall()
+
+    return [
+        dict(ts=a,open=b,high=c,low=d,close=e,volume=f)
+        for a,b,c,d,e,f in rows
+    ]
+
 
 def sma(vals,n):
     return [None if i+1<n else sum(vals[i+1-n:i+1])/n for i in range(len(vals))]
