@@ -256,7 +256,8 @@ def backtest_sma_cross(
     contract_multiplier=1.0,
     spread_points=0.0,
     price_reference="ASSUMED_MID",
-    pnl_converter=None
+    pnl_converter=None,
+    spread_provider=None
 ):
     if (
         type(fast) is not int
@@ -334,15 +335,28 @@ def backtest_sma_cross(
     ):
         raise ValueError("INVALID_PRICE_REFERENCE")
 
-    buy_spread=(
-        spread_points if price_reference=="BID"
-        else spread_points/2
-    )
+    from mind_trader.app.backtest.causal_financial_authority import resolve_execution_spread
 
-    sell_spread=(
-        0.0 if price_reference=="BID"
-        else spread_points/2
-    )
+    if spread_provider is not None:
+        if not callable(spread_provider):
+            raise ValueError("INVALID_SPREAD_PROVIDER")
+        if spread_points != 0:
+            raise ValueError("AMBIGUOUS_SPREAD_SCENARIO")
+
+    def spread_at(timestamp, phase, buying):
+        # Long BID: venda e liquidacao usam BID.
+        if price_reference == "BID" and not buying:
+            return 0.0
+
+        value = resolve_execution_spread(
+            spread_points, spread_provider,
+            timestamp, phase
+        )
+
+        return (
+            value if price_reference == "BID"
+            else value / 2
+        )
 
     for i,bar in enumerate(data):
 
@@ -354,7 +368,7 @@ def backtest_sma_cross(
                 raise RuntimeError("NONCAUSAL_EXECUTION")
 
             if action=="BUY" and entry is None:
-                fill=bar["open"]+buy_spread+slippage_points
+                fill=bar["open"]+spread_at(bar["ts"],"ENTRY_OPEN",True)+slippage_points
 
                 cash-=cost_per_trade
 
@@ -366,7 +380,7 @@ def backtest_sma_cross(
                 }
 
             elif action=="SELL" and entry is not None:
-                fill=bar["open"]-sell_spread-slippage_points
+                fill=bar["open"]-spread_at(bar["ts"],"EXIT_OPEN",False)-slippage_points
 
                 gross=(
                     fill-entry["price"]
@@ -409,7 +423,7 @@ def backtest_sma_cross(
             marked=cash
         else:
             liquidation=(
-                bar["close"]-sell_spread-slippage_points
+                bar["close"]-spread_at(bar["ts"],"BAR_CLOSE",False)-slippage_points
             )
 
             floating_native=(
@@ -487,6 +501,11 @@ def backtest_sma_cross(
         },
         "execution_model":"NEXT_BAR_OPEN",
         "price_reference":price_reference,
+        "spread_model":(
+            "DYNAMIC_RESEARCH_SCENARIO"
+            if spread_provider is not None
+            else "CONSTANT_RESEARCH_SCENARIO"
+        ),
         "financial_model":(
             "FX_PARAMETERIZED_RESEARCH_ONLY"
             if pnl_converter is not None

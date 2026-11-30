@@ -439,3 +439,163 @@ def load_multi_resolution_fx_candidates(
         "historical_conversion_certified":False,
         "promotion_allowed":False
     }
+def bind_sealed_spread_provider(
+    path, expected_sha256, *,
+    symbol, timeframe, source_sha256, point
+):
+    import csv
+    import io
+    import json
+    import math
+    from datetime import datetime, timezone
+
+    point = finite(point)
+
+    if point <= 0:
+        raise ValueError("INVALID_INSTRUMENT_POINT")
+
+    frames = {
+        "M15": 900,
+        "M30": 1800,
+        "H1": 3600,
+        "H4": 14400,
+        "D1": 86400
+    }
+
+    if timeframe not in frames:
+        raise ValueError("INVALID_SPREAD_TIMEFRAME")
+
+    doc = json.loads(
+        sealed_bytes(path, expected_sha256)
+    )
+
+    if doc.get("schema") != "P11_PRIOR_BAR_SPREAD_SCENARIO_V1":
+        raise ValueError("INVALID_SPREAD_AUTHORITY")
+
+    matches = [
+        row for row in doc["datasets"]
+        if row["symbol"] == symbol
+        and row["timeframe"] == timeframe
+        and row["source_sha256"] == source_sha256
+    ]
+
+    if len(matches) != 1:
+        raise ValueError("SPREAD_DATASET_IDENTITY_MISMATCH")
+
+    link = matches[0]
+
+    if (
+        link.get("promotion_allowed") is not False
+        or link.get("historical_execution_costs_verified") is not False
+        or link.get("point_basis") != "CURRENT_METADATA"
+        or link.get("spread_basis") != "STRICTLY_PRIOR_BAR"
+    ):
+        raise ValueError("INVALID_SPREAD_LINK")
+
+    raw = sealed_bytes(
+        link["scenario_file"],
+        link["scenario_sha256"]
+    )
+
+    rows = {}
+
+    for row in csv.DictReader(
+        io.StringIO(raw.decode("utf-8-sig"))
+    ):
+        target = int(row["target_epoch"])
+        previous = int(row["prior_bar_epoch"])
+
+        points = finite(
+            float(row["prior_spread_points"])
+        )
+
+        spread = finite(
+            float(row["scenario_spread_price"])
+        )
+
+        if (
+            target in rows
+            or target - previous != frames[timeframe]
+            or points < 0
+            or not points.is_integer()
+            or spread < 0
+            or not math.isclose(
+                spread, points * point,
+                rel_tol=1e-10,
+                abs_tol=1e-12
+            )
+        ):
+            raise ValueError("INVALID_CAUSAL_SPREAD_RECORD")
+
+        rows[target] = (previous, points, spread)
+
+    if (
+        type(link["target_rows"]) is not int
+        or link["target_rows"] <= 0
+        or len(rows) != link["available_rows"]
+        or len(rows) > link["target_rows"]
+    ):
+        raise ValueError("SPREAD_ROW_COUNT_MISMATCH")
+
+    events = []
+
+    def provider(timestamp, phase):
+        if phase not in (
+            "ENTRY_OPEN", "EXIT_OPEN", "BAR_CLOSE"
+        ):
+            raise ValueError("INVALID_SPREAD_PHASE")
+
+        if not isinstance(timestamp, str):
+            raise ValueError("INVALID_SPREAD_TIMESTAMP")
+
+        dt = datetime.fromisoformat(
+            timestamp.replace("Z", "+00:00")
+        )
+
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+
+        if dt.microsecond:
+            raise ValueError("INVALID_SPREAD_TIMESTAMP")
+
+        epoch = int(dt.timestamp())
+
+        if epoch not in rows:
+            raise ValueError("SPREAD_QUOTE_UNAVAILABLE")
+
+        previous, points, spread = rows[epoch]
+
+        events.append({
+            "phase": phase,
+            "target_epoch": epoch,
+            "prior_bar_epoch": previous,
+            "spread_points": points,
+            "spread_price": spread,
+            "source_sha256": source_sha256,
+            "authority_sha256": expected_sha256,
+            "cost_basis": "PRIOR_BAR_SPREAD_SCENARIO",
+            "historical_execution_costs_verified": False
+        })
+
+        return spread
+
+    return provider, events
+
+
+def resolve_execution_spread(
+    constant, provider, timestamp, phase
+):
+    if provider is not None and not callable(provider):
+        raise ValueError("INVALID_SPREAD_PROVIDER")
+
+    value = (
+        constant if provider is None
+        else provider(timestamp, phase)
+    )
+
+    value = finite(value)
+
+    if value < 0:
+        raise ValueError("INVALID_EXECUTION_SPREAD")
+
+    return value

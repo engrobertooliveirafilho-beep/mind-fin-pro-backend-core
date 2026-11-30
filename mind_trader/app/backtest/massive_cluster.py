@@ -10,7 +10,8 @@ def _execute_causal_long(
     initial_capital,cost_per_trade,
     contract_multiplier,spread_points,slippage_points,
     price_reference="ASSUMED_MID",
-    pnl_converter=None
+    pnl_converter=None,
+    spread_provider=None
 ):
     import math
 
@@ -72,15 +73,28 @@ def _execute_causal_long(
     ):
         raise ValueError("INVALID_PRICE_REFERENCE")
 
-    buy_adjustment=(
-        spread_points if price_reference=="BID"
-        else spread_points/2
-    )+slippage_points
+    from mind_trader.app.backtest.causal_financial_authority import resolve_execution_spread
 
-    sell_adjustment=(
-        0.0 if price_reference=="BID"
-        else spread_points/2
-    )+slippage_points
+    if spread_provider is not None:
+        if not callable(spread_provider):
+            raise ValueError("INVALID_SPREAD_PROVIDER")
+        if spread_points != 0:
+            raise ValueError("AMBIGUOUS_SPREAD_SCENARIO")
+
+    def spread_at(timestamp, phase, buying):
+        # Long BID: venda e liquidacao usam BID.
+        if price_reference == "BID" and not buying:
+            return 0.0
+
+        value = resolve_execution_spread(
+            spread_points, spread_provider,
+            timestamp, phase
+        )
+
+        return (
+            value if price_reference == "BID"
+            else value / 2
+        )
 
     previous_ts=None
 
@@ -110,7 +124,7 @@ def _execute_causal_long(
                 raise RuntimeError("NONCAUSAL_EXECUTION")
 
             if action=="BUY" and entry is None:
-                fill=opening+buy_adjustment
+                fill=opening+spread_at(ts,"ENTRY_OPEN",True)+slippage_points
                 cash-=cost_per_trade
 
                 entry={
@@ -121,7 +135,7 @@ def _execute_causal_long(
                 }
 
             elif action=="SELL" and entry is not None:
-                fill=opening-sell_adjustment
+                fill=opening-spread_at(ts,"EXIT_OPEN",False)-slippage_points
 
                 gross=(
                     fill-entry["price"]
@@ -162,7 +176,7 @@ def _execute_causal_long(
 
         if entry is not None:
             floating_native=(
-                closing-sell_adjustment-entry["price"]
+                closing-spread_at(ts,"BAR_CLOSE",False)-slippage_points-entry["price"]
             )*contract_multiplier
 
             floating_account=account_pnl(
@@ -217,6 +231,11 @@ def _execute_causal_long(
         },
         "execution_model":"NEXT_BAR_OPEN",
         "price_reference":price_reference,
+        "spread_model":(
+            "DYNAMIC_RESEARCH_SCENARIO"
+            if spread_provider is not None
+            else "CONSTANT_RESEARCH_SCENARIO"
+        ),
         "financial_model":(
             "FX_PARAMETERIZED_RESEARCH_ONLY"
             if pnl_converter is not None
@@ -242,7 +261,8 @@ def backtest_breakout(
     *,contract_multiplier=1.0,
     spread_points=0.0,slippage_points=0.0,
     price_reference="ASSUMED_MID",
-    pnl_converter=None
+    pnl_converter=None,
+    spread_provider=None
 ):
     import math
 
@@ -279,7 +299,8 @@ def backtest_breakout(
         initial_capital,cost_per_trade,
         contract_multiplier,spread_points,
         slippage_points,price_reference,
-        pnl_converter=pnl_converter
+        pnl_converter=pnl_converter,
+        spread_provider=spread_provider
     )
 
 def backtest_pullback(
@@ -289,7 +310,8 @@ def backtest_pullback(
     *,contract_multiplier=1.0,
     spread_points=0.0,slippage_points=0.0,
     price_reference="ASSUMED_MID",
-    pnl_converter=None
+    pnl_converter=None,
+    spread_provider=None
 ):
     import math
 
@@ -336,7 +358,8 @@ def backtest_pullback(
         initial_capital,cost_per_trade,
         contract_multiplier,spread_points,
         slippage_points,price_reference,
-        pnl_converter=pnl_converter
+        pnl_converter=pnl_converter,
+        spread_provider=spread_provider
     )
 
 def synthetic_trades_from_backtest(report):
@@ -352,6 +375,8 @@ def resolve_financial_authority(
     source_sha256,volume,commission,slippage,
     fx_authority_path=None,
     fx_authority_sha256=None,
+    spread_authority_path=None,
+    spread_authority_sha256=None,
     assumed_fx_ask_spread=None
 ):
     import hashlib
@@ -497,13 +522,44 @@ def resolve_financial_authority(
     if not math.isfinite(multiplier):
         raise ValueError("INVALID_CONTRACT_MULTIPLIER")
 
+    spread_provider=None
+    spread_events=[]
+
+    spread_args=(
+        spread_authority_path,
+        spread_authority_sha256
+    )
+
+    dynamic_spread=any(
+        x is not None for x in spread_args
+    )
+
+    if dynamic_spread:
+        if any(x is None for x in spread_args):
+            raise ValueError(
+                "INCOMPLETE_SPREAD_AUTHORITY"
+            )
+
+        from mind_trader.app.backtest.causal_financial_authority import bind_sealed_spread_provider
+
+        spread_provider,spread_events=bind_sealed_spread_provider(
+            spread_authority_path,
+            spread_authority_sha256,
+            symbol=symbol,
+            timeframe=timeframe,
+            source_sha256=source_sha256,
+            point=r["point"]
+        )
+
     return {
         "execution_kwargs":{
             "contract_multiplier":multiplier,
-            "spread_points":r["spread_price_current"],
+            "spread_points":0.0 if dynamic_spread else r["spread_price_current"],
             "slippage_points":slippage,
             "cost_per_trade":commission,
             "price_reference":"BID",
+            **({"spread_provider":spread_provider}
+               if dynamic_spread else {}),
             **(
                 {"pnl_converter":converter}
                 if converter is not None else {}
@@ -518,12 +574,23 @@ def resolve_financial_authority(
         "volume_lots":volume,
         "account_currency":r["account_currency"],
         "cost_basis":(
+            "PRIOR_BAR_SPREAD_AND_FX_SCENARIO"
+            if dynamic_spread and needs_fx
+            else "PRIOR_BAR_SPREAD_SCENARIO"
+            if dynamic_spread else
             "CURRENT_SPREAD_AND_FX_SCENARIO"
             if needs_fx else "CURRENT_SPREAD_SCENARIO"
         ),
         "fx_scenario_enabled":needs_fx,
         "fx_authority_sha256":fx_authority_sha256,
         "fx_events":fx_events,
+        "dynamic_spread_enabled":dynamic_spread,
+        "spread_authority_sha256":spread_authority_sha256,
+        "spread_events":spread_events,
+        "instrument_spread_basis":(
+            "PRIOR_BAR_SPREAD_SCENARIO"
+            if dynamic_spread else "CURRENT_SPREAD_SCENARIO"
+        ),
         "historical_conversion_certified":False,
         "historical_costs_verified":False,
         "commission_verified":False,
@@ -537,6 +604,8 @@ def resolve_financial_authority(
 def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", dataset_id=None, catalog_path="mind_trader/reports/P8.61_data_catalog.json", lineage_path="mind_trader/reports/P8.64_dataset_lineage.json", *, financial_authority_path=None, financial_authority_sha256=None, volume_lots=None, commission=None, slippage=None,
     fx_authority_path=None,
     fx_authority_sha256=None,
+    spread_authority_path=None,
+    spread_authority_sha256=None,
     assumed_fx_ask_spread=None):
     if not isinstance(dataset_id, str) or not dataset_id.strip():
         return {
@@ -608,7 +677,11 @@ def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", datase
         )
 
         if (
-            any(x is not None for x in fx_supplied)
+            any(x is not None for x in (
+                *fx_supplied,
+                spread_authority_path,
+                spread_authority_sha256
+            ))
             and any(x is None for x in supplied)
         ):
             return {
@@ -664,6 +737,8 @@ def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", datase
                     slippage=slippage,
                     fx_authority_path=fx_authority_path,
                     fx_authority_sha256=fx_authority_sha256,
+                    spread_authority_path=spread_authority_path,
+                    spread_authority_sha256=spread_authority_sha256,
                     assumed_fx_ask_spread=assumed_fx_ask_spread
                 )
 
@@ -717,10 +792,15 @@ def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", datase
 
             bt["financial_authority"]["execution_kwargs"]={
                 k:v for k,v in execution_kwargs.items()
-                if k!="pnl_converter"
+                if k not in ("pnl_converter","spread_provider")
             }
             bt["financial_model"]=(
-                "FX_CURRENT_COST_SCENARIO_ONLY"
+                "FX_PRIOR_BAR_SPREAD_SCENARIO_ONLY"
+                if financial.get("dynamic_spread_enabled")
+                and financial.get("fx_scenario_enabled")
+                else "PRIOR_BAR_SPREAD_SCENARIO_ONLY"
+                if financial.get("dynamic_spread_enabled")
+                else "FX_CURRENT_COST_SCENARIO_ONLY"
                 if financial.get("fx_scenario_enabled")
                 else "CURRENT_COST_SCENARIO_ONLY"
             )
@@ -740,6 +820,7 @@ def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", datase
                 },"backtest":bt,"validation":validation,"production":"BLOCKED","edge_claim":"NONE"}
     except ValueError as e:
         if str(e) in (
+            "SPREAD_QUOTE_UNAVAILABLE",
             "FX_QUOTE_UNAVAILABLE",
             "STALE_FX_QUOTE",
             "NONCAUSAL_FX_QUOTE"
@@ -765,6 +846,8 @@ def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", datase
 def massive_backtest_cluster(genomes, db_path="mind_trader/data/market.sqlite", limit=None, dataset_id=None, catalog_path="mind_trader/reports/P8.61_data_catalog.json", lineage_path="mind_trader/reports/P8.64_dataset_lineage.json", *, financial_authority_path=None, financial_authority_sha256=None, volume_lots=None, commission=None, slippage=None,
     fx_authority_path=None,
     fx_authority_sha256=None,
+    spread_authority_path=None,
+    spread_authority_sha256=None,
     assumed_fx_ask_spread=None):
     started=time.time(); selected=genomes[:limit] if limit else genomes
     results=[run_genome_backtest(
@@ -776,6 +859,8 @@ def massive_backtest_cluster(genomes, db_path="mind_trader/data/market.sqlite", 
             slippage=slippage,
             fx_authority_path=fx_authority_path,
             fx_authority_sha256=fx_authority_sha256,
+            spread_authority_path=spread_authority_path,
+            spread_authority_sha256=spread_authority_sha256,
             assumed_fx_ask_spread=assumed_fx_ask_spread
         ) for g in selected]
     ranked=sorted(results,key=lambda r: float(r.get("backtest",{}).get("metrics",{}).get("expectancy",0)),reverse=True)
