@@ -6,6 +6,46 @@ def lineage_hash(obj):
     raw=json.dumps(obj,sort_keys=True,ensure_ascii=False,separators=(",",":"))
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
+def file_sha256(path):
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as f:
+        for chunk in iter(lambda: f.read(1048576), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def database_identity(path):
+    import sqlite3
+
+    p = Path(path).resolve(strict=True)
+
+    if not p.is_file():
+        raise ValueError("DATABASE_NOT_FILE")
+
+    for suffix in ("-wal", "-journal"):
+        sidecar = Path(str(p) + suffix)
+        if sidecar.exists() and sidecar.stat().st_size:
+            raise ValueError("DATABASE_UNCHECKPOINTED")
+
+    before = file_sha256(p)
+
+    from contextlib import closing
+
+    with closing(sqlite3.connect(
+        p.as_uri() + "?mode=ro&immutable=1",
+        uri=True
+    )) as conn:
+        if conn.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
+            raise ValueError("DATABASE_INTEGRITY_FAILED")
+
+    after = file_sha256(p)
+
+    if before != after:
+        raise ValueError("DATABASE_CHANGED_DURING_CHECK")
+
+    return {"path": str(p), "sha256": after}
+
+
 def create_dataset_lineage(dataset, connector_manifest, path="mind_trader/reports/P8.64_dataset_lineage.json"):
     lineage={
         "lineage":"P8.64_DATASET_LINEAGE",
@@ -21,6 +61,19 @@ def create_dataset_lineage(dataset, connector_manifest, path="mind_trader/report
         "production":"BLOCKED",
         "edge_claim":"NONE"
     }
+    source = lineage.get("source_file")
+    if source:
+        lineage["source_file"] = str(Path(source).resolve())
+
+    lineage["database_sha256"] = None
+
+    try:
+        identity = database_identity(lineage["db_path"])
+        lineage["db_path"] = identity["path"]
+        lineage["database_sha256"] = identity["sha256"]
+    except (OSError, ValueError, TypeError):
+        pass
+
     lineage["lineage_hash"]=lineage_hash(lineage)
     Path(path).parent.mkdir(parents=True,exist_ok=True)
     Path(path).write_text(json.dumps(lineage,ensure_ascii=False,indent=2),encoding="utf-8")

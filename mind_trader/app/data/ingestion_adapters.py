@@ -1,4 +1,4 @@
-import csv, hashlib, json
+import csv, hashlib, json, math
 from pathlib import Path
 from datetime import datetime, UTC
 from mind_trader.app.backtest.market_core import ingest_ohlcv_csv
@@ -69,11 +69,20 @@ def quality_report(normalized_csv_path, min_rows=90):
             o,h,l,c=map(float,[x["open"],x["high"],x["low"],x["close"]])
             if ts in seen: duplicates+=1
             seen.add(ts)
-            if h < max(o,c) or l > min(o,c): bad_ohlc+=1
+            v=float(x["volume"])
+            if (
+                not all(math.isfinite(z) for z in (o,h,l,c,v))
+                or h < max(o,c)
+                or l > min(o,c)
+                or h < l
+                or v < 0
+                or not ts.strip()
+            ):
+                bad_ohlc+=1
             if prev and ts <= prev: gaps+=1
             prev=ts
             rows.append(x)
-    passed = len(rows) >= min_rows and duplicates == 0 and bad_ohlc == 0
+    passed = len(rows) >= min_rows and duplicates == 0 and bad_ohlc == 0 and gaps == 0
     return {
         "rows":len(rows),
         "duplicates":duplicates,

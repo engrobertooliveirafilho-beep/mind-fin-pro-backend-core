@@ -1,3 +1,4 @@
+import hashlib
 import csv, math
 from mind_trader.app.backtest.market_core import ingest_ohlcv_csv
 from mind_trader.app.genomes.strategy_genome import make_genome
@@ -29,13 +30,14 @@ def seed(tmp_path):
     catalog=tmp_path/"catalog.json"
     lineage=tmp_path/"lineage.json"
 
-    ds=register_dataset("TEST","1m","abc",180,True,str(catalog))
+    digest=hashlib.sha256(p.read_bytes()).hexdigest()
+    ds=register_dataset("TEST","1m",digest,180,True,str(catalog))
 
     create_dataset_lineage(
         ds,
         {
             "file_path":str(p),
-            "file_checksum":"abc",
+            "file_checksum":digest,
             "db_path":str(dbp),
             "ingestion_result":{
                 "quality":{

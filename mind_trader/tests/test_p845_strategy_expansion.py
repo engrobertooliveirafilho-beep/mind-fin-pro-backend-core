@@ -27,20 +27,23 @@ def test_pullback_real_engine_runs(tmp_path):
 
 def test_breakout_genome_is_tested_not_skipped(tmp_path):
     dbp=seed(tmp_path)
+    authority=_seal_research_fixture(tmp_path,dbp)
     g=make_genome("BREAKOUT","TEST","1m","EXPANSION_HIGH_VOL",{"lookback":20,"buffer":0.0})
-    r=run_genome_backtest(g,str(dbp))
+    r=run_genome_backtest(g,str(dbp),**authority)
     assert r["status"]=="TESTED"
 
 def test_pullback_genome_is_tested_not_skipped(tmp_path):
     dbp=seed(tmp_path)
+    authority=_seal_research_fixture(tmp_path,dbp)
     g=make_genome("PULLBACK","TEST","1m","TREND_UP",{"ema":20,"pullback_depth":0.5})
-    r=run_genome_backtest(g,str(dbp))
+    r=run_genome_backtest(g,str(dbp),**authority)
     assert r["status"]=="TESTED"
 
 def test_cluster_tests_multiple_strategy_families(tmp_path):
     dbp=seed(tmp_path)
+    authority=_seal_research_fixture(tmp_path,dbp)
     gs=generate_strategy_genomes(symbols=("TEST",),timeframes=("1m",))
-    r=massive_backtest_cluster(gs,str(dbp),limit=999)
+    r=massive_backtest_cluster(gs,str(dbp),limit=999,**authority)
     tested={x.get("backtest",{}).get("strategy") for x in r["ranking"] if x["status"]=="TESTED"}
     assert "SMA_CROSS" in tested
     assert "BREAKOUT" in tested
@@ -48,3 +51,51 @@ def test_cluster_tests_multiple_strategy_families(tmp_path):
     assert r["production"]=="BLOCKED"
 
 
+
+
+def _seal_research_fixture(tmp_path, dbp):
+    import hashlib
+    from mind_trader.app.data.data_catalog import register_dataset
+    from mind_trader.app.data.dataset_lineage import create_dataset_lineage
+    from mind_trader.app.data.dataset_lineage_gate import require_dataset_with_lineage
+
+    sources=list(tmp_path.glob("*.csv"))
+
+    if len(sources)!=1:
+        raise RuntimeError("AMBIGUOUS_FIXTURE_SOURCE")
+
+    source=sources[0]
+    digest=hashlib.sha256(source.read_bytes()).hexdigest()
+
+    from mind_trader.app.backtest.market_core import read_canonical_ohlcv
+
+    rows=len(read_canonical_ohlcv(source))
+    catalog=tmp_path/"p845_catalog.json"
+    lineage=tmp_path/"p845_lineage.json"
+
+    ds=register_dataset(
+        "TEST","1m",digest,rows,True,str(catalog)
+    )
+
+    create_dataset_lineage(
+        ds,{
+            "file_path":str(source),
+            "file_checksum":digest,
+            "db_path":str(dbp)
+        },str(lineage)
+    )
+
+    gate=require_dataset_with_lineage(
+        ds["dataset_id"],str(catalog),str(lineage),
+        expected_symbol="TEST",
+        expected_timeframe="1m",
+        expected_db_path=str(dbp)
+    )
+
+    assert gate["allowed"],gate
+
+    return {
+        "dataset_id":ds["dataset_id"],
+        "catalog_path":str(catalog),
+        "lineage_path":str(lineage)
+    }

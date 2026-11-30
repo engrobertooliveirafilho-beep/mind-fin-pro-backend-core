@@ -58,7 +58,14 @@ def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", datase
         }
 
     if dataset_id:
-        ds=require_dataset_with_lineage(dataset_id,catalog_path,lineage_path)
+        ds=require_dataset_with_lineage(
+            dataset_id,
+            catalog_path,
+            lineage_path,
+            expected_symbol=genome.get("symbol"),
+            expected_timeframe=genome.get("timeframe"),
+            expected_db_path=db_path
+        )
         if not ds["allowed"]:
             return {"genome_id":genome.get("genome_id"),"status":"BLOCKED_DATASET_LINEAGE","dataset_lineage_check":ds,"production":"BLOCKED","edge_claim":"NONE"}
 
@@ -76,6 +83,27 @@ def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", datase
             bt=backtest_pullback(genome["symbol"],genome["timeframe"],ema=p["ema"],pullback_depth=p["pullback_depth"],db_path=db_path)
         else:
             return {"genome_id":genome["genome_id"],"status":"SKIPPED_UNSUPPORTED_STRATEGY","production":"BLOCKED","edge_claim":"NONE"}
+
+        postcheck = require_dataset_with_lineage(
+            dataset_id,
+            catalog_path,
+            lineage_path,
+            expected_symbol=genome["symbol"],
+            expected_timeframe=genome["timeframe"],
+            expected_db_path=db_path
+        )
+
+        if (
+            not postcheck["allowed"]
+            or postcheck.get("database_sha256") != ds.get("database_sha256")
+        ):
+            return {
+                "genome_id": genome.get("genome_id"),
+                "status": "BLOCKED_DATASET_LINEAGE",
+                "reason": "DATA_CHAIN_CHANGED_DURING_BACKTEST",
+                "production": "BLOCKED",
+                "edge_claim": "NONE"
+            }
 
         validation=validate_backtest_trades(synthetic_trades_from_backtest(bt))
         return {"genome_id":genome["genome_id"],"status":"TESTED","dataset_id":dataset_id,"backtest":bt,"validation":validation,"production":"BLOCKED","edge_claim":"NONE"}

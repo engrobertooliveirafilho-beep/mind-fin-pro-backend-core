@@ -26,9 +26,56 @@ def test_connects_profit_csv_real_file(tmp_path):
     assert r["production"]=="BLOCKED"
     assert r["edge_claim"]=="NONE"
 
-def test_manifest_written(tmp_path):
-    p=tmp_path/"mt5.csv"; write_csv(p)
-    market_data_connector("MT5_CSV",p,"TEST","1m",str(tmp_path/"m.sqlite"))
-    assert Path("mind_trader/reports/P8.59_market_data_connector_manifest.json").exists()
+def test_manifest_written(tmp_path, monkeypatch):
+    import json
+    import hashlib
+    from mind_trader.app.data.dataset_lineage_gate import require_dataset_with_lineage
+
+    monkeypatch.chdir(tmp_path)
+
+    p=tmp_path/"data.csv"
+    write_csv(p)
+
+    db=tmp_path/"market.sqlite"
+    catalog=tmp_path/"catalog.json"
+    lineage=tmp_path/"lineage.json"
+
+    result=market_data_connector(
+        "MT5_CSV",p,"TEST","1m",
+        str(db),str(catalog),str(lineage)
+    )
+
+    manifest=Path(
+        "mind_trader/reports/"
+        "P8.65_market_data_connector_lineage_manifest.json"
+    )
+
+    assert manifest.is_file()
+
+    saved=json.loads(manifest.read_text(encoding="utf-8"))
+
+    assert saved==result
+    assert saved["decision"]=="DATA_CONNECTED_CATALOGED_LINEAGED"
+    assert saved["source_type"]=="MT5_CSV"
+    assert saved["symbol"]=="TEST"
+    assert saved["timeframe"]=="1m"
+    assert saved["file_checksum"]==hashlib.sha256(p.read_bytes()).hexdigest()
+    assert saved["production"]=="BLOCKED"
+    assert saved["live"]=="FORBIDDEN"
+    assert saved["edge_claim"]=="NONE"
+
+    gate=require_dataset_with_lineage(
+        saved["dataset_id"],
+        str(catalog),
+        str(lineage),
+        expected_symbol="TEST",
+        expected_timeframe="1m",
+        expected_db_path=str(db)
+    )
+
+    assert gate["allowed"],gate
+    assert gate["semantic_integrity_verified"] is True
+    assert gate["database_integrity_verified"] is True
+    assert gate["provenance_certified"] is False
 
 

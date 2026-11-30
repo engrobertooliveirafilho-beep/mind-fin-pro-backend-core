@@ -35,22 +35,96 @@ def db(path="mind_trader/data/market.sqlite"):
     con.executescript(SCHEMA)
     return con
 
+def read_canonical_ohlcv(csv_path):
+    rows = []
+    seen = set()
+    previous = None
+
+    with Path(csv_path).open(
+        "r", encoding="utf-8-sig", newline=""
+    ) as f:
+        reader = csv.DictReader(f)
+        fields = ("ts","open","high","low","close","volume")
+
+        if not set(fields).issubset(reader.fieldnames or []):
+            raise ValueError("INVALID_OHLCV_SCHEMA")
+
+        for x in reader:
+            ts = x["ts"].strip()
+            values = tuple(float(x[k]) for k in fields[1:])
+
+            if not ts or ts in seen:
+                raise ValueError("INVALID_OR_DUPLICATE_TIMESTAMP")
+
+            if previous is not None and ts <= previous:
+                raise ValueError("INVALID_TIMESTAMP_ORDER")
+
+            if not all(math.isfinite(v) for v in values):
+                raise ValueError("NONFINITE_OHLCV")
+
+            o,h,l,c,v = values
+
+            if h < max(o,c) or l > min(o,c) or h < l or v < 0:
+                raise ValueError("INVALID_OHLCV_VALUES")
+
+            rows.append((ts,*values))
+            seen.add(ts)
+            previous = ts
+
+    if not rows:
+        raise ValueError("EMPTY_DATASET")
+
+    return rows
+
+
 def ingest_ohlcv_csv(csv_path, symbol, timeframe, db_path="mind_trader/data/market.sqlite"):
-    p=Path(csv_path)
-    if not p.exists(): raise FileNotFoundError(str(p))
-    con=db(db_path)
-    rows=0
-    with p.open("r",encoding="utf-8-sig",newline="") as f:
-        r=csv.DictReader(f)
-        needed={"ts","open","high","low","close","volume"}
-        if not needed.issubset(set(r.fieldnames or [])):
-            raise ValueError(f"CSV precisa conter colunas: {sorted(needed)}")
-        for x in r:
-            con.execute("""INSERT OR IGNORE INTO ohlcv(symbol,timeframe,ts,open,high,low,close,volume,source_file,ingested_at)
-            VALUES(?,?,?,?,?,?,?,?,?,?)""",(symbol,timeframe,x["ts"],float(x["open"]),float(x["high"]),float(x["low"]),float(x["close"]),float(x["volume"]),str(p),datetime.now(UTC).isoformat()))
-            rows+=1
-    con.commit(); con.close()
-    return {"ingested_rows_seen":rows,"db_path":db_path,"symbol":symbol,"timeframe":timeframe}
+    from contextlib import closing
+
+    p = Path(csv_path).resolve(strict=True)
+    rows = read_canonical_ohlcv(p)
+
+    with closing(db(db_path)) as con:
+        with con:
+            for row in rows:
+                existing = con.execute(
+                    """SELECT ts,open,high,low,close,volume
+                       FROM ohlcv
+                       WHERE symbol=? AND timeframe=? AND ts=?""",
+                    (symbol,timeframe,row[0])
+                ).fetchone()
+
+                if existing is not None:
+                    if tuple(existing) != row:
+                        raise ValueError("CONFLICTING_EXISTING_BAR")
+                    continue
+
+                con.execute(
+                    """INSERT INTO ohlcv(
+                       symbol,timeframe,ts,open,high,low,close,
+                       volume,source_file,ingested_at
+                       ) VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                    (symbol,timeframe,*row,str(p),
+                     datetime.now(UTC).isoformat())
+                )
+
+            actual = con.execute(
+                """SELECT ts,open,high,low,close,volume
+                   FROM ohlcv WHERE symbol=? AND timeframe=?
+                   ORDER BY ts""",
+                (symbol,timeframe)
+            ).fetchall()
+
+            if actual != rows:
+                raise ValueError("CSV_SQLITE_CONTENT_MISMATCH")
+
+    return {
+        "ingested_rows_seen":len(rows),
+        "db_path":db_path,
+        "symbol":symbol,
+        "timeframe":timeframe,
+        "semantic_integrity_verified":True
+    }
+
 
 def load_ohlcv(symbol,timeframe,db_path="mind_trader/data/market.sqlite"):
     con=db(db_path)
@@ -95,6 +169,7 @@ def backtest_sma_cross(symbol,timeframe,fast=9,slow=21,initial_capital=100000,co
         equity.append(cash + ((price-entry) if pos else 0))
     m=metrics(equity,trades)
     report={"symbol":symbol,"timeframe":timeframe,"strategy":"SMA_CROSS","params":{"fast":fast,"slow":slow,"cost_per_trade":cost_per_trade,"slippage_points":slippage_points},"metrics":m,"edge_claim":"NONE","decision":"RESEARCH_ONLY_NOT_PROMOTED"}
+    report["trades"] = trades
     return report
 
 def walk_forward(symbol,timeframe,windows=3,db_path="mind_trader/data/market.sqlite"):

@@ -37,11 +37,55 @@ def test_connector_blocks_and_does_not_catalog_bad_file(tmp_path):
     assert r["dataset"] is None
     assert load_catalog(str(catalog))==[]
 
-def test_connector_manifest_written(tmp_path):
+def test_connector_manifest_written(tmp_path, monkeypatch):
+    import json
+    import hashlib
+    from mind_trader.app.data.dataset_lineage_gate import require_dataset_with_lineage
+
+    monkeypatch.chdir(tmp_path)
+
     p=tmp_path/"data.csv"
-    write_csv(p,120)
+    write_csv(p)
 
-    market_data_connector("GENERIC_OHLCV_CSV",p,"TEST","1m",str(tmp_path/"m.sqlite"),str(tmp_path/"catalog.json"))
+    db=tmp_path/"market.sqlite"
+    catalog=tmp_path/"catalog.json"
+    lineage=tmp_path/"lineage.json"
 
-    assert Path("mind_trader/reports/P8.63_market_data_connector_catalog_manifest.json").exists()
+    result=market_data_connector(
+        "GENERIC_OHLCV_CSV",p,"TEST","1m",
+        str(db),str(catalog),str(lineage)
+    )
+
+    manifest=Path(
+        "mind_trader/reports/"
+        "P8.65_market_data_connector_lineage_manifest.json"
+    )
+
+    assert manifest.is_file()
+
+    saved=json.loads(manifest.read_text(encoding="utf-8"))
+
+    assert saved==result
+    assert saved["decision"]=="DATA_CONNECTED_CATALOGED_LINEAGED"
+    assert saved["source_type"]=="GENERIC_OHLCV_CSV"
+    assert saved["symbol"]=="TEST"
+    assert saved["timeframe"]=="1m"
+    assert saved["file_checksum"]==hashlib.sha256(p.read_bytes()).hexdigest()
+    assert saved["production"]=="BLOCKED"
+    assert saved["live"]=="FORBIDDEN"
+    assert saved["edge_claim"]=="NONE"
+
+    gate=require_dataset_with_lineage(
+        saved["dataset_id"],
+        str(catalog),
+        str(lineage),
+        expected_symbol="TEST",
+        expected_timeframe="1m",
+        expected_db_path=str(db)
+    )
+
+    assert gate["allowed"],gate
+    assert gate["semantic_integrity_verified"] is True
+    assert gate["database_integrity_verified"] is True
+    assert gate["provenance_certified"] is False
 
