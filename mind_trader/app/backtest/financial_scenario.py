@@ -48,3 +48,48 @@ def trade_scenario(metadata_path, *, symbol, side, lots, entry, exit,
             "margin_required_usd":str(margin),"net_usd":str(usd-commission+swap),
             "basis":"EXPLICIT_LINEAR_PAPER_SCENARIO","paper_only":True,
             "monetary_authority_verified":False,"promotion_allowed":False}
+
+
+def margin_scenario(*, mode, lots, contract_size, price, leverage,
+                    margin_rate, tick_price=None, tick_size=None):
+    """Native margin scenario; CFD index tick price and rate must be supplied
+    explicitly in the appropriate margin currency."""
+    v, c, p, lev, rate = map(number, (lots, contract_size, price, leverage, margin_rate))
+    if min(v,c,p,lev,rate) <= 0:
+        raise ValueError("INVALID_MARGIN_INPUT")
+    if mode == 0:
+        return v*c/lev*rate
+    if mode == 4:
+        t, s = number(tick_price), number(tick_size)
+        if min(t,s) <= 0 or lev != 1:
+            raise ValueError("INVALID_CFD_MARGIN_INPUT")
+        return v*c*p*t/s*rate
+    raise ValueError("UNSUPPORTED_MARGIN_MODE")
+
+def require_free_margin(equity, used_margin, required_margin, entry_fee):
+    e,u,m,f = map(number, (equity,used_margin,required_margin,entry_fee))
+    if u < 0 or m <= 0 or f < 0:
+        raise ValueError("INVALID_MARGIN_STATE")
+    if e-u-f < m:
+        raise ValueError("INSUFFICIENT_FREE_MARGIN")
+    return e-u-f-m
+
+def rollover_scenario(*, mode, lots, contract_size, point, price, swap_rate,
+                      weekday, triple_weekday, annual_days=None):
+    """One explicit broker-calendar rollover event; weekdays use MT5 Sunday=0.
+    Result is native scenario cash, requiring separate currency conversion."""
+    if type(weekday) is not int or type(triple_weekday) is not int or not (
+            0 <= weekday <= 6 and 0 <= triple_weekday <= 6):
+        raise ValueError("INVALID_ROLLOVER_DAY")
+    v,c,p,px,r = map(number,(lots,contract_size,point,price,swap_rate))
+    if min(v,c,p,px) <= 0:
+        raise ValueError("INVALID_SWAP_INPUT")
+    days = 3 if weekday == triple_weekday else 1
+    if mode == 1:
+        return v*c*p*r*days
+    if mode == 5:
+        basis = number(annual_days)
+        if basis not in (360,365):
+            raise ValueError("INVALID_SWAP_DAY_BASIS")
+        return v*c*px*r*days/(100*basis)
+    raise ValueError("UNSUPPORTED_SWAP_MODE")
