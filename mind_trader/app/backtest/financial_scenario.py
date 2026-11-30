@@ -134,3 +134,21 @@ def bind_contract_providers(metadata_path, *, symbol, lots, leverage,
             total += number(swap_fx(native,spec["profit_currency"],end))
         return float(total)
     return margin, rollover
+
+
+def ftmo_margin_native(*, mode, lots, contract_size, price, leverage, initial_rate):
+    """Current FTMO reference convention, not historical broker authority."""
+    v,c,p,l,r = map(number,(lots,contract_size,price,leverage,initial_rate))
+    if min(v,c,p,l,r)<=0:
+        raise ValueError("INVALID_FTMO_MARGIN")
+    if mode == 0:
+        return v*c*r/l
+    if mode == 4:
+        return v*c*p*r/100
+    raise ValueError("UNSUPPORTED_MARGIN_MODE")
+
+
+def ftmo_margin_usd(*, currency, quote, epoch, max_age=900, **inputs):
+    native = ftmo_margin_native(**inputs)
+    # Margin is a funding requirement, not proceeds from a sale.
+    return -convert(-native,currency,quote,epoch,max_age)
