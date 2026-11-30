@@ -255,7 +255,8 @@ def backtest_sma_cross(
     *,
     contract_multiplier=1.0,
     spread_points=0.0,
-    price_reference="ASSUMED_MID"
+    price_reference="ASSUMED_MID",
+    pnl_converter=None
 ):
     if (
         type(fast) is not int
@@ -296,6 +297,31 @@ def backtest_sma_cross(
     closes=[x["close"] for x in data]
     f=sma(closes,fast)
     s=sma(closes,slow)
+
+    if pnl_converter is not None and not callable(pnl_converter):
+        raise ValueError("INVALID_PNL_CONVERTER")
+
+    def account_pnl(amount, timestamp, phase):
+        if pnl_converter is None:
+            result=amount
+        else:
+            result=pnl_converter(amount,timestamp,phase)
+
+        if (
+            type(result) not in (int,float)
+            or not math.isfinite(result)
+        ):
+            raise ValueError("INVALID_CONVERTED_PNL")
+
+        if amount==0 and result!=0:
+            raise ValueError("ZERO_PNL_CONVERSION_MISMATCH")
+
+        if amount!=0 and (
+            result==0 or (amount>0)!=(result>0)
+        ):
+            raise ValueError("PNL_CONVERSION_SIGN_MISMATCH")
+
+        return result
 
     cash=float(initial_capital)
     equity=[cash]
@@ -346,6 +372,11 @@ def backtest_sma_cross(
                     fill-entry["price"]
                 )*contract_multiplier
 
+                gross_native=gross
+                gross=account_pnl(
+                    gross_native,bar["ts"],"EXIT_OPEN"
+                )
+
                 commission=2*cost_per_trade
                 net=gross-commission
 
@@ -363,6 +394,8 @@ def backtest_sma_cross(
                     "exit_index":i,
                     "ts":bar["ts"],
                     "gross_pnl":gross,
+                    "gross_pnl_native":gross_native,
+                    "pnl_conversion_applied":pnl_converter is not None,
                     "commission":commission,
                     "pnl":net
                 })
@@ -379,11 +412,16 @@ def backtest_sma_cross(
                 bar["close"]-sell_spread-slippage_points
             )
 
+            floating_native=(
+                liquidation-entry["price"]
+            )*contract_multiplier
+
+            floating_account=account_pnl(
+                floating_native,bar["ts"],"BAR_CLOSE"
+            )
+
             marked=(
-                cash
-                +(liquidation-entry["price"])
-                *contract_multiplier
-                -cost_per_trade
+                cash+floating_account-cost_per_trade
             )
 
         equity.append(marked)
@@ -449,7 +487,13 @@ def backtest_sma_cross(
         },
         "execution_model":"NEXT_BAR_OPEN",
         "price_reference":price_reference,
-        "financial_model":"PARAMETERIZED_RESEARCH_ONLY",
+        "financial_model":(
+            "FX_PARAMETERIZED_RESEARCH_ONLY"
+            if pnl_converter is not None
+            else "PARAMETERIZED_RESEARCH_ONLY"
+        ),
+        "pnl_conversion_applied":pnl_converter is not None,
+        "historical_conversion_certified":False,
         "broker_costs_verified":False,
         "swap_model_verified":False,
         "currency_conversion_verified":False,

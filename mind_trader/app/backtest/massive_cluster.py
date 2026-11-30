@@ -9,7 +9,8 @@ def _execute_causal_long(
     rows,signals,symbol,timeframe,strategy,params,
     initial_capital,cost_per_trade,
     contract_multiplier,spread_points,slippage_points,
-    price_reference="ASSUMED_MID"
+    price_reference="ASSUMED_MID",
+    pnl_converter=None
 ):
     import math
 
@@ -35,6 +36,31 @@ def _execute_causal_long(
         )<0
     ):
         raise ValueError("INVALID_FINANCIAL_PARAMETERS")
+
+    if pnl_converter is not None and not callable(pnl_converter):
+        raise ValueError("INVALID_PNL_CONVERTER")
+
+    def account_pnl(amount, timestamp, phase):
+        if pnl_converter is None:
+            result=amount
+        else:
+            result=pnl_converter(amount,timestamp,phase)
+
+        if (
+            type(result) not in (int,float)
+            or not math.isfinite(result)
+        ):
+            raise ValueError("INVALID_CONVERTED_PNL")
+
+        if amount==0 and result!=0:
+            raise ValueError("ZERO_PNL_CONVERSION_MISMATCH")
+
+        if amount!=0 and (
+            result==0 or (amount>0)!=(result>0)
+        ):
+            raise ValueError("PNL_CONVERSION_SIGN_MISMATCH")
+
+        return result
 
     cash=float(initial_capital)
     equity=[cash]
@@ -101,6 +127,11 @@ def _execute_causal_long(
                     fill-entry["price"]
                 )*contract_multiplier
 
+                gross_native=gross
+                gross=account_pnl(
+                    gross_native,ts,"EXIT_OPEN"
+                )
+
                 commission=2*cost_per_trade
                 net=gross-commission
 
@@ -117,6 +148,8 @@ def _execute_causal_long(
                     "exit_index":i,
                     "ts":ts,
                     "gross_pnl":gross,
+                    "gross_pnl_native":gross_native,
+                    "pnl_conversion_applied":pnl_converter is not None,
                     "commission":commission,
                     "pnl":net
                 })
@@ -128,9 +161,15 @@ def _execute_causal_long(
         marked=cash
 
         if entry is not None:
-            marked+=(
+            floating_native=(
                 closing-sell_adjustment-entry["price"]
-            )*contract_multiplier-cost_per_trade
+            )*contract_multiplier
+
+            floating_account=account_pnl(
+                floating_native,ts,"BAR_CLOSE"
+            )
+
+            marked+=floating_account-cost_per_trade
 
         equity.append(marked)
 
@@ -178,7 +217,13 @@ def _execute_causal_long(
         },
         "execution_model":"NEXT_BAR_OPEN",
         "price_reference":price_reference,
-        "financial_model":"PARAMETERIZED_RESEARCH_ONLY",
+        "financial_model":(
+            "FX_PARAMETERIZED_RESEARCH_ONLY"
+            if pnl_converter is not None
+            else "PARAMETERIZED_RESEARCH_ONLY"
+        ),
+        "pnl_conversion_applied":pnl_converter is not None,
+        "historical_conversion_certified":False,
         "broker_costs_verified":False,
         "swap_model_verified":False,
         "currency_conversion_verified":False,
@@ -196,7 +241,8 @@ def backtest_breakout(
     db_path="mind_trader/data/market.sqlite",
     *,contract_multiplier=1.0,
     spread_points=0.0,slippage_points=0.0,
-    price_reference="ASSUMED_MID"
+    price_reference="ASSUMED_MID",
+    pnl_converter=None
 ):
     import math
 
@@ -232,7 +278,8 @@ def backtest_breakout(
         {"lookback":lookback,"buffer":buffer},
         initial_capital,cost_per_trade,
         contract_multiplier,spread_points,
-        slippage_points,price_reference
+        slippage_points,price_reference,
+        pnl_converter=pnl_converter
     )
 
 def backtest_pullback(
@@ -241,7 +288,8 @@ def backtest_pullback(
     db_path="mind_trader/data/market.sqlite",
     *,contract_multiplier=1.0,
     spread_points=0.0,slippage_points=0.0,
-    price_reference="ASSUMED_MID"
+    price_reference="ASSUMED_MID",
+    pnl_converter=None
 ):
     import math
 
@@ -287,7 +335,8 @@ def backtest_pullback(
         {"ema":ema,"pullback_depth":pullback_depth},
         initial_capital,cost_per_trade,
         contract_multiplier,spread_points,
-        slippage_points,price_reference
+        slippage_points,price_reference,
+        pnl_converter=pnl_converter
     )
 
 def synthetic_trades_from_backtest(report):
@@ -300,7 +349,10 @@ def synthetic_trades_from_backtest(report):
 
 def resolve_financial_authority(
     path,expected_sha256,*,symbol,timeframe,
-    source_sha256,volume,commission,slippage
+    source_sha256,volume,commission,slippage,
+    fx_authority_path=None,
+    fx_authority_sha256=None,
+    assumed_fx_ask_spread=None
 ):
     import hashlib
     import json
@@ -354,10 +406,61 @@ def resolve_financial_authority(
 
     if (
         not r.get("profit_currency")
-        or not r.get("account_currency")
-        or r["profit_currency"]!=r["account_currency"]
+        or r.get("account_currency")!="USD"
     ):
+        raise ValueError("INVALID_ACCOUNT_CURRENCY")
+
+    fx_args=(
+        fx_authority_path,
+        fx_authority_sha256,
+        assumed_fx_ask_spread
+    )
+
+    needs_fx=r["profit_currency"]!="USD"
+
+    if needs_fx and any(x is None for x in fx_args):
         raise ValueError("VERIFIED_CURRENCY_CONVERSION_REQUIRED")
+
+    if not needs_fx and any(x is not None for x in fx_args):
+        raise ValueError("UNEXPECTED_FX_AUTHORITY")
+
+    converter=None
+    fx_events=[]
+
+    if needs_fx:
+        from mind_trader.app.backtest.causal_financial_authority import sealed_bytes
+
+        fx_document=json.loads(
+            sealed_bytes(
+                fx_authority_path,
+                fx_authority_sha256
+            )
+        )
+
+        if fx_document.get("financial_authority_sha256")!=expected_sha256:
+            raise ValueError("FX_FINANCIAL_AUTHORITY_MISMATCH")
+
+        fx_links=[
+            link for link in fx_document["links"]
+            if link["symbol"]==symbol
+            and link["timeframe"]==timeframe
+            and link["target_source_sha256"]==source_sha256
+        ]
+
+        if (
+            len(fx_links)!=1
+            or fx_links[0]["profit_currency"]!=r["profit_currency"]
+        ):
+            raise ValueError("FX_PROFIT_CURRENCY_MISMATCH")
+
+        converter,fx_events=bind_sealed_fx_converter(
+            fx_authority_path,
+            fx_authority_sha256,
+            symbol=symbol,
+            timeframe=timeframe,
+            source_sha256=source_sha256,
+            assumed_ask_spread=assumed_fx_ask_spread
+        )
 
     values=(
         volume,commission,slippage,
@@ -400,7 +503,11 @@ def resolve_financial_authority(
             "spread_points":r["spread_price_current"],
             "slippage_points":slippage,
             "cost_per_trade":commission,
-            "price_reference":"BID"
+            "price_reference":"BID",
+            **(
+                {"pnl_converter":converter}
+                if converter is not None else {}
+            )
         },
         "symbol":symbol,
         "timeframe":timeframe,
@@ -410,7 +517,14 @@ def resolve_financial_authority(
         "server":r["server"],
         "volume_lots":volume,
         "account_currency":r["account_currency"],
-        "cost_basis":"CURRENT_SPREAD_SCENARIO",
+        "cost_basis":(
+            "CURRENT_SPREAD_AND_FX_SCENARIO"
+            if needs_fx else "CURRENT_SPREAD_SCENARIO"
+        ),
+        "fx_scenario_enabled":needs_fx,
+        "fx_authority_sha256":fx_authority_sha256,
+        "fx_events":fx_events,
+        "historical_conversion_certified":False,
         "historical_costs_verified":False,
         "commission_verified":False,
         "slippage_verified":False,
@@ -420,7 +534,10 @@ def resolve_financial_authority(
     }
 
 
-def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", dataset_id=None, catalog_path="mind_trader/reports/P8.61_data_catalog.json", lineage_path="mind_trader/reports/P8.64_dataset_lineage.json", *, financial_authority_path=None, financial_authority_sha256=None, volume_lots=None, commission=None, slippage=None):
+def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", dataset_id=None, catalog_path="mind_trader/reports/P8.61_data_catalog.json", lineage_path="mind_trader/reports/P8.64_dataset_lineage.json", *, financial_authority_path=None, financial_authority_sha256=None, volume_lots=None, commission=None, slippage=None,
+    fx_authority_path=None,
+    fx_authority_sha256=None,
+    assumed_fx_ask_spread=None):
     if not isinstance(dataset_id, str) or not dataset_id.strip():
         return {
             "genome_id": genome.get("genome_id"),
@@ -484,6 +601,25 @@ def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", datase
             volume_lots,commission,slippage
         )
 
+        fx_supplied=(
+            fx_authority_path,
+            fx_authority_sha256,
+            assumed_fx_ask_spread
+        )
+
+        if (
+            any(x is not None for x in fx_supplied)
+            and any(x is None for x in supplied)
+        ):
+            return {
+                "genome_id":genome.get("genome_id"),
+                "status":"BLOCKED_FINANCIAL_AUTHORITY",
+                "reason":"INCOMPLETE_BASE_FINANCIAL_AUTHORITY",
+                "production":"BLOCKED",
+                "edge_claim":"NONE",
+                "promotion_allowed":False
+            }
+
         if any(x is not None for x in supplied):
             try:
                 if any(x is None for x in supplied):
@@ -525,7 +661,10 @@ def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", datase
                     source_sha256=record["source_hash"],
                     volume=volume_lots,
                     commission=commission,
-                    slippage=slippage
+                    slippage=slippage,
+                    fx_authority_path=fx_authority_path,
+                    fx_authority_sha256=fx_authority_sha256,
+                    assumed_fx_ask_spread=assumed_fx_ask_spread
                 )
 
                 execution_kwargs=financial["execution_kwargs"]
@@ -571,8 +710,20 @@ def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", datase
             }
 
         if financial is not None:
-            bt["financial_authority"]=financial
-            bt["financial_model"]="CURRENT_COST_SCENARIO_ONLY"
+            bt["financial_authority"]={
+                k:v for k,v in financial.items()
+                if k!="execution_kwargs"
+            }
+
+            bt["financial_authority"]["execution_kwargs"]={
+                k:v for k,v in execution_kwargs.items()
+                if k!="pnl_converter"
+            }
+            bt["financial_model"]=(
+                "FX_CURRENT_COST_SCENARIO_ONLY"
+                if financial.get("fx_scenario_enabled")
+                else "CURRENT_COST_SCENARIO_ONLY"
+            )
 
         bt["promotion_allowed"]=False
         bt["scientific_edge_certified"]=False
@@ -587,10 +738,34 @@ def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", datase
                     "isolated_in_memory":True,
                     "provenance_certified":False
                 },"backtest":bt,"validation":validation,"production":"BLOCKED","edge_claim":"NONE"}
+    except ValueError as e:
+        if str(e) in (
+            "FX_QUOTE_UNAVAILABLE",
+            "STALE_FX_QUOTE",
+            "NONCAUSAL_FX_QUOTE"
+        ):
+            return {
+                "genome_id":genome.get("genome_id"),
+                "status":"BLOCKED_FINANCIAL_AUTHORITY",
+                "reason":str(e),
+                "production":"BLOCKED",
+                "edge_claim":"NONE",
+                "promotion_allowed":False
+            }
+        return {
+            "genome_id":genome.get("genome_id"),
+            "status":"FAILED",
+            "reason":str(e),
+            "production":"BLOCKED",
+            "edge_claim":"NONE"
+        }
     except Exception as e:
         return {"genome_id":genome["genome_id"],"status":"FAILED","reason":str(e),"production":"BLOCKED","edge_claim":"NONE"}
 
-def massive_backtest_cluster(genomes, db_path="mind_trader/data/market.sqlite", limit=None, dataset_id=None, catalog_path="mind_trader/reports/P8.61_data_catalog.json", lineage_path="mind_trader/reports/P8.64_dataset_lineage.json", *, financial_authority_path=None, financial_authority_sha256=None, volume_lots=None, commission=None, slippage=None):
+def massive_backtest_cluster(genomes, db_path="mind_trader/data/market.sqlite", limit=None, dataset_id=None, catalog_path="mind_trader/reports/P8.61_data_catalog.json", lineage_path="mind_trader/reports/P8.64_dataset_lineage.json", *, financial_authority_path=None, financial_authority_sha256=None, volume_lots=None, commission=None, slippage=None,
+    fx_authority_path=None,
+    fx_authority_sha256=None,
+    assumed_fx_ask_spread=None):
     started=time.time(); selected=genomes[:limit] if limit else genomes
     results=[run_genome_backtest(
             g,db_path,dataset_id,catalog_path,lineage_path,
@@ -598,7 +773,10 @@ def massive_backtest_cluster(genomes, db_path="mind_trader/data/market.sqlite", 
             financial_authority_sha256=financial_authority_sha256,
             volume_lots=volume_lots,
             commission=commission,
-            slippage=slippage
+            slippage=slippage,
+            fx_authority_path=fx_authority_path,
+            fx_authority_sha256=fx_authority_sha256,
+            assumed_fx_ask_spread=assumed_fx_ask_spread
         ) for g in selected]
     ranked=sorted(results,key=lambda r: float(r.get("backtest",{}).get("metrics",{}).get("expectancy",0)),reverse=True)
     return {"requested":len(genomes),"executed":len(selected),"tested":sum(1 for r in results if r["status"]=="TESTED"),"failed":sum(1 for r in results if r["status"]=="FAILED"),"skipped":sum(1 for r in results if r["status"].startswith("SKIPPED")),"blocked":sum(1 for r in results if r["status"].startswith("BLOCKED")),"elapsed_sec":round(time.time()-started,6),"ranking":ranked,"decision":"RESEARCH_ONLY","production":"BLOCKED","edge_claim":"NONE"}
@@ -607,3 +785,69 @@ def save_cluster_report(report,path="mind_trader/reports/P8.37_massive_backtest_
     Path(path).parent.mkdir(parents=True,exist_ok=True)
     Path(path).write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     return path
+
+def bind_sealed_fx_converter(
+    path, expected_sha256, *,
+    symbol, timeframe, source_sha256,
+    assumed_ask_spread
+):
+    from datetime import datetime, timezone
+    from mind_trader.app.backtest.causal_financial_authority import (
+        load_fx_candidates,
+        convert_candidate_scenario,
+        finite
+    )
+
+    spread=finite(assumed_ask_spread)
+
+    if spread<0:
+        raise ValueError("INVALID_ASSUMED_FX_SPREAD")
+
+    authority=load_fx_candidates(
+        path,expected_sha256,
+        symbol=symbol,
+        timeframe=timeframe,
+        source_sha256=source_sha256
+    )
+
+    events=[]
+
+    def convert(amount,timestamp,phase):
+        if phase not in ("EXIT_OPEN","BAR_CLOSE"):
+            raise ValueError("INVALID_FX_EVENT_PHASE")
+
+        if not isinstance(timestamp,str):
+            raise ValueError("INVALID_FX_TIMESTAMP")
+
+        dt=datetime.fromisoformat(
+            timestamp.replace("Z","+00:00")
+        )
+
+        if dt.tzinfo is None:
+            dt=dt.replace(tzinfo=timezone.utc)
+
+        if dt.microsecond:
+            raise ValueError("INVALID_FX_TIMESTAMP_PRECISION")
+
+        epoch=int(dt.timestamp())
+
+        result=convert_candidate_scenario(
+            authority,epoch,amount,
+            assumed_ask_spread=spread
+        )
+
+        events.append({
+            "phase":phase,
+            "bar_open_epoch":epoch,
+            "quote_epoch":result["quote_epoch"],
+            "native_pnl":amount,
+            "account_pnl_usd":result["pnl_usd"],
+            "bid":result["bid"],
+            "assumed_ask":result["assumed_ask"],
+            "valuation_basis":"BAR_OPEN_ANCHORED_FX_SCENARIO",
+            "historical_conversion_certified":False
+        })
+
+        return result["pnl_usd"]
+
+    return convert,events
