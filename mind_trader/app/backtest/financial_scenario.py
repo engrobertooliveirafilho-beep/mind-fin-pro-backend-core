@@ -167,3 +167,27 @@ def ftmo_margin_usd(*, currency, quote, epoch, max_age=900, **inputs):
     native = ftmo_margin_native(**inputs)
     # Margin is a funding requirement, not proceeds from a sale.
     return -convert(-native,currency,quote,epoch,max_age)
+
+
+def scheduled_rollovers(*, timezone_name, hour, minute, weekdays, price_at):
+    """Explicit PAPER calendar; price_at must supply causal event prices."""
+    from datetime import datetime, timedelta, time, timezone
+    from zoneinfo import ZoneInfo
+    zone = ZoneInfo(timezone_name)
+    days = frozenset(weekdays)
+    if not days or not days <= set(range(7)) or not callable(price_at):
+        raise ValueError("INVALID_ROLLOVER_CALENDAR")
+    clock = time(hour, minute)
+    def events(start, end):
+        a,b = (datetime.fromisoformat(x.replace("Z","+00:00")) for x in (start,end))
+        if a.tzinfo is None or b.tzinfo is None or b<a:
+            raise ValueError("INVALID_ROLLOVER_INTERVAL")
+        day = a.astimezone(zone).date()
+        last = b.astimezone(zone).date()
+        while day <= last:
+            event = datetime.combine(day,clock,zone)
+            weekday = (day.weekday()+1)%7
+            if weekday in days and a < event.astimezone(timezone.utc) <= b:
+                yield weekday, price_at(event.timestamp())
+            day += timedelta(days=1)
+    return events
