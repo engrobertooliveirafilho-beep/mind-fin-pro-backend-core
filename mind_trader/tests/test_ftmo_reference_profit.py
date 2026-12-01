@@ -4,6 +4,7 @@ from pathlib import Path
 from mind_trader.app.backtest.financial_scenario import mt5_reference_profit
 from mind_trader.app.backtest.causal_financial_authority import sealed_bytes
 import json
+from datetime import datetime, timezone
 
 class ReferenceProfit(unittest.TestCase):
     def test_full_reference(self):
@@ -15,8 +16,9 @@ class ReferenceProfit(unittest.TestCase):
         self.assertEqual(len(rows),1044)
         for r in rows:
             s=specs[r["symbol"]]
-            epoch=int(r["fx_before_msc"])//1000
-            q=dict(pair=r["fx_pair"],bid=r["fx_before_bid"],ask=r["fx_before_ask"],epoch=epoch) if r["fx_pair"] else None
+            epoch=int(datetime.strptime(r["server_time"], "%Y.%m.%d %H:%M:%S").replace(tzinfo=timezone.utc).timestamp())
+            quote_epoch=int(r["fx_before_msc"])//1000
+            q=dict(pair=r["fx_pair"],bid=r["fx_before_bid"],ask=r["fx_before_ask"],epoch=quote_epoch) if r["fx_pair"] else None
             with self.subTest(symbol=r["symbol"],side=r["side"],volume=r["volume"],exit=r["exit"]):
                 actual=mt5_reference_profit(mode=s["trade_calc_mode"],symbol=r["symbol"],side=r["side"].removeprefix("ORDER_TYPE_"),lots=r["volume"],contract_size=s["trade_contract_size"],entry=r["entry"],exit=r["exit"],currency=s["currency_profit"],quote=q,epoch=epoch)
                 self.assertLessEqual(abs(actual-Decimal(r["profit"])),Decimal("0.005001"))
