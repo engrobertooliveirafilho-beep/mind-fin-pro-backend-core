@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 
-MISSION = "P2376_DE40_BIG_PLAYER_CONTEXT_XRAY_ENGINE"
+MISSION = "P2376_MULTIASSET_BIG_PLAYER_CONTEXT_XRAY_ENGINE"
 MODE = "PAPER_ONLY"
 REAL_ORDERS = "FORBIDDEN"
 FTMO_REAL = "FORBIDDEN"
@@ -53,7 +53,7 @@ def load_candles(path: Path, limit: Optional[int] = None) -> List[Dict]:
 
 
 SUPPORTED_TIMEFRAMES = {"M1", "M5", "M15", "M30", "H1", "H4", "D1"}
-RAW_NAME = re.compile(r"^MT5_(?P<symbol>[A-Za-z0-9_.#+-]+)_(?P<timeframe>M\\d+|H\\d+|D1)_raw\\.csv$", re.I)
+RAW_NAME = re.compile(r"^MT5_(?P<symbol>[A-Za-z0-9_.#+-]+)_(?P<timeframe>M\d+|H\d+|D1)_raw\.csv$", re.I)
 
 
 def available_datasets(dataset_root: Path):
