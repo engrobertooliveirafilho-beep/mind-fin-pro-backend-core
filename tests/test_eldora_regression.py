@@ -20,3 +20,16 @@ def test_p2380_aggregation_observes_not_promotes():
     rows=[{"symbol":"EURUSD","timeframe":"M5","family":"PULLBACK","feedback_status":"EVALUATED","realized_r":"1","mae_r":".5","mfe_r":"2.5"} for _ in range(40)]
     out=aggregate(rows,["family","timeframe"])
     assert out[0]["feedback_decision"]=="OBSERVE_AFTER_FEEDBACK"
+
+def test_p2377_causal_view_ignores_future_outcomes():
+    from app.runtime.p2377_de40_regime_first_signal_router_with_xray_lifecycle import classify_event_views
+    event = {"event_type":"LIQUIDITY_SWEEP_REVERSAL_UP","direction":"BUY_INFERRED","tick_volume_ratio_50":"2","body_atr":"1","range_atr":"2"}
+    regime = {"regime":"RANGE","volatility":"NORMAL_VOLATILITY","score":80}
+    favorable = {"post_mfe_atr":"2.0","post_mae_atr":"0.2","post_efficiency":"4.0","post_followthrough":"CONTINUATION"}
+    adverse = {"post_mfe_atr":"0.1","post_mae_atr":"2.0","post_efficiency":"0.1","post_followthrough":"FAILURE"}
+    a = classify_event_views(event, favorable, regime)
+    b = classify_event_views(event, adverse, regime)
+    assert a["lifecycle"] == b["lifecycle"]
+    assert a["router"] == b["router"]
+    assert a["context_score"] == b["context_score"]
+    assert a["retrospective_lifecycle"] != b["retrospective_lifecycle"]
