@@ -66,6 +66,21 @@ class ExecutionGateway:
             paper_order={"symbol":trade.symbol,"side":trade_dict.get("side","BUY"),"entry":trade.entry,"stop":trade.stop,"target":trade.target,"risk_amount":trade.risk_amount,"strategy_id":trade.strategy_id}
             paper_broker=paper_route_order(paper_order,ledger_path=self.paper_broker_ledger_path,ftmo_config_path=self.paper.ftmo_config_path)
 
+        if allowed and mode=="PAPER":
+            allowed = (
+                isinstance(paper_broker, dict)
+                and paper_broker.get("decision") == "PAPER_ORDER_ACCEPTED"
+                and paper_broker.get("order_status") == "PAPER_FILLED_SIMULATED"
+                and paper_broker.get("fill", {}).get("filled") is True
+            )
+            checks.append({
+                "layer": "PAPER_BROKER",
+                "ok": allowed,
+                "reason": paper_broker.get("decision", "INVALID_BROKER_RESPONSE")
+                    if isinstance(paper_broker, dict)
+                    else "INVALID_BROKER_RESPONSE"
+            })
+
         return write_execution_ledger({"mode":mode,"symbol":trade.symbol,"strategy_id":trade.strategy_id,"genome_id":genome.get("genome_id"),"regime":regime_report.get("regime"),"ftmo_config_version":self.ftmo_ruleset.get("version"),"ftmo_config_hash":self.ftmo_config_valid.get("hash"),"checks":checks,"paper_broker":paper_broker,"decision":"ACCEPT_SIMULATED_ORDER" if allowed else "REJECT_ORDER","order_status":"SIMULATED_ACCEPTED" if allowed else "SIMULATED_REJECTED","production":"BLOCKED","real_broker_routing":"DISABLED","edge_claim":"NONE"},self.ledger_path)
 
 def broker_contracts():

@@ -1,18 +1,55 @@
+import math
+
 def simulate_fill(order, spread=0.0, slippage=0.0, commission=0.0):
-    entry=float(order.get("entry",0))
-    stop=order.get("stop")
-    target=order.get("target")
-    side=order.get("side","BUY").upper()
+    def reject(reason):
+        return {"filled": False, "decision": reason,
+                "production": "BLOCKED", "live": "FORBIDDEN"}
 
-    if entry <= 0 or stop is None or target is None:
-        return {"filled":False,"decision":"FILL_REJECT_INVALID_PRICE"}
+    values = (
+        order.get("entry"), order.get("stop"),
+        order.get("target"), spread, slippage, commission
+    )
 
-    if side=="BUY":
-        fill_price=entry + spread/2 + slippage
-    elif side=="SELL":
-        fill_price=entry - spread/2 - slippage
+    try:
+        valid = all(
+            type(v) in (int, float) and math.isfinite(v)
+            for v in values
+        )
+    except (TypeError, ValueError, OverflowError):
+        valid = False
+
+    if not valid:
+        return reject("FILL_REJECT_INVALID_NUMERIC_INPUT")
+
+    entry, stop, target, spread, slippage, commission = values
+
+    if min(entry, stop, target) <= 0:
+        return reject("FILL_REJECT_INVALID_PRICE")
+
+    if min(spread, slippage, commission) < 0:
+        return reject("FILL_REJECT_INVALID_COST")
+
+    side = order.get("side", "BUY")
+
+    if not isinstance(side, str):
+        return reject("FILL_REJECT_INVALID_SIDE")
+
+    side = side.upper()
+
+    if side == "BUY":
+        fill_price = entry + spread/2 + slippage
+        geometry = stop < fill_price < target
+    elif side == "SELL":
+        fill_price = entry - spread/2 - slippage
+        geometry = target < fill_price < stop
     else:
-        return {"filled":False,"decision":"FILL_REJECT_INVALID_SIDE"}
+        return reject("FILL_REJECT_INVALID_SIDE")
+
+    if not math.isfinite(fill_price) or fill_price <= 0:
+        return reject("FILL_REJECT_INVALID_FILL_PRICE")
+
+    if not geometry:
+        return reject("FILL_REJECT_INVALID_GEOMETRY")
 
     return {
         "filled":True,
