@@ -36,6 +36,9 @@ def audit_m15_gaps(csv_path: str | Path) -> dict:
         elif minutes == 6030 and before.strftime("%Y-%m-%d") == "2026-04-02" and after.strftime("%Y-%m-%d") == "2026-04-07":
             category = "EASTER_HOLIDAY_WINDOW_FTMO_NOTICE_MATCH"
             confidence = "CORROBORATED_BY_FTMO_PUBLIC_TRADING_NOTICE"
+        elif minutes == 4590 and before.strftime("%Y-%m-%d") == "2026-04-30" and after.strftime("%Y-%m-%d") == "2026-05-04":
+            category = "MAY_DAY_AND_LATE_OPEN_FTMO_NOTICE_MATCH"
+            confidence = "CORROBORATED_BY_FTMO_PUBLIC_TRADING_NOTICE"
         elif minutes == 30 and before.date() == after.date():
             category = "UNRESOLVED_INTRADAY_MISSING_BAR"
             confidence = "UNRESOLVED"
