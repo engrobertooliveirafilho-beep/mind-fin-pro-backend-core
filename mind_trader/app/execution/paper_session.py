@@ -469,7 +469,45 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
         payload = dict(trade)
         payload.update(authority)
 
+        contract = None
+        if "volume_lots" in trade:
+            from decimal import Decimal
+            from mind_trader.app.backtest.causal_financial_authority import load_ftmo_contract_metadata, finite
+            try:
+                spec = load_ftmo_contract_metadata(
+                    "reports/evidence/FTMO_MONETARY_20261130/FTMO_CONTRACT_METADATA.json",
+                    symbol=trade["symbol"])
+                lots = Decimal(str(finite(trade["volume_lots"])))
+                lo, hi, step = (Decimal(str(spec[k])) for k in
+                                ("volume_min","volume_max","volume_step"))
+                if not lo <= lots <= hi or (lots-lo) % step or spec["profit_currency"] != "USD":
+                    raise ValueError("UNSUPPORTED_MONETARY_CONTRACT")
+                cfg, validation = load_ftmo_config(self.ftmo_config_path)
+                if not validation["valid"] or validation["hash"] != state["ftmo_config_hash"]:
+                    raise ValueError("CONFIG_CHANGED")
+                if lots > Decimal(str(finite(cfg["max_position_size"]))):
+                    raise ValueError("POSITION_SIZE_LIMIT")
+                from mind_trader.app.execution.paper_fill_model import simulate_fill
+                fill = simulate_fill(trade, cfg["spread"], cfg["slippage"], cfg["commission"])
+                if not fill["filled"]:
+                    raise ValueError("INVALID_FILL")
+                multiplier = lots * Decimal(str(spec["trade_contract_size"]))
+                costs = Decimal(str(fill["spread"]))/2 + Decimal(str(fill["slippage"]))
+                stop = Decimal(str(trade["stop"]))
+                stop_fill = stop-costs if fill["side"] == "BUY" else stop+costs
+                required = abs(Decimal(str(fill["fill_price"]))-stop_fill)*multiplier + 2*Decimal(str(fill["commission"]))
+                if stop_fill <= 0 or Decimal(str(risk)) < required:
+                    raise ValueError("INSUFFICIENT_RESERVED_RISK")
+                contract = dict(spec, volume_lots=str(lots), multiplier=str(multiplier),
+                                fill=fill, config_hash=validation["hash"])
+            except (ValueError, TypeError, KeyError, OSError, ArithmeticError):
+                self._connection.execute("DELETE FROM paper_orders WHERE order_id=?", (order_id,))
+                return reject("BLOCK_MONETARY_CONTRACT")
         result = execute(payload)
+        if contract is not None and result.get("decision") == "ACCEPT_SIMULATED_ORDER":
+            if result.get("paper_broker", {}).get("fill") != contract["fill"]:
+                raise ValueError("MONETARY_FILL_MISMATCH")
+            result["monetary_contract"] = contract
         accepted = result.get("decision") == "ACCEPT_SIMULATED_ORDER"
         status = "FILLED" if accepted else "REJECTED"
 
@@ -494,6 +532,68 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
             return {"open_risk":0,"active_orders":0}
         risk,count = self._active_exposure(state["session_id"])
         return {"open_risk":risk,"active_orders":count}
+
+
+    @_atomic
+    def settle_position(self, order_id, exit_mid):
+        """Full same-currency intraday PAPER settlement; no caller PnL."""
+        from decimal import Decimal
+        from mind_trader.app.backtest.causal_financial_authority import finite
+        self._ensure_orders()
+        def reject(reason):
+            return self._ledger({"type":"SETTLEMENT_REJECTED","order_id":order_id,
+                                 "decision":reason,"production":"BLOCKED","live":"FORBIDDEN"})
+        try:
+            price = Decimal(str(finite(exit_mid)))
+            if price <= 0:
+                raise ValueError("INVALID_EXIT")
+        except (ValueError, TypeError, OverflowError):
+            return reject("BLOCK_INVALID_EXIT")
+        row = self._connection.execute(
+            "SELECT session_id,status,result FROM paper_orders WHERE order_id=?", (order_id,)).fetchone()
+        if not row:
+            return reject("BLOCK_UNKNOWN_POSITION")
+        result = json.loads(row[2] or "{}")
+        if row[1] == "SETTLED":
+            previous = result["settlement"]
+            if Decimal(previous["exit_mid"]) != price:
+                return reject("SETTLEMENT_CONFLICT")
+            return dict(previous, duplicate=True)
+        state = self._read_session()
+        if not state or state["status"] != "OPEN" or row[0] != state["session_id"] or row[1] != "FILLED":
+            return reject("BLOCK_POSITION_STATE")
+        contract = result.get("monetary_contract")
+        if not contract:
+            return reject("BLOCK_LEGACY_MONETARY_CONTRACT")
+        if state.get("floating_pnl",0) != 0:
+            return reject("BLOCK_UNALLOCATED_FLOATING_PNL")
+        if result["ts"][:10] != self._timestamp()[:10]:
+            return reject("BLOCK_ROLLOVER_AUTHORITY_REQUIRED")
+        fill = contract["fill"]
+        costs = Decimal(str(fill["spread"]))/2 + Decimal(str(fill["slippage"]))
+        direction = 1 if fill["side"] == "BUY" else -1
+        exit_fill = price-direction*costs
+        if exit_fill <= 0:
+            return reject("BLOCK_INVALID_EXIT")
+        gross = direction*(exit_fill-Decimal(str(fill["fill_price"])))*Decimal(contract["multiplier"])
+        commission = 2*Decimal(str(fill["commission"]))
+        pnl = finite(float(gross-commission))
+        state = self._advance(state)
+        state["daily_pnl"] += pnl
+        state["total_pnl"] += pnl
+        state["trades"] += 1
+        state["loss_streak"] = state["loss_streak"]+1 if pnl < 0 else 0
+        settlement = {"decision":"POSITION_SETTLED","order_id":order_id,
+                      "exit_mid":str(price),"exit_fill":str(exit_fill),
+                      "gross_pnl":str(gross),"commission":str(commission),
+                      "swap":0,"pnl":pnl,"production":"BLOCKED","live":"FORBIDDEN",
+                      "monetary_authority_verified":False}
+        result["settlement"] = settlement
+        self._connection.execute("UPDATE paper_orders SET status='SETTLED',result=? WHERE order_id=?",
+                                 (json.dumps(result,allow_nan=False),order_id))
+        self._write_session(state)
+        self._ledger({"type":"POSITION_SETTLED",**settlement})
+        return settlement
 
 
 PaperTradingSessionManager = _TransactionalPaperSession
