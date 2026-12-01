@@ -1,7 +1,7 @@
 import json, hashlib
 from pathlib import Path
 from datetime import datetime, UTC
-from app.p11_data_coverage_engine.engine import build_coverage_matrix
+from ..p11_data_coverage_engine.engine import build_coverage_matrix
 
 def make_research_job(slot, genome_batch):
     raw=json.dumps({"slot":slot,"genome_batch":genome_batch},sort_keys=True)
