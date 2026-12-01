@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 from datetime import datetime, UTC
-from app.p11_multi_market_research_grid.engine import run as run_grid
+from ..p11_multi_market_research_grid.engine import run as run_grid
 
 def evaluate_scale_readiness(grid_summary):
     total=grid_summary.get("total_jobs",0)
