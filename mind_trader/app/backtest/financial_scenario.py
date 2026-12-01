@@ -202,3 +202,21 @@ def ftmo_hypothetical_profit_usd(*, symbol, side, lots, contract_size, entry, ex
     if min(v,c,a,b)<=0:
         raise ValueError("INVALID_HYPOTHETICAL_FX")
     return (b-a)*v*c*(1 if side=="BUY" else -1)/b
+
+
+def mt5_hypothetical_cross_profit(amount, currency, quote, epoch, max_age=900):
+    """Candidate MT5 reference convention; not historical settlement."""
+    amount = number(amount)
+    if currency == "USD":
+        return amount
+    if quote is None:
+        raise ValueError("FX_REQUIRED")
+    validate_quote_time(epoch, quote["epoch"], max_age)
+    bid, ask = number(quote["bid"]), number(quote["ask"])
+    if bid <= 0 or ask < bid:
+        raise ValueError("INVALID_FX")
+    if quote["pair"] == currency + "USD":
+        return amount * (ask if amount >= 0 else bid)
+    if quote["pair"] == "USD" + currency:
+        return amount / (bid if amount >= 0 else ask)
+    raise ValueError("FX_PAIR_MISMATCH")
