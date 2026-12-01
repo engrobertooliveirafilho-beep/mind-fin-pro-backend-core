@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import argparse
+import re
+import math
+import hashlib
 import csv
 import json
 from collections import defaultdict
@@ -8,7 +11,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 
-MISSION = "P2380_DE40_FORWARD_PAPER_FEEDBACK_LOOP_AND_PNL_TRACKING"
+MISSION = "P2380_MULTIASSET_FORWARD_PAPER_FEEDBACK_LOOP_AND_PNL_TRACKING"
 MODE = "PAPER_ONLY"
 REAL_ORDERS = "FORBIDDEN"
 FTMO_REAL = "FORBIDDEN"
@@ -61,13 +64,21 @@ def load_candles(path: Path, limit: Optional[int] = None) -> List[Dict]:
     return out
 
 
-def dataset_for_tf(dataset_root: Path, timeframe: str):
-    found = sorted(
-        [p for p in dataset_root.rglob("*") if p.is_file() and "DE40" in p.name and f"_{timeframe}_" in p.name],
-        key=lambda x: x.stat().st_size,
-        reverse=True,
-    )
-    return found[0] if found else None
+def identity(row):
+    symbol = row.get("symbol", "")
+    tf = row.get("timeframe", "")
+    if not isinstance(symbol, str) or not re.fullmatch(r"[A-Za-z0-9_.#+-]+", symbol) or tf not in ("M1", "M5", "M15", "M30", "H1", "H4", "D1"):
+        raise ValueError("Missing or invalid instrument identity")
+    return symbol, tf
+
+
+def dataset_for_tf(dataset_root: Path, timeframe: str, symbol: str):
+    identity({"symbol": symbol, "timeframe": timeframe})
+    names = {f"MT5_{symbol}_{timeframe}_raw.csv"}
+    found = sorted(p for p in dataset_root.rglob("*.csv") if p.name in names and p.is_file())
+    if len(found) != 1:
+        raise ValueError(f"Expected one RAW dataset for {symbol}/{timeframe}; found {len(found)}")
+    return found[0]
 
 
 def atr(candles: List[Dict], i: int, p: int = 14):
@@ -86,10 +97,12 @@ def atr(candles: List[Dict], i: int, p: int = 14):
 
 
 def index_for_signal(signal: Dict, candles: List[Dict]) -> int:
-    # P2379 emits template signals, not live timestamp-bound orders.
-    # Use deterministic replay anchor from profile/timeframe to evaluate PAPER-only behavior.
-    base = abs(hash(signal.get("signal_id", ""))) % max(1, len(candles) - 300)
-    return max(120, min(base, len(candles) - 100))
+    identity(signal)
+    t = signal.get("time")
+    matches = [i for i, c in enumerate(candles) if c["time"] == t]
+    if len(matches) != 1 or matches[0] < 14 or matches[0] + hold_for_timeframe(signal["timeframe"]) >= len(candles):
+        raise ValueError("Missing timestamp or insufficient replay window")
+    return matches[0]
 
 
 def hold_for_timeframe(tf: str) -> int:
@@ -132,7 +145,7 @@ def simulate_feedback(signal: Dict, candles: List[Dict]) -> Dict:
 
     a = atr(candles, idx, 14)
     if not a or a <= 0:
-        a = max(candles[idx]["close"] * 0.0007, 1)
+        raise ValueError("Invalid ATR")
 
     entry = candles[idx]["close"]
     risk = max(a, entry * 0.0007)
@@ -155,28 +168,23 @@ def simulate_feedback(signal: Dict, candles: List[Dict]) -> Dict:
         mfe = max(mfe, favorable)
         mae = max(mae, adverse)
 
-        if not partial_hit:
-            if direction > 0 and c["high"] >= partial:
-                partial_hit = True
-            if direction < 0 and c["low"] <= partial:
-                partial_hit = True
-
         active_stop = entry if partial_hit else stop
         stop_hit = c["low"] <= active_stop if direction > 0 else c["high"] >= active_stop
         target_hit = c["high"] >= target if direction > 0 else c["low"] <= target
-
-        if stop_hit and target_hit:
-            result_r = 0.5 if partial_hit else -1.0
-            result = "AMBIGUOUS_STOP_FIRST"
-            break
-
+        new_partial = not partial_hit and (c["high"] >= partial if direction > 0 else c["low"] <= partial)
         if stop_hit:
             result_r = 0.5 if partial_hit else -1.0
-            result = "BREAKEVEN_AFTER_PARTIAL" if partial_hit else "STOP_LOSS"
+            ambiguous = target_hit or new_partial
+            result = "AMBIGUOUS_STOP_FIRST" if ambiguous else ("BREAKEVEN_AFTER_PARTIAL" if partial_hit else "STOP_LOSS")
             break
-
+        if new_partial:
+            partial_hit = True
+            if c["low"] <= entry if direction > 0 else c["high"] >= entry:
+                result_r = 0.5
+                result = "AMBIGUOUS_STOP_FIRST"
+                break
         if target_hit:
-            result_r = 1.5 if partial_hit else target_rr
+            result_r = 0.5 + 0.5 * target_rr if partial_hit else target_rr
             result = "TARGET_HIT"
             break
     else:
@@ -195,9 +203,11 @@ def simulate_feedback(signal: Dict, candles: List[Dict]) -> Dict:
         "rr_realized": round((mfe / max(mae, 0.00001)), 6),
         "entry_index": idx,
         "entry_time": candles[idx]["time"],
+        "observation_end": candles[idx + hold]["time"],
         "entry_price": round(entry, 5),
         "target_rr": target_rr,
         "partial_hit": partial_hit,
+        "learning_eligible": result != "AMBIGUOUS_STOP_FIRST",
     }
 
 
@@ -213,9 +223,15 @@ def max_dd(results: List[float]) -> float:
 
 
 def aggregate(rows: List[Dict], keys: List[str]) -> List[Dict]:
+    keys = list(dict.fromkeys(["symbol", "timeframe"] + keys))
     groups = defaultdict(list)
 
     for r in rows:
+        identity(r)
+        if r.get("feedback_status") != "EVALUATED" or r.get("paper_result") == "NO_DIRECTION":
+            continue
+        if not math.isfinite(float(r["realized_r"])):
+            raise ValueError("Nonfinite feedback")
         k = tuple(r.get(x, "") for x in keys)
         groups[k].append(r)
 
@@ -232,7 +248,7 @@ def aggregate(rows: List[Dict], keys: List[str]) -> List[Dict]:
         dd = max_dd(results)
 
         if len(arr) >= 30 and expectancy > 0 and pf >= 1.5 and dd <= max(8, len(arr) * 0.35):
-            decision = "PROMOTE_AFTER_FEEDBACK"
+            decision = "OBSERVE_AFTER_FEEDBACK"
         elif len(arr) >= 15 and expectancy > -0.05 and pf >= 1.1:
             decision = "OBSERVE_AFTER_FEEDBACK"
         else:
@@ -271,15 +287,21 @@ def run(signal_bus: Path, dataset_root: Path, outdir: Path) -> Dict:
 
     signals = load_csv(signal_bus)
     dataset_cache = {}
+    dataset_meta = {}
     feedback_rows = []
 
     for sig in signals:
-        tf = sig.get("timeframe", "")
-        if tf not in dataset_cache:
-            p = dataset_for_tf(dataset_root, tf)
-            dataset_cache[tf] = load_candles(p, None) if p else []
+        symbol, tf = identity(sig)
+        key = (symbol, tf)
+        if key not in dataset_cache:
+            p = dataset_for_tf(dataset_root, tf, symbol)
+            dataset_cache[key] = load_candles(p, None) if p else []
+            if p:
+                raw = p.read_bytes()
+                dataset_meta[key] = {"dataset_sha256": hashlib.sha256(raw).hexdigest(),
+                                     "window_id": f"{dataset_cache[key][0]['time']}..{dataset_cache[key][-1]['time']}" if dataset_cache[key] else ""}
 
-        candles = dataset_cache.get(tf, [])
+        candles = dataset_cache.get(key, [])
         if not candles:
             row = dict(sig)
             row.update({
@@ -293,8 +315,9 @@ def run(signal_bus: Path, dataset_root: Path, outdir: Path) -> Dict:
         result = simulate_feedback(sig, candles)
         row = dict(sig)
         row.update(result)
+        row.update(dataset_meta.get(key, {}))
         row.update({
-            "feedback_status": "EVALUATED",
+            "feedback_status": "SKIPPED" if result["paper_result"] == "NO_DIRECTION" else "AMBIGUOUS" if not result["learning_eligible"] else "EVALUATED",
             "mode": MODE,
             "real_orders": REAL_ORDERS,
             "ftmo_real": FTMO_REAL,
@@ -314,16 +337,16 @@ def run(signal_bus: Path, dataset_root: Path, outdir: Path) -> Dict:
     demoted = [x for x in by_family_tf if x["feedback_decision"] == "DEMOTE_AFTER_FEEDBACK"]
 
     files = {
-        "feedback_all": outdir / "de40_forward_paper_feedback_all.csv",
-        "feedback_by_family": outdir / "de40_feedback_by_family.csv",
-        "feedback_by_timeframe": outdir / "de40_feedback_by_timeframe.csv",
-        "feedback_by_regime": outdir / "de40_feedback_by_regime.csv",
-        "feedback_by_lifecycle": outdir / "de40_feedback_by_lifecycle.csv",
-        "feedback_by_risk_tier": outdir / "de40_feedback_by_risk_tier.csv",
-        "feedback_by_family_timeframe": outdir / "de40_feedback_by_family_timeframe.csv",
-        "promoted_after_feedback": outdir / "de40_promoted_after_feedback.csv",
-        "observed_after_feedback": outdir / "de40_observed_after_feedback.csv",
-        "demoted_after_feedback": outdir / "de40_demoted_after_feedback.csv",
+        "feedback_all": outdir / "multiasset_forward_paper_feedback_all.csv",
+        "feedback_by_family": outdir / "multiasset_feedback_by_family.csv",
+        "feedback_by_timeframe": outdir / "multiasset_feedback_by_timeframe.csv",
+        "feedback_by_regime": outdir / "multiasset_feedback_by_regime.csv",
+        "feedback_by_lifecycle": outdir / "multiasset_feedback_by_lifecycle.csv",
+        "feedback_by_risk_tier": outdir / "multiasset_feedback_by_risk_tier.csv",
+        "feedback_by_family_timeframe": outdir / "multiasset_feedback_by_family_timeframe.csv",
+        "promoted_after_feedback": outdir / "multiasset_promoted_after_feedback.csv",
+        "observed_after_feedback": outdir / "multiasset_observed_after_feedback.csv",
+        "demoted_after_feedback": outdir / "multiasset_demoted_after_feedback.csv",
         "summary_json": outdir / "summary.json",
     }
 
@@ -359,7 +382,8 @@ def run(signal_bus: Path, dataset_root: Path, outdir: Path) -> Dict:
         "win_rate": round(len(wins) / len(evaluated), 6) if evaluated else 0,
         "expectancy_r": round(sum(results) / len(results), 6) if results else 0,
         "profit_factor": round(pf, 6),
-        "max_drawdown_r": round(max_dd(results), 6),
+        "max_drawdown_r": None,
+        "portfolio_metrics_certified": False,
         "promoted_after_feedback": len(promoted),
         "observed_after_feedback": len(observed),
         "demoted_after_feedback": len(demoted),
@@ -369,9 +393,9 @@ def run(signal_bus: Path, dataset_root: Path, outdir: Path) -> Dict:
             "live_execution": "FORBIDDEN",
             "mt5_real_order": "FORBIDDEN",
         },
-        "status": "CERTIFIED",
-        "certification": "P2380_FORWARD_PAPER_FEEDBACK_LOOP_CERTIFIED",
-        "next": "P2381_DE40_LOSS_LESSON_AUTO_PATCH_AND_MEMORY_GRAPH",
+        "status": "EXPERIMENTAL_ONLY",
+        "certification": "NOT_CERTIFIED",
+        "next": "P2381_MULTIASSET_LOSS_LESSON_AUTO_PATCH_AND_MEMORY_GRAPH",
         "outputs": {k: str(v) for k, v in files.items()},
         "warning": "PAPER_FEEDBACK_ONLY_NO_REAL_ORDER_PERMISSION",
     }

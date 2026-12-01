@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import argparse
+import re
+import math
 import csv
 import json
 from collections import defaultdict
@@ -8,7 +10,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 
-MISSION = "P2377_DE40_REGIME_FIRST_SIGNAL_ROUTER_WITH_XRAY_LIFECYCLE"
+MISSION = "P2377_MULTIASSET_REGIME_FIRST_SIGNAL_ROUTER_WITH_XRAY_LIFECYCLE"
 MODE = "PAPER_ONLY"
 REAL_ORDERS = "FORBIDDEN"
 FTMO_REAL = "FORBIDDEN"
@@ -67,13 +69,21 @@ def load_candles(path: Path, limit: Optional[int] = None) -> List[Dict]:
     return out
 
 
-def dataset_for_tf(dataset_root: Path, tf: str):
-    found = sorted(
-        [p for p in dataset_root.rglob("*") if p.is_file() and "DE40" in p.name and f"_{tf}_" in p.name],
-        key=lambda x: x.stat().st_size,
-        reverse=True,
-    )
-    return found[0] if found else None
+def identity(row):
+    symbol = row.get("symbol", "")
+    tf = row.get("timeframe", "")
+    if not isinstance(symbol, str) or not re.fullmatch(r"[A-Za-z0-9_.#+-]+", symbol) or tf not in ("M1", "M5", "M15", "M30", "H1", "H4", "D1"):
+        raise ValueError("Missing or invalid instrument identity")
+    return symbol, tf
+
+
+def dataset_for_tf(dataset_root: Path, timeframe: str, symbol: str):
+    identity({"symbol": symbol, "timeframe": timeframe})
+    names = {f"MT5_{symbol}_{timeframe}_raw.csv"}
+    found = sorted(p for p in dataset_root.rglob("*.csv") if p.name in names and p.is_file())
+    if len(found) != 1:
+        raise ValueError(f"Expected one RAW dataset for {symbol}/{timeframe}; found {len(found)}")
+    return found[0]
 
 
 def sma(values: List[float], i: int, p: int):
@@ -319,7 +329,7 @@ def context_score(regime_score: float, lifecycle_score: float, event: Dict, cont
 
 def context_key(event: Dict) -> str:
     return "|".join([
-        event.get("symbol", "DE40"),
+        identity(event)[0],
         event.get("timeframe", ""),
         event.get("time", ""),
         str(event.get("event_index", "")),
@@ -331,12 +341,14 @@ def build_context_lookup(context_rows: List[Dict]) -> Dict[str, Dict]:
     lookup = {}
     for r in context_rows:
         key = "|".join([
-            r.get("symbol", "DE40"),
+            identity(r)[0],
             r.get("timeframe", ""),
             r.get("time", ""),
             str(r.get("event_index", "")),
             r.get("event_type", ""),
         ])
+        if key in lookup:
+            raise ValueError("Duplicate context identity")
         lookup[key] = r
     return lookup
 
@@ -357,18 +369,21 @@ def build_xray_router(events_path: Path, context_path: Path, dataset_root: Path,
     library_rows = []
 
     for ev in events:
-        tf = ev.get("timeframe", "")
+        symbol, tf = identity(ev)
+        key = (symbol, tf)
         idx = int(fnum(ev.get("event_index"), 0))
         if tf not in TIMEFRAMES:
             continue
 
-        if tf not in dataset_cache:
-            p = dataset_for_tf(dataset_root, tf)
-            dataset_cache[tf] = load_candles(p, None) if p else []
+        if key not in dataset_cache:
+            p = dataset_for_tf(dataset_root, tf, symbol)
+            dataset_cache[key] = load_candles(p, None) if p else []
 
-        candles = dataset_cache[tf]
+        candles = dataset_cache[key]
         if not candles or idx >= len(candles) or idx < 120:
             continue
+        if ev.get("time") != candles[idx]["time"]:
+            raise ValueError("Event timestamp/index mismatch")
 
         regime = classify_regime(candles, idx)
         ctx = ctx_lookup.get(context_key(ev))
@@ -385,8 +400,9 @@ def build_xray_router(events_path: Path, context_path: Path, dataset_root: Path,
         if score < 55:
             permission = "BLOCK_LOW_CONTEXT_SCORE"
 
+        permission = "OBSERVE_ONLY"  # post-event context is retrospective
         row = {
-            "symbol": ev.get("symbol", "DE40"),
+            "symbol": symbol,
             "timeframe": tf,
             "time": ev.get("time", ""),
             "event_index": idx,
@@ -420,8 +436,8 @@ def build_xray_router(events_path: Path, context_path: Path, dataset_root: Path,
         routed_rows.append(row)
 
         library_rows.append({
-            "context_id": f"DE40::{tf}::{idx}",
-            "symbol": "DE40",
+            "context_id": f"{symbol}::{tf}::{idx}::{ev.get('event_type', '')}",
+            "symbol": symbol,
             "timeframe": tf,
             "session": row["session"],
             "regime": row["regime"],
@@ -439,9 +455,9 @@ def build_xray_router(events_path: Path, context_path: Path, dataset_root: Path,
 
     grouped = defaultdict(list)
     for r in routed_rows:
-        grouped[(r["timeframe"], r["regime"], r["lifecycle"])].append(r)
+        grouped[(r["symbol"], r["timeframe"], r["regime"], r["lifecycle"])].append(r)
 
-    for (tf, regime, lifecycle), arr in grouped.items():
+    for (symbol, tf, regime, lifecycle), arr in grouped.items():
         scores = [fnum(x["context_score"]) for x in arr]
         allowed = [x for x in arr if x["paper_permission"] == "PAPER_CANDIDATE_ALLOWED"]
         fam_counter = defaultdict(int)
@@ -453,7 +469,7 @@ def build_xray_router(events_path: Path, context_path: Path, dataset_root: Path,
         top_family = sorted(fam_counter.items(), key=lambda x: x[1], reverse=True)[0][0] if fam_counter else ""
 
         matrix_rows.append({
-            "symbol": "DE40",
+            "symbol": symbol,
             "timeframe": tf,
             "regime": regime,
             "lifecycle": lifecycle,
@@ -471,11 +487,11 @@ def build_xray_router(events_path: Path, context_path: Path, dataset_root: Path,
     library_rows = sorted(library_rows, key=lambda x: fnum(x["context_score"]), reverse=True)
 
     files = {
-        "router": outdir / "de40_regime_first_xray_router_events.csv",
-        "matrix": outdir / "de40_multitimeframe_context_matrix.csv",
-        "library": outdir / "de40_institutional_context_library.csv",
-        "paper_candidates": outdir / "de40_router_paper_candidate_contexts.csv",
-        "blocked": outdir / "de40_router_blocked_contexts.csv",
+        "router": outdir / "multiasset_regime_first_xray_router_events.csv",
+        "matrix": outdir / "multiasset_multitimeframe_context_matrix.csv",
+        "library": outdir / "multiasset_institutional_context_library.csv",
+        "paper_candidates": outdir / "multiasset_router_paper_candidate_contexts.csv",
+        "blocked": outdir / "multiasset_router_blocked_contexts.csv",
         "summary_json": outdir / "summary.json",
     }
 
@@ -508,9 +524,9 @@ def build_xray_router(events_path: Path, context_path: Path, dataset_root: Path,
             "CONTEXT_LIBRARY",
             "PAPER_ONLY_PERMISSION_GATE",
         ],
-        "status": "CERTIFIED",
-        "certification": "P2377_REGIME_FIRST_XRAY_LIFECYCLE_ROUTER_CERTIFIED",
-        "next": "P2378_DE40_ROUTER_PAPER_BACKTEST_AND_PROMOTION_GATE",
+        "status": "EXPERIMENTAL_ONLY",
+        "certification": "NOT_CERTIFIED",
+        "next": "P2378_MULTIASSET_ROUTER_PAPER_BACKTEST_AND_PROMOTION_GATE",
         "outputs": {k: str(v) for k, v in files.items()},
         "warning": "NO_REAL_ORDER_PERMISSION_CREATED",
     }

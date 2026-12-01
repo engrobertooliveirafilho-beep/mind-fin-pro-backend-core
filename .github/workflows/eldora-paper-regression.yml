@@ -1,0 +1,27 @@
+name: Eldora PAPER regression
+on:
+  push:
+    branches:
+      - engineering/eldora-p2377-p2380-p2397-paper-isolation-20261201
+  pull_request:
+    paths:
+      - 'app/runtime/p2377_de40_regime_first_signal_router_with_xray_lifecycle.py'
+      - 'app/runtime/p2380_de40_forward_paper_feedback_loop_and_pnl_tracking.py'
+      - 'app/runtime/p2397_paper_feedback_*.py'
+      - 'app/runtime/p2397_instrument_memory.py'
+      - 'tests/test_eldora_*.py'
+      - '.github/workflows/eldora-paper-regression.yml'
+jobs:
+  paper-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --upgrade pip pytest
+      - run: python -m compileall -q app/runtime
+      - name: Focused regressions
+        env:
+          PYTHONPATH: .
+        run: python -m pytest -q tests/test_eldora_authority_and_feedback.py tests/test_eldora_multiasset_identity.py tests/test_eldora_regression.py
