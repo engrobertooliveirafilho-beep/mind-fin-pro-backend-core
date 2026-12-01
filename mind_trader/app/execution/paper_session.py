@@ -332,6 +332,8 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
         if not s or s["status"] != "OPEN":
             raise ValueError("NO_OPEN_SESSION")
 
+        if self._active_exposure(s["session_id"])[1]:
+            raise ValueError("POSITION_MARK_REQUIRED")
         s = self._advance(s)
         s["floating_pnl"] = float(pnl)
         self._write_session(s)
@@ -352,7 +354,7 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
                 if math.isfinite(open_risk) and open_risk >= 0:
                     open_risk += max(
                         0.0, -s.get("floating_pnl", 0.0)
-                    )
+                    ) + self._position_equity(s["session_id"])["floating_loss"]
 
         return super().pre_trade_check(
             risk_amount, open_risk
@@ -364,7 +366,11 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
         s = self._read_session()
 
         if s:
-            floating = s.get("floating_pnl", 0.0)
+            positions = self._position_equity(s["session_id"])
+            floating = s.get("floating_pnl", 0.0) + positions["floating_pnl"]
+            result.update(positions)
+            result["total_pnl"] = s["total_pnl"]
+            result["equity_pnl"] = s["total_pnl"] + floating
             result["floating_pnl"] = floating
             result["daily_equity_pnl"] = (
                 s["daily_pnl"] + floating
@@ -508,6 +514,9 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
             if result.get("paper_broker", {}).get("fill") != contract["fill"]:
                 raise ValueError("MONETARY_FILL_MISMATCH")
             result["monetary_contract"] = contract
+        if contract is not None and result.get("decision") == "ACCEPT_SIMULATED_ORDER":
+            result["position_mark"] = self._calculate_position_mark(contract, contract["fill"]["requested_entry"])
+            result["position_mark"]["ts"] = self._timestamp()
         accepted = result.get("decision") == "ACCEPT_SIMULATED_ORDER"
         status = "FILLED" if accepted else "REJECTED"
 
@@ -531,8 +540,73 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
         if not state:
             return {"open_risk":0,"active_orders":0}
         risk,count = self._active_exposure(state["session_id"])
-        return {"open_risk":risk,"active_orders":count}
+        return {"open_risk":risk,"active_orders":count, **self._position_equity(state["session_id"])}
 
+
+    def _calculate_position_mark(self, contract, mid):
+        from decimal import Decimal
+        from mind_trader.app.backtest.causal_financial_authority import finite
+        price = Decimal(str(finite(mid)))
+        fill = contract["fill"]
+        direction = 1 if fill["side"] == "BUY" else -1
+        costs = Decimal(str(fill["spread"]))/2 + Decimal(str(fill["slippage"]))
+        exit_fill = price-direction*costs
+        if price <= 0 or exit_fill <= 0:
+            raise ValueError("INVALID_MARK_PRICE")
+        multiplier = Decimal(contract["multiplier"])
+        gross = direction*(exit_fill-Decimal(str(fill["fill_price"])))*multiplier
+        commission = 2*Decimal(str(fill["commission"]))
+        return {"mid":str(price),"exit_fill":str(exit_fill),
+                "gross_pnl":str(gross),"commission":str(commission),
+                "pnl":finite(float(gross-commission)),
+                "notional":finite(float(price*multiplier))}
+
+    def _position_equity(self, session_id):
+        self._ensure_orders()
+        rows = self._connection.execute(
+            "SELECT order_id,result FROM paper_orders WHERE session_id=? AND status='FILLED'",
+            (session_id,)).fetchall()
+        marks = {}
+        unmarked = []
+        for order_id, raw in rows:
+            mark = json.loads(raw or "{}").get("position_mark")
+            if mark is None:
+                unmarked.append(order_id)
+            else:
+                marks[order_id] = mark
+        return {"position_marks":marks,"unmarked_orders":unmarked,
+                "floating_pnl":math.fsum(m["pnl"] for m in marks.values()),
+                "floating_loss":math.fsum(max(0,-m["pnl"]) for m in marks.values()),
+                "gross_notional":math.fsum(m["notional"] for m in marks.values()),
+                "equity_complete":not unmarked}
+
+    @_atomic
+    def mark_position(self, order_id, mid):
+        self._ensure_orders()
+        state = self._read_session()
+        row = self._connection.execute(
+            "SELECT session_id,status,result FROM paper_orders WHERE order_id=?",
+            (order_id,)).fetchone()
+        if not state or state["status"] != "OPEN" or not row or row[0] != state["session_id"] or row[1] != "FILLED":
+            return {"decision":"BLOCK_POSITION_STATE"}
+        result = json.loads(row[2])
+        contract = result.get("monetary_contract")
+        if not contract:
+            return {"decision":"BLOCK_LEGACY_MONETARY_CONTRACT"}
+        now = self._timestamp()
+        if result["ts"][:10] != now[:10]:
+            return {"decision":"BLOCK_ROLLOVER_AUTHORITY_REQUIRED"}
+        try:
+            mark = self._calculate_position_mark(contract, mid)
+        except (ValueError, TypeError, ArithmeticError):
+            return {"decision":"BLOCK_INVALID_MARK"}
+        self._advance(state)
+        mark["ts"] = now
+        result["position_mark"] = mark
+        self._connection.execute("UPDATE paper_orders SET result=? WHERE order_id=?",
+                                 (json.dumps(result,allow_nan=False),order_id))
+        return self._ledger({"type":"POSITION_MARK","decision":"POSITION_MARKED",
+                             "order_id":order_id,**mark,"production":"BLOCKED"})
 
     @_atomic
     def settle_position(self, order_id, exit_mid):
