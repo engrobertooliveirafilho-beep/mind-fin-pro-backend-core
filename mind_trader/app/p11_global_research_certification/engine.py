@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 from datetime import datetime, UTC
-from app.p11_edge_evidence_at_scale.engine import run as run_scale
+from ..p11_edge_evidence_at_scale.engine import run as run_scale
 
 REQUIRED_REPORTS=[
  "reports/P11.3_GLOBAL_MARKET_REGISTRY/P11.3_manifest.json",
