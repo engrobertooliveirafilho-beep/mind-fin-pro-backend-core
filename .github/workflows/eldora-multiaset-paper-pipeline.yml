@@ -1,0 +1,36 @@
+name: Eldora multiasset P2376 to P2377 PAPER batch
+on:
+  push:
+    branches:
+      - engineering/eldora-p2377-p2380-p2397-paper-isolation-20261201
+  pull_request:
+    paths:
+      - 'app/runtime/p2376_de40_big_player_context_xray_engine.py'
+      - 'app/runtime/p2377_de40_regime_first_signal_router_with_xray_lifecycle.py'
+      - 'app/runtime/staging_v2/memory/tests/test_p2376_de40_big_player_context_xray_engine.py'
+      - 'mind_trader/data/raw/mt5/**'
+      - '.github/workflows/eldora-multiaset-paper-pipeline.yml'
+jobs:
+  multiasset-paper-batch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile upstream engines
+        run: python -m py_compile app/runtime/p2376_de40_big_player_context_xray_engine.py app/runtime/p2377_de40_regime_first_signal_router_with_xray_lifecycle.py
+      - name: P2376 multiasset regressions
+        env:
+          PYTHONPATH: .
+        run: python -m pytest -q app/runtime/staging_v2/memory/tests/test_p2376_de40_big_player_context_xray_engine.py
+      - name: Generate multiasset footprint events and retrospective context
+        run: python app/runtime/p2376_de40_big_player_context_xray_engine.py --dataset-root mind_trader/data/raw/mt5 --outdir artifacts/p2376
+      - name: Route causal events through P2377
+        run: python app/runtime/p2377_de40_regime_first_signal_router_with_xray_lifecycle.py --events artifacts/p2376/multiasset_big_player_footprint_events.csv --context artifacts/p2376/multiasset_big_player_before_after_context.csv --dataset-root mind_trader/data/raw/mt5 --outdir artifacts/p2377
+      - name: Preserve P2376 and P2377 batch evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: eldora-multiasset-p2376-p2377-paper-batch
+          path: artifacts/
+          if-no-files-found: error
