@@ -1,7 +1,7 @@
 import json, os, hashlib
 from pathlib import Path
 from datetime import datetime, UTC
-from app.p11_global_market_registry.engine import build_registry
+from ..p11_global_market_registry.engine import build_registry
 
 TIMEFRAMES=["TICK","M1","M5","M15","M30","H1","H4","D1"]
 
