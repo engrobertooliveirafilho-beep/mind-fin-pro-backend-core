@@ -237,8 +237,11 @@ def mt5_reference_profit(*, mode, symbol, side, lots, contract_size, entry, exit
     return convert(gross,currency,quote,epoch,900)
 
 
-def mt5_reference_margin(*, mode, symbol, currency, quote, epoch, **inputs):
+def mt5_reference_margin(*, mode, symbol, currency, quote, epoch, side="BUY", **inputs):
+    """Current hypothetical MT5 margin; not historical settlement."""
+    if side not in ("BUY", "SELL"):
+        raise ValueError("INVALID_SIDE")
     native=ftmo_margin_native(mode=mode,**inputs)
     if mode==0 and currency!="USD" and symbol==currency+"USD":
         return native*number(inputs["price"])
-    return -convert(-native,currency,quote,epoch,900)
+    return mt5_hypothetical_cross_profit(native if side=="BUY" else -native,currency,quote,epoch) * (1 if side=="BUY" else -1)
