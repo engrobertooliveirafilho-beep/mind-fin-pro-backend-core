@@ -72,7 +72,7 @@ class PaperTradingSessionManager:
         if s.get("status")!="OPEN": return {"allowed":False,"decision":"BLOCK_SESSION_CLOSED","production":"BLOCKED"}
         if s["trades"] >= s["max_daily_trades"]: return {"allowed":False,"decision":"BLOCK_MAX_DAILY_TRADES","production":"BLOCKED"}
         try:
-            projected=daily_projected_loss=projected_loss(
+            projected=projected_loss(
                 s["daily_pnl"],open_risk,risk_amount
             )
         except (TypeError,ValueError,OverflowError):

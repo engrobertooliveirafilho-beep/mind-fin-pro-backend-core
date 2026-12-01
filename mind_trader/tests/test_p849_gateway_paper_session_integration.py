@@ -43,6 +43,18 @@ def test_gateway_replay_does_not_require_paper_session(tmp_path):
     r=g.submit_order("REPLAY",trade(),regime(),genome())
     assert r["decision"]=="ACCEPT_SIMULATED_ORDER"
 
+def test_gateway_paper_offsets_realized_profit_consistently(tmp_path):
+    g=gateway(tmp_path)
+    g.paper.open_session()
+    t=trade()
+    t["risk_amount"]=1900
+    t["daily_pnl"]=3200
+    t["total_pnl"]=3200
+    r=g.submit_order("PAPER",t,regime(),genome())
+    assert r["decision"]=="ACCEPT_SIMULATED_ORDER",r
+    assert r["paper_broker"]["decision"]=="PAPER_ORDER_ACCEPTED"
+
+
 def test_gateway_paper_daily_loss_blocks(tmp_path):
     g=gateway(tmp_path)
     g.paper.open_session()

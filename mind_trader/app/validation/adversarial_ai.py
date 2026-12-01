@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from mind_trader.app.risk.ftmo_ruleset import projected_loss
 
 class DefenderAgent:
     def review(self, trade, regime_report, genome):
@@ -33,12 +34,20 @@ class FailureHunterAgent:
 class AdverseScenarioAgent:
     def review(self, trade, regime_report, genome):
         reasons=[]
-        risk=float(trade.get("risk_amount",0))
-        daily_pnl=float(trade.get("daily_pnl",0))
-        total_pnl=float(trade.get("total_pnl",0))
-        simulated_slippage_loss=risk*1.25
-        if abs(daily_pnl) + simulated_slippage_loss > 5000: reasons.append("ADVERSE_DAILY_LIMIT_BREACH")
-        if abs(total_pnl) + simulated_slippage_loss > 10000: reasons.append("ADVERSE_TOTAL_LIMIT_BREACH")
+        try:
+            risk=trade.get("risk_amount",0)
+            open_risk=trade.get("open_risk",0)
+            daily_projected=projected_loss(
+                trade.get("daily_pnl",0),open_risk,risk*1.25
+            )
+            total_projected=projected_loss(
+                trade.get("total_pnl",0),open_risk,risk*1.25
+            )
+        except (TypeError,ValueError,OverflowError):
+            reasons.append("INVALID_RISK_INPUT")
+        else:
+            if daily_projected > 5000: reasons.append("ADVERSE_DAILY_LIMIT_BREACH")
+            if total_projected > 10000: reasons.append("ADVERSE_TOTAL_LIMIT_BREACH")
         if regime_report.get("normalized_atr",0) > 0.02: reasons.append("EXTREME_VOLATILITY")
         passed=not reasons
         return {"agent":"ADVERSE_SCENARIO","passed":passed,"reasons":reasons or ["SURVIVED_BASIC_ADVERSE_SCENARIO"]}

@@ -35,6 +35,7 @@ jobs:
           mind_trader/tests/test_p848_paper_session.py
           mind_trader/tests/test_p849_gateway_paper_session_integration.py
       - name: Verify P11 remains fail-closed
+        working-directory: mind_trader
         env:
-          PYTHONPATH: .:mind_trader
-        run: python -m unittest mind_trader.tests.test_p11_functional_integration
+          PYTHONPATH: .
+        run: python -m unittest discover -s tests -p 'test_p11_functional_integration.py'
