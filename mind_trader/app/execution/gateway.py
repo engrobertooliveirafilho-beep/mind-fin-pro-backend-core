@@ -1,4 +1,4 @@
-import json, uuid
+import json, uuid, hashlib
 from pathlib import Path
 from datetime import datetime, UTC
 from mind_trader.app.engines.core import RiskGuardian, FTMOGuardian, FTMOConfig, TradeIntent
@@ -36,19 +36,52 @@ class ExecutionGateway:
         self.paper_broker_ledger_path=paper_broker_ledger_path
 
     def submit_order(self, mode, trade_dict, regime_report, genome):
+        if mode != "PAPER":
+            return self._submit_original(
+                mode,trade_dict,regime_report,genome
+            )
+
+        try:
+            identity = json.dumps(
+                [trade_dict,regime_report,genome],
+                sort_keys=True,allow_nan=False
+            )
+        except (ValueError,TypeError):
+            return {
+                "decision":"BLOCK_INVALID_ORDER_PAYLOAD",
+                "production":"BLOCKED"
+            }
+
+        fingerprint = hashlib.sha256(identity.encode()).hexdigest()
+
+        return self.paper.execute_atomic(
+            trade_dict.get("order_id"),
+            fingerprint,
+            trade_dict,
+            lambda payload: self._submit_original(
+                mode,payload,regime_report,genome
+            )
+        )
+
+    def _submit_original(self, mode, trade_dict, regime_report, genome):
+        def record(event,path):
+            if mode == "PAPER":
+                return self.paper._ledger(event)
+            return write_execution_ledger(event,path)
+
         if mode in LIVE_MODE_TO_ACTION:
             lock=institutional_live_lock(LIVE_MODE_TO_ACTION[mode],{"mode":mode,"trade":trade_dict})
-            return write_execution_ledger({"mode":mode,"decision":lock["decision"],"live_lock":lock,"production":"BLOCKED","edge_claim":"NONE"},self.ledger_path)
+            return record({"mode":mode,"decision":lock["decision"],"live_lock":lock,"production":"BLOCKED","edge_claim":"NONE"},self.ledger_path)
 
         if mode not in ALLOWED_MODES:
-            return write_execution_ledger({"mode":mode,"decision":"BLOCKED_UNKNOWN_EXECUTION_MODE","production":"BLOCKED","edge_claim":"NONE"},self.ledger_path)
+            return record({"mode":mode,"decision":"BLOCKED_UNKNOWN_EXECUTION_MODE","production":"BLOCKED","edge_claim":"NONE"},self.ledger_path)
 
         if not self.ftmo or not self.ftmo_config_valid.get("valid"):
-            return write_execution_ledger({"mode":mode,"decision":"BLOCKED_INVALID_FTMO_CONFIG","ftmo_config_validation":self.ftmo_config_valid,"production":"BLOCKED","edge_claim":"NONE"},self.ledger_path)
+            return record({"mode":mode,"decision":"BLOCKED_INVALID_FTMO_CONFIG","ftmo_config_validation":self.ftmo_config_valid,"production":"BLOCKED","edge_claim":"NONE"},self.ledger_path)
 
         session_check=self.paper.pre_trade_check(trade_dict.get("risk_amount",0),trade_dict.get("open_risk",0))
         if mode=="PAPER" and not session_check["allowed"]:
-            return write_execution_ledger({"mode":mode,"decision":"BLOCKED_PAPER_SESSION","session_check":session_check,"production":"BLOCKED","edge_claim":"NONE"},self.ledger_path)
+            return record({"mode":mode,"decision":"BLOCKED_PAPER_SESSION","session_check":session_check,"production":"BLOCKED","edge_claim":"NONE"},self.ledger_path)
 
         trade=TradeIntent(mode="FTMO_EVALUATION_SIMULATION_MODE",symbol=trade_dict["symbol"],strategy_id=trade_dict["strategy_id"],regime=regime_report.get("regime","UNDEFINED"),entry=trade_dict["entry"],stop=trade_dict.get("stop"),target=trade_dict["target"],risk_amount=trade_dict["risk_amount"],open_risk=trade_dict.get("open_risk",0),daily_pnl=trade_dict.get("daily_pnl",0),total_pnl=trade_dict.get("total_pnl",0),daily_trades=trade_dict.get("daily_trades",0),loss_streak=trade_dict.get("loss_streak",0),session_allowed=trade_dict.get("session_allowed",True),news_blocked=trade_dict.get("news_blocked",False))
 
@@ -64,7 +97,7 @@ class ExecutionGateway:
         paper_broker=None
         if allowed and mode=="PAPER":
             paper_order={"symbol":trade.symbol,"side":trade_dict.get("side","BUY"),"entry":trade.entry,"stop":trade.stop,"target":trade.target,"risk_amount":trade.risk_amount,"strategy_id":trade.strategy_id}
-            paper_broker=paper_route_order(paper_order,ledger_path=self.paper_broker_ledger_path,ftmo_config_path=self.paper.ftmo_config_path)
+            paper_broker=paper_route_order(paper_order,ledger_path=self.paper_broker_ledger_path,ftmo_config_path=self.paper.ftmo_config_path,event_sink=self.paper._ledger)
 
         if allowed and mode=="PAPER":
             allowed = (
@@ -81,7 +114,7 @@ class ExecutionGateway:
                     else "INVALID_BROKER_RESPONSE"
             })
 
-        return write_execution_ledger({"mode":mode,"symbol":trade.symbol,"strategy_id":trade.strategy_id,"genome_id":genome.get("genome_id"),"regime":regime_report.get("regime"),"ftmo_config_version":self.ftmo_ruleset.get("version"),"ftmo_config_hash":self.ftmo_config_valid.get("hash"),"checks":checks,"paper_broker":paper_broker,"decision":"ACCEPT_SIMULATED_ORDER" if allowed else "REJECT_ORDER","order_status":"SIMULATED_ACCEPTED" if allowed else "SIMULATED_REJECTED","production":"BLOCKED","real_broker_routing":"DISABLED","edge_claim":"NONE"},self.ledger_path)
+        return record({"mode":mode,"symbol":trade.symbol,"strategy_id":trade.strategy_id,"genome_id":genome.get("genome_id"),"regime":regime_report.get("regime"),"ftmo_config_version":self.ftmo_ruleset.get("version"),"ftmo_config_hash":self.ftmo_config_valid.get("hash"),"checks":checks,"paper_broker":paper_broker,"decision":"ACCEPT_SIMULATED_ORDER" if allowed else "REJECT_ORDER","order_status":"SIMULATED_ACCEPTED" if allowed else "SIMULATED_REJECTED","production":"BLOCKED","real_broker_routing":"DISABLED","edge_claim":"NONE"},self.ledger_path)
 
 def broker_contracts():
     return {"MT5":{"status":"CONTRACT_PLACEHOLDER_DISABLED_FOR_REAL_EXECUTION","allowed_modes":["PAPER","REPLAY","MICRO_SIM"]},"PROFIT":{"status":"CONTRACT_PLACEHOLDER_DISABLED_FOR_REAL_EXECUTION","allowed_modes":["PAPER","REPLAY","MICRO_SIM"]},"production":"BLOCKED"}

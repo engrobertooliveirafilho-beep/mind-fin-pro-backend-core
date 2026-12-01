@@ -140,12 +140,17 @@ class PaperTradingSessionManager:
 
 # SQLite: autoridade transacional PAPER.
 import sqlite3
+import threading
 from functools import wraps
 from contextlib import closing
 
 def _atomic(method):
     @wraps(method)
     def wrapped(self, *args, **kwargs):
+        with self._transaction_lock:
+            return transaction(self, *args, **kwargs)
+
+    def transaction(self, *args, **kwargs):
         if getattr(self, "_connection", None) is not None:
             return method(self, *args, **kwargs)
 
@@ -169,7 +174,11 @@ def _atomic(method):
             finally:
                 self._connection = None
 
-        self._export_audit()
+        try:
+            self._export_audit()
+        except (OSError, sqlite3.Error):
+            if isinstance(result, dict):
+                result["audit_export_pending"] = True
         return result
     return wrapped
 
@@ -182,6 +191,7 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
             ".sqlite3"
         )
         self._connection = None
+        self._transaction_lock = threading.RLock()
 
     def _connect(self):
         self.database_path.parent.mkdir(
@@ -219,7 +229,12 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
         if row:
             return json.loads(row[0])
 
-        if self.session_path.exists() or self.ledger_path.exists():
+        if self.session_path.exists() or (
+            self.ledger_path.exists()
+            and not self._connection.execute(
+                "SELECT 1 FROM events LIMIT 1"
+            ).fetchone()
+        ):
             raise RuntimeError(
                 "LEGACY_STATE_RECONCILIATION_REQUIRED"
             )
@@ -285,7 +300,10 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
     @_atomic
     def close_session(self, *args, **kwargs):
         s = self._read_session()
-        if s and s.get("floating_pnl", 0) != 0:
+        if s and (
+            s.get("floating_pnl", 0) != 0
+            or self._active_exposure(s["session_id"])[1] > 0
+        ):
             return {
                 "decision": "BLOCK_UNRECONCILED_EXPOSURE",
                 "production": "BLOCKED"
@@ -295,7 +313,10 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
     @_atomic
     def record_trade_result(self, pnl):
         s = self._read_session()
-        if s and s.get("floating_pnl", 0) != 0:
+        if s and (
+            s.get("floating_pnl", 0) != 0
+            or self._active_exposure(s["session_id"])[1] > 0
+        ):
             return {
                 "decision": "BLOCK_UNRECONCILED_EXPOSURE",
                 "production": "BLOCKED"
@@ -353,6 +374,126 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
             )
 
         return result
+
+
+
+    def _ensure_orders(self):
+        self._connection.execute("""
+            CREATE TABLE IF NOT EXISTS paper_orders (
+                order_id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL,
+                fingerprint TEXT NOT NULL,
+                risk REAL NOT NULL CHECK(risk > 0),
+                status TEXT NOT NULL,
+                result TEXT
+            )
+        """)
+
+    def _active_exposure(self, session_id):
+        self._ensure_orders()
+        return self._connection.execute("""
+            SELECT COALESCE(SUM(risk),0),COUNT(*)
+            FROM paper_orders
+            WHERE session_id=?
+            AND status IN ('RESERVED','FILLED')
+        """,(session_id,)).fetchone()
+
+    @_atomic
+    def execute_atomic(self, order_id, fingerprint, trade, execute):
+        self._ensure_orders()
+
+        def reject(reason):
+            result = {
+                "decision":reason,
+                "order_status":"SIMULATED_REJECTED",
+                "production":"BLOCKED",
+                "live":"FORBIDDEN"
+            }
+            self._ledger({"type":"ORDER_REJECTED",**result})
+            return result
+
+        if not isinstance(order_id,str) or not order_id.strip():
+            return reject("BLOCK_MISSING_ORDER_ID")
+
+        existing = self._connection.execute(
+            "SELECT fingerprint,result FROM paper_orders WHERE order_id=?",
+            (order_id,)
+        ).fetchone()
+
+        if existing:
+            if existing[0] != fingerprint:
+                return reject("ORDER_ID_CONFLICT")
+            return reject("DUPLICATE_ORDER")
+
+        state = self._read_session()
+
+        if not state or state["status"] != "OPEN":
+            return reject("BLOCKED_PAPER_SESSION")
+
+        state = self._advance(state)
+        exposure,count = self._active_exposure(state["session_id"])
+
+        authority = {
+            "daily_pnl":state["daily_pnl"],
+            "total_pnl":state["total_pnl"],
+            "open_risk":exposure,
+            "daily_trades":state["trades"] + count,
+            "loss_streak":state["loss_streak"]
+        }
+
+        for key,value in authority.items():
+            if key in trade and trade[key] != value:
+                return reject("BLOCK_FINANCIAL_STATE_MISMATCH")
+
+        risk = trade.get("risk_amount")
+
+        if type(risk) not in (int,float):
+            return reject("BLOCK_INVALID_RISK")
+
+        if not math.isfinite(risk) or risk <= 0:
+            return reject("BLOCK_INVALID_RISK")
+
+        if authority["daily_trades"] >= state["max_daily_trades"]:
+            return reject("BLOCK_MAX_DAILY_TRADES")
+
+        check = self.pre_trade_check(risk,exposure)
+
+        if not check["allowed"]:
+            return reject(check["decision"])
+
+        self._connection.execute("""
+            INSERT INTO paper_orders
+            VALUES(?,?,?,?,?,NULL)
+        """,(order_id,state["session_id"],fingerprint,risk,"RESERVED"))
+
+        payload = dict(trade)
+        payload.update(authority)
+
+        result = execute(payload)
+        accepted = result.get("decision") == "ACCEPT_SIMULATED_ORDER"
+        status = "FILLED" if accepted else "REJECTED"
+
+        self._connection.execute("""
+            UPDATE paper_orders SET status=?,result=?
+            WHERE order_id=?
+        """,(status,json.dumps(result,allow_nan=False),order_id))
+
+        self._ledger({
+            "type":"ORDER_EXECUTION",
+            "order_id":order_id,
+            "status":status,
+            "result":result
+        })
+
+        return result
+
+    @_atomic
+    def exposure_summary(self):
+        state = self._read_session()
+        if not state:
+            return {"open_risk":0,"active_orders":0}
+        risk,count = self._active_exposure(state["session_id"])
+        return {"open_risk":risk,"active_orders":count}
 
 
 PaperTradingSessionManager = _TransactionalPaperSession
