@@ -1,0 +1,30 @@
+{
+  "schema": "ELDORA_GER40_TICK_FILE_AUDIT_V1",
+  "source": {
+    "drive_file_id": "1UICz104JX6571SmcY0b3CQ_OpytIFqWi",
+    "filename": "ticks.dat",
+    "bytes": 123312,
+    "sha256": "2edaae73db48d51d681c8b23cccf5d527ab62601305ac201ab4929fb58c6d019"
+  },
+  "decode": {
+    "header_bytes": 432,
+    "record_bytes": 60,
+    "records": 2048,
+    "first_utc": "2026-07-27T20:59:41Z",
+    "last_utc": "2026-07-27T21:27:27Z",
+    "timestamps_non_decreasing": true,
+    "bid_ask_valid": true,
+    "max_tick_gap_seconds": 8
+  },
+  "target_dataset": {
+    "symbol": "GER40.cash",
+    "timeframe": "M15",
+    "window_start": "2026-03-27",
+    "window_end": "2026-06-19",
+    "intraday_gap": "2026-06-15 12:15:00",
+    "overlap": false,
+    "can_resolve_gap": false
+  },
+  "decision": "REJECT_FOR_TARGET_GAP_RECONCILIATION_DATE_MISMATCH",
+  "production_mutation": false
+}
