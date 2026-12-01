@@ -11,11 +11,15 @@ REQUIRED_REPORTS=[
 ]
 
 def load_monetary_reference_evidence():
-    from .monetary_evidence import margin_evidence
+    from .monetary_evidence import margin_evidence, profit_evidence
     root = Path(__file__).resolve().parents[3]
     path = root / "reports/evidence/FTMO_MONETARY_20261130/FTMO_MARGIN_FX.csv"
     try:
-        return margin_evidence(path)
+        margin = margin_evidence(path)
+        profit = profit_evidence(path.with_name("FTMO_PROFIT_FX_SUPPLEMENT.csv"),path.with_name("FTMO_REFERENCE_GRID.json"))
+        return {**margin,"margin_reference_math_pass":margin["reference_math_pass"],
+                "profit_reference_math_pass":profit["reference_math_pass"],
+                "reference_math_pass":margin["reference_math_pass"]+profit["reference_math_pass"]}
     except (OSError, ValueError, KeyError, ArithmeticError) as exc:
         return {"reference_math_pass":0,"status":"BLOCKED","reason":type(exc).__name__,
                 "historical_authority":False,"paper_only":True,"promotion_allowed":False}
