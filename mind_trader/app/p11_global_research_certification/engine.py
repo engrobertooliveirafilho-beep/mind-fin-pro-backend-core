@@ -10,6 +10,16 @@ REQUIRED_REPORTS=[
  "reports/P11.6_EDGE_EVIDENCE_AT_SCALE/P11.6_manifest.json"
 ]
 
+def load_monetary_reference_evidence():
+    from .monetary_evidence import margin_evidence
+    root = Path(__file__).resolve().parents[3]
+    path = root / "reports/evidence/FTMO_MONETARY_20261130/FTMO_MARGIN_FX.csv"
+    try:
+        return margin_evidence(path)
+    except (OSError, ValueError, KeyError, ArithmeticError) as exc:
+        return {"reference_math_pass":0,"status":"BLOCKED","reason":type(exc).__name__,
+                "historical_authority":False,"paper_only":True,"promotion_allowed":False}
+
 def certify():
     run_scale()
     reports={p:Path(p).exists() for p in REQUIRED_REPORTS}
@@ -31,6 +41,7 @@ def certify():
             "BLOCKERS":["TRUSTED_PROVENANCE_NOT_INTEGRATED"],
             "REPORTS_PRESENT":reports,
             "MODULES_CERTIFIED":[],
+            "MONETARY_REFERENCE_EVIDENCE":load_monetary_reference_evidence(),
             "LIVE":"FORBIDDEN",
             "PRODUCTION":"BLOCKED",
             "REAL_BROKER":"DISABLED",
