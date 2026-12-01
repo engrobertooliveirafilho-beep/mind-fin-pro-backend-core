@@ -24,8 +24,8 @@ class FunctionalIntegration(unittest.TestCase):
     )
     def test_real_catalog_coverage(self):
         s = coverage_summary(build_coverage_matrix())
-        self.assertEqual(s["total_slots"],136)
-        self.assertEqual(s["dataset_present"],28)
+        self.assertEqual(s["total_slots"],208)
+        self.assertEqual(s["dataset_present"],77)
         self.assertEqual(s["certified"],0)
 
     def test_missing_catalog_fail_closed(self):
@@ -52,9 +52,9 @@ class FunctionalIntegration(unittest.TestCase):
 
     def test_grid_remains_blocked(self):
         s = summarize(build_grid())
-        self.assertEqual(s["total_jobs"],408)
+        self.assertEqual(s["total_jobs"],624)
         self.assertEqual(s["queued"],0)
-        self.assertEqual(s["blocked_missing_certified_data"],408)
+        self.assertEqual(s["blocked_missing_certified_data"],624)
 
     def test_false_certification_blocked(self):
         s = certify()["P11_STATE_SNAPSHOT"]
