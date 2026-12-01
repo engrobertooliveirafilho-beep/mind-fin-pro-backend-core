@@ -245,3 +245,18 @@ def mt5_reference_margin(*, mode, symbol, currency, quote, epoch, side="BUY", **
     if mode==0 and currency!="USD" and symbol==currency+"USD":
         return native*number(inputs["price"])
     return mt5_hypothetical_cross_profit(native if side=="BUY" else -native,currency,quote,epoch) * (1 if side=="BUY" else -1)
+
+
+def mt5_margin_snapshot_math(*, mode, symbol, currency, side, pair, bid, ask, **inputs):
+    """Arithmetic only for bracketed reference observations; no causal authority."""
+    if side not in ("BUY","SELL"):
+        raise ValueError("INVALID_SIDE")
+    native=ftmo_margin_native(mode=mode,**inputs)
+    b,a=map(number,(bid,ask))
+    if b<=0 or a<b or pair not in (currency+"USD","USD"+currency):
+        raise ValueError("INVALID_FX")
+    if mode==0 and symbol==currency+"USD":
+        return native*number(inputs["price"])
+    if pair==currency+"USD":
+        return native*(a if side=="BUY" else b)
+    return native/(b if side=="BUY" else a)
