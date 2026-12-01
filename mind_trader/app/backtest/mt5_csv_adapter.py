@@ -110,7 +110,7 @@ def normalize_mt5_csv(
     )
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
-            writer = csv.writer(handle, lineterminator="\\n")
+            writer = csv.writer(handle, lineterminator="\n")
             writer.writerow(CANONICAL_FIELDS)
             writer.writerows(rows)
             handle.flush()
