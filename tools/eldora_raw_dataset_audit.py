@@ -9,7 +9,7 @@ from collections import Counter
 from pathlib import Path
 
 SUPPORTED_P2377 = {"M1", "M5", "M15", "M30", "H1", "H4", "D1"}
-NAME_RE = re.compile(r"^MT5_(?P<symbol>[A-Za-z0-9_.#+-]+)_(?P<timeframe>M\\d+|H\\d+|D1)_raw\\.csv$", re.I)
+NAME_RE = re.compile(r"^MT5_(?P<symbol>[A-Za-z0-9_.#+-]+)_(?P<timeframe>M\d+|H\d+|D1)_raw\.csv$", re.I)
 REQUIRED = {"time", "open", "high", "low", "close"}
 
 
