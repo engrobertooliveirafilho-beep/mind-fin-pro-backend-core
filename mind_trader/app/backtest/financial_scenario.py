@@ -191,3 +191,14 @@ def scheduled_rollovers(*, timezone_name, hour, minute, weekdays, price_at):
                 yield weekday, price_at(event.timestamp())
             day += timedelta(days=1)
     return events
+
+
+def ftmo_hypothetical_profit_usd(*, symbol, side, lots, contract_size, entry, exit):
+    """Replicate current MT5 hypothetical profit for USD-base Forex pairs.
+    Not a historical FX quote or proof of realized broker settlement."""
+    if symbol not in ("USDCAD", "USDCHF", "USDJPY") or side not in ("BUY","SELL"):
+        raise ValueError("UNSUPPORTED_HYPOTHETICAL_FX")
+    v,c,a,b = map(number,(lots,contract_size,entry,exit))
+    if min(v,c,a,b)<=0:
+        raise ValueError("INVALID_HYPOTHETICAL_FX")
+    return (b-a)*v*c*(1 if side=="BUY" else -1)/b
