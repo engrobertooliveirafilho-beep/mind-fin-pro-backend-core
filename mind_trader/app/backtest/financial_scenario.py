@@ -220,3 +220,25 @@ def mt5_hypothetical_cross_profit(amount, currency, quote, epoch, max_age=900):
     if quote["pair"] == "USD" + currency:
         return amount / (bid if amount >= 0 else ask)
     raise ValueError("FX_PAIR_MISMATCH")
+
+
+def mt5_reference_profit(*, mode, symbol, side, lots, contract_size, entry, exit, currency, quote, epoch):
+    """Current hypothetical reference, never historical settlement."""
+    if mode not in (0,4) or side not in ("BUY","SELL"):
+        raise ValueError("INVALID_REFERENCE_MODE")
+    v,c,a,b=map(number,(lots,contract_size,entry,exit))
+    if min(v,c,a,b)<=0:
+        raise ValueError("INVALID_REFERENCE_INPUT")
+    gross=(b-a)*v*c*(1 if side=="BUY" else -1)
+    if mode==0 and symbol=="USD"+currency and currency!="USD":
+        return gross/b
+    if mode==0:
+        return mt5_hypothetical_cross_profit(gross,currency,quote,epoch)
+    return convert(gross,currency,quote,epoch)
+
+
+def mt5_reference_margin(*, mode, symbol, currency, quote, epoch, **inputs):
+    native=ftmo_margin_native(mode=mode,**inputs)
+    if mode==0 and currency!="USD" and symbol==currency+"USD":
+        return native*number(inputs["price"])
+    return -convert(-native,currency,quote,epoch,900)
