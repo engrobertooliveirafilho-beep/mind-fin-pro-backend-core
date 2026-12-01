@@ -185,8 +185,12 @@ def _atomic(method):
 
 class _TransactionalPaperSession(PaperTradingSessionManager):
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, tick_archive_path=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self._quote_provider = None
+        if tick_archive_path is not None:
+            from mind_trader.app.execution.mt5_tick_authority import bind_ger40_archive
+            self._quote_provider = bind_ger40_archive(tick_archive_path)
         self.database_path = self.session_path.with_suffix(
             ".sqlite3"
         )
@@ -543,7 +547,19 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
         return {"open_risk":risk,"active_orders":count, **self._position_equity(state["session_id"])}
 
 
-    def _calculate_position_mark(self, contract, mid):
+    def _verified_quote(self, contract, result):
+        if self._quote_provider is None:
+            raise ValueError("QUOTE_AUTHORITY_UNAVAILABLE")
+        now = datetime.fromisoformat(self._timestamp())
+        quote = self._quote_provider(contract["symbol"], int(now.timestamp()*1000))
+        previous = result.get("position_mark", {}).get("quote", {})
+        if quote["quote_epoch_ms"] < previous.get("quote_epoch_ms", 0):
+            raise ValueError("QUOTE_REGRESSION")
+        if quote["quote_epoch_ms"] < int(datetime.fromisoformat(result["ts"]).timestamp()*1000):
+            raise ValueError("QUOTE_BEFORE_POSITION")
+        return quote
+
+    def _calculate_position_mark(self, contract, mid, *, quote=None):
         from decimal import Decimal
         from mind_trader.app.backtest.causal_financial_authority import finite
         price = Decimal(str(finite(mid)))
@@ -551,6 +567,8 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
         direction = 1 if fill["side"] == "BUY" else -1
         costs = Decimal(str(fill["spread"]))/2 + Decimal(str(fill["slippage"]))
         exit_fill = price-direction*costs
+        if quote is not None:
+            exit_fill = Decimal(str(quote["bid"] if direction == 1 else quote["ask"])) - direction*Decimal(str(fill["slippage"]))
         if price <= 0 or exit_fill <= 0:
             raise ValueError("INVALID_MARK_PRICE")
         multiplier = Decimal(contract["multiplier"])
@@ -581,7 +599,7 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
                 "equity_complete":not unmarked}
 
     @_atomic
-    def mark_position(self, order_id, mid):
+    def mark_position(self, order_id, mid=None):
         self._ensure_orders()
         state = self._read_session()
         row = self._connection.execute(
@@ -597,7 +615,11 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
         if result["ts"][:10] != now[:10]:
             return {"decision":"BLOCK_ROLLOVER_AUTHORITY_REQUIRED"}
         try:
-            mark = self._calculate_position_mark(contract, mid)
+            if mid is not None:
+                return {"decision":"BLOCK_ARBITRARY_PRICE"}
+            quote = self._verified_quote(contract, result)
+            mark = self._calculate_position_mark(contract, (quote["bid"]+quote["ask"])/2, quote=quote)
+            mark["quote"] = quote
         except (ValueError, TypeError, ArithmeticError):
             return {"decision":"BLOCK_INVALID_MARK"}
         self._advance(state)
@@ -609,7 +631,7 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
                              "order_id":order_id,**mark,"production":"BLOCKED"})
 
     @_atomic
-    def settle_position(self, order_id, exit_mid):
+    def settle_position(self, order_id, exit_mid=None):
         """Full same-currency intraday PAPER settlement; no caller PnL."""
         from decimal import Decimal
         from mind_trader.app.backtest.causal_financial_authority import finite
@@ -617,12 +639,8 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
         def reject(reason):
             return self._ledger({"type":"SETTLEMENT_REJECTED","order_id":order_id,
                                  "decision":reason,"production":"BLOCKED","live":"FORBIDDEN"})
-        try:
-            price = Decimal(str(finite(exit_mid)))
-            if price <= 0:
-                raise ValueError("INVALID_EXIT")
-        except (ValueError, TypeError, OverflowError):
-            return reject("BLOCK_INVALID_EXIT")
+        if exit_mid is not None:
+            return reject("BLOCK_ARBITRARY_PRICE")
         row = self._connection.execute(
             "SELECT session_id,status,result FROM paper_orders WHERE order_id=?", (order_id,)).fetchone()
         if not row:
@@ -630,8 +648,6 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
         result = json.loads(row[2] or "{}")
         if row[1] == "SETTLED":
             previous = result["settlement"]
-            if Decimal(previous["exit_mid"]) != price:
-                return reject("SETTLEMENT_CONFLICT")
             return dict(previous, duplicate=True)
         state = self._read_session()
         if not state or state["status"] != "OPEN" or row[0] != state["session_id"] or row[1] != "FILLED":
@@ -643,10 +659,15 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
             return reject("BLOCK_UNALLOCATED_FLOATING_PNL")
         if result["ts"][:10] != self._timestamp()[:10]:
             return reject("BLOCK_ROLLOVER_AUTHORITY_REQUIRED")
+        try:
+            quote = self._verified_quote(contract, result)
+            price = Decimal(str((quote["bid"]+quote["ask"])/2))
+            mark = self._calculate_position_mark(contract, float(price), quote=quote)
+        except (ValueError, TypeError, ArithmeticError, KeyError):
+            return reject("BLOCK_QUOTE_AUTHORITY")
         fill = contract["fill"]
-        costs = Decimal(str(fill["spread"]))/2 + Decimal(str(fill["slippage"]))
         direction = 1 if fill["side"] == "BUY" else -1
-        exit_fill = price-direction*costs
+        exit_fill = Decimal(mark["exit_fill"])
         if exit_fill <= 0:
             return reject("BLOCK_INVALID_EXIT")
         gross = direction*(exit_fill-Decimal(str(fill["fill_price"])))*Decimal(contract["multiplier"])
@@ -658,7 +679,7 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
         state["trades"] += 1
         state["loss_streak"] = state["loss_streak"]+1 if pnl < 0 else 0
         settlement = {"decision":"POSITION_SETTLED","order_id":order_id,
-                      "exit_mid":str(price),"exit_fill":str(exit_fill),
+                      "exit_mid":str(price),"exit_fill":str(exit_fill),"quote":quote,
                       "gross_pnl":str(gross),"commission":str(commission),
                       "swap":0,"pnl":pnl,"production":"BLOCKED","live":"FORBIDDEN",
                       "monetary_authority_verified":False}
