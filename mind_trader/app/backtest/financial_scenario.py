@@ -234,7 +234,7 @@ def mt5_reference_profit(*, mode, symbol, side, lots, contract_size, entry, exit
         return gross/b
     if mode==0:
         return mt5_hypothetical_cross_profit(gross,currency,quote,epoch)
-    return convert(gross,currency,quote,epoch)
+    return convert(gross,currency,quote,epoch,900)
 
 
 def mt5_reference_margin(*, mode, symbol, currency, quote, epoch, **inputs):
