@@ -50,3 +50,18 @@ def test_easter_holiday_window_matches_official_ftmo_event(tmp_path):
     result = audit_m15_gaps(p)
     assert result["gap_categories"]["EASTER_HOLIDAY_WINDOW_FTMO_NOTICE_MATCH"] == 1
     assert result["backtest_eligible"] is True
+
+def test_may_day_closure_and_late_open_match_ftmo_notice(tmp_path):
+    p = tmp_path / "bars.csv"
+    make_csv(p, ["2026-04-30 22:45:00", "2026-05-04 03:15:00"])
+    result = audit_m15_gaps(p)
+    assert result["gap_categories"]["MAY_DAY_AND_LATE_OPEN_FTMO_NOTICE_MATCH"] == 1
+    assert result["backtest_eligible"] is True
+
+
+def test_unexplained_three_hour_gap_remains_blocked(tmp_path):
+    p = tmp_path / "bars.csv"
+    make_csv(p, ["2026-03-31 22:45:00", "2026-04-01 01:45:00"])
+    result = audit_m15_gaps(p)
+    assert result["gap_categories"]["UNRESOLVED_EXTENDED_OR_SESSION_GAP"] == 1
+    assert result["backtest_eligible"] is False
