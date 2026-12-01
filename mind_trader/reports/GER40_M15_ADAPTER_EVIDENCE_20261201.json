@@ -110,6 +110,10 @@
         "gap_minutes": 30,
         "missing_expected_bar": "2026-06-15 12:15:00",
         "reason": "Intraday hole; no authoritative explanation or source bar recovered."
+      },
+      {
+        "source": "ticks.dat recovered",
+        "reason": "Recovered tick file covers 2026-07-27 20:59:41 to 21:27:27 UTC and does not overlap the M15 dataset window; cannot resolve 2026-06-15 12:15 gap."
       }
     ],
     "policy": "Never synthesize, drop, or interpolate missing candles. Recurring daily and weekend gaps are classified by repeated timestamp pattern only, not broker-calendar certified.",
@@ -117,5 +121,19 @@
     "bars_dropped": 0,
     "backtest_eligible": false
   },
-  "backtest": "BLOCKED_PENDING_TWO_UNRESOLVED_GAPS_AND_FULL_SESSION_CALENDAR"
+  "backtest": "BLOCKED_PENDING_TICK_SOURCE_FOR_2026_06_15_AND_UNRESOLVED_2026_04_01_SESSION_GAP",
+  "tick_recovery": {
+    "file": "ticks.dat",
+    "drive_file_id": "1UICz104JX6571SmcY0b3CQ_OpytIFqWi",
+    "sha256": "2edaae73db48d51d681c8b23cccf5d527ab62601305ac201ab4929fb58c6d019",
+    "records": 2048,
+    "first_utc": "2026-07-27T20:59:41Z",
+    "last_utc": "2026-07-27T21:27:27Z",
+    "decoded_structure": "432-byte header + 2048 x 60-byte records",
+    "timestamp_and_bid_ask_validation": "PASS",
+    "target_window_overlap": false,
+    "usable_for_2026_06_15_gap": false,
+    "decision": "REJECT_DATE_MISMATCH",
+    "audit_report": "mind_trader/reports/GER40_TICKS_DAT_AUDIT_20261201.json"
+  }
 }
