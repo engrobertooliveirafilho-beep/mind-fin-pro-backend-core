@@ -60,9 +60,27 @@ jobs:
           tests/test_mt5_csv_adapter.py
           tests/test_mt5_gap_audit.py
           tests/test_p11_mt5_catalog_builder.py
+      - name: Reconcile and persist P11 coverage matrix
+        working-directory: mind_trader
+        env:
+          PYTHONPATH: .:..
+          P11_DATASET_CATALOG: ${{ runner.temp }}/p11_dataset_catalog.json
+        run: python -m app.p11_data_coverage_engine.engine
       - name: Verify P11 coverage and fail-closed promotion
         working-directory: mind_trader
         env:
           PYTHONPATH: .:..
           P11_DATASET_CATALOG: ${{ runner.temp }}/p11_dataset_catalog.json
         run: python -m unittest discover -s tests -p 'test_p11_functional_integration.py'
+      - name: Upload P11 and MT5 reconciliation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eldora-p11-mt5-reconciliation
+          path: |
+            mind_trader/reports/P11.4_DATA_COVERAGE_ENGINE/**
+            mind_trader/reports/P11.5_MULTI_MARKET_RESEARCH_GRID/**
+            mind_trader/reports/P11.6_EDGE_EVIDENCE_AT_SCALE/**
+            mind_trader/reports/P11.7_GLOBAL_RESEARCH_CERTIFICATION/**
+            ${{ runner.temp }}/p11_dataset_catalog.json
+          if-no-files-found: warn
