@@ -353,6 +353,25 @@ def build_context_lookup(context_rows: List[Dict]) -> Dict[str, Dict]:
     return lookup
 
 
+def classify_event_views(event: Dict, context: Optional[Dict], regime: Dict) -> Dict:
+    """Keep causal routing features separate from retrospective outcome labels."""
+    causal_lifecycle = classify_lifecycle(event, None)
+    retrospective_lifecycle = classify_lifecycle(event, context)
+    router = recommended_families(
+        regime["regime"],
+        causal_lifecycle["lifecycle"],
+        event.get("event_type", ""),
+        regime["volatility"],
+    )
+    score = context_score(regime["score"], causal_lifecycle["lifecycle_score"], event, None)
+    return {
+        "lifecycle": causal_lifecycle,
+        "retrospective_lifecycle": retrospective_lifecycle,
+        "router": router,
+        "context_score": score,
+    }
+
+
 def build_xray_router(events_path: Path, context_path: Path, dataset_root: Path, outdir: Path, max_events: int = 50000) -> Dict:
     outdir.mkdir(parents=True, exist_ok=True)
 
@@ -387,14 +406,11 @@ def build_xray_router(events_path: Path, context_path: Path, dataset_root: Path,
 
         regime = classify_regime(candles, idx)
         ctx = ctx_lookup.get(context_key(ev))
-        lifecycle = classify_lifecycle(ev, ctx)
-        router = recommended_families(
-            regime["regime"],
-            lifecycle["lifecycle"],
-            ev.get("event_type", ""),
-            regime["volatility"],
-        )
-        score = context_score(regime["score"], lifecycle["lifecycle_score"], ev, ctx)
+        views = classify_event_views(ev, ctx, regime)
+        lifecycle = views["lifecycle"]
+        retrospective_lifecycle = views["retrospective_lifecycle"]
+        router = views["router"]
+        score = views["context_score"]
 
         permission = "PAPER_CANDIDATE_ALLOWED" if score >= 70 else "OBSERVE_ONLY"
         if score < 55:
@@ -416,6 +432,8 @@ def build_xray_router(events_path: Path, context_path: Path, dataset_root: Path,
             "regime_score": regime["score"],
             "lifecycle": lifecycle["lifecycle"],
             "lifecycle_score": lifecycle["lifecycle_score"],
+            "retrospective_lifecycle": retrospective_lifecycle["lifecycle"],
+            "retrospective_lifecycle_score": retrospective_lifecycle["lifecycle_score"],
             "context_score": score,
             "recommended_families": router["recommended_families"],
             "rejected_families": router["rejected_families"],
@@ -431,7 +449,7 @@ def build_xray_router(events_path: Path, context_path: Path, dataset_root: Path,
             row[k] = regime.get(k, "")
 
         for k in ["post_mfe_atr", "post_mae_atr", "post_efficiency"]:
-            row[k] = lifecycle.get(k, "")
+            row[f"retrospective_{k}"] = retrospective_lifecycle.get(k, "")
 
         routed_rows.append(row)
 
@@ -445,11 +463,12 @@ def build_xray_router(events_path: Path, context_path: Path, dataset_root: Path,
             "volatility": row["volatility"],
             "footprint": row["event_type"],
             "lifecycle": row["lifecycle"],
+            "retrospective_lifecycle": row["retrospective_lifecycle"],
             "recommended_families": row["recommended_families"],
             "context_score": row["context_score"],
-            "post_mfe_atr": row["post_mfe_atr"],
-            "post_mae_atr": row["post_mae_atr"],
-            "outcome_label": "FAVORABLE_AFTER_FOOTPRINT" if fnum(row["post_mfe_atr"]) > fnum(row["post_mae_atr"]) else "ADVERSE_AFTER_FOOTPRINT",
+            "retrospective_post_mfe_atr": row["retrospective_post_mfe_atr"],
+            "retrospective_post_mae_atr": row["retrospective_post_mae_atr"],
+            "outcome_label": "FAVORABLE_AFTER_FOOTPRINT" if fnum(row["retrospective_post_mfe_atr"]) > fnum(row["retrospective_post_mae_atr"]) else "ADVERSE_AFTER_FOOTPRINT",
             "memory_use": "STATISTICAL_CONTEXT_LIBRARY",
         })
 
