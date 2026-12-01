@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install regression runner
+        run: python -m pip install --upgrade pip pytest
       - name: Compile upstream engines
         run: python -m py_compile app/runtime/p2376_de40_big_player_context_xray_engine.py app/runtime/p2377_de40_regime_first_signal_router_with_xray_lifecycle.py
       - name: P2376 multiasset regressions
