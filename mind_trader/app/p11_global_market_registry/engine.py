@@ -19,7 +19,16 @@ ASSETS=[
  {"symbol":"XAUUSD","exchange":"COMEX/OTC","country":"GLOBAL","asset_class":"commodity","currency":"USD","sector":"metals"},
  {"symbol":"WTI","exchange":"NYMEX","country":"US","asset_class":"commodity","currency":"USD","sector":"energy"},
  {"symbol":"BTCUSD","exchange":"CRYPTO","country":"GLOBAL","asset_class":"crypto","currency":"USD","sector":"digital_asset"},
- {"symbol":"ETHUSD","exchange":"CRYPTO","country":"GLOBAL","asset_class":"crypto","currency":"USD","sector":"digital_asset"}
+ {"symbol":"ETHUSD","exchange":"CRYPTO","country":"GLOBAL","asset_class":"crypto","currency":"USD","sector":"digital_asset"},
+ {"symbol": "USDCHF", "exchange": "FX", "country": "GLOBAL", "asset_class": "forex", "currency": "CHF", "sector": "majors"},
+ {"symbol": "AUDUSD", "exchange": "FX", "country": "GLOBAL", "asset_class": "forex", "currency": "USD", "sector": "majors"},
+ {"symbol": "NZDUSD", "exchange": "FX", "country": "GLOBAL", "asset_class": "forex", "currency": "USD", "sector": "majors"},
+ {"symbol": "USDCAD", "exchange": "FX", "country": "GLOBAL", "asset_class": "forex", "currency": "CAD", "sector": "majors"},
+ {"symbol": "US100", "exchange": "OTC", "country": "US", "asset_class": "index_cfd", "currency": "USD", "sector": "index"},
+ {"symbol": "US500", "exchange": "OTC", "country": "US", "asset_class": "index_cfd", "currency": "USD", "sector": "index"},
+ {"symbol": "GER40", "exchange": "OTC", "country": "DE", "asset_class": "index_cfd", "currency": "EUR", "sector": "index"},
+ {"symbol": "UK100", "exchange": "OTC", "country": "GB", "asset_class": "index_cfd", "currency": "GBP", "sector": "index"},
+ {"symbol": "JP225", "exchange": "OTC", "country": "JP", "asset_class": "index_cfd", "currency": "JPY", "sector": "index"}
 ]
 
 def asset_id(a):
