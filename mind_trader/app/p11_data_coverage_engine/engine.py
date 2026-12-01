@@ -64,9 +64,7 @@ def _build_coverage_matrix_original():
 
 
 def build_coverage_matrix():
-    from mind_trader.app.p11_data_coverage_engine.acquisition_authority import (
-        bind_coverage_matrix,
-    )
+    from .acquisition_authority import bind_coverage_matrix
     return bind_coverage_matrix(_build_coverage_matrix_original())
 
 

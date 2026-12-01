@@ -8,6 +8,8 @@ on:
       - 'mind_trader/app/engines/core.py'
       - 'mind_trader/app/execution/paper_session.py'
       - 'mind_trader/app/execution/gateway.py'
+      - 'mind_trader/app/validation/adversarial_ai.py'
+      - 'mind_trader/app/p11_data_coverage_engine/engine.py'
       - 'mind_trader/tests/test_p846_ftmo_ruleset.py'
       - 'mind_trader/tests/test_p848_paper_session.py'
       - 'mind_trader/tests/test_p849_gateway_paper_session_integration.py'
