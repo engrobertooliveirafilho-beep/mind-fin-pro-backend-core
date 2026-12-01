@@ -33,6 +33,16 @@ def learn_feedback(training_path,validation_path,min_samples=30):
     train_sha=hashlib.sha256(Path(training_path).read_bytes()).hexdigest()
     val_sha=hashlib.sha256(Path(validation_path).read_bytes()).hexdigest()
     if train_sha==val_sha: raise ValueError("IDENTICAL_VALIDATION_SOURCE")
+    train_hashes=defaultdict(set); val_hashes=defaultdict(set)
+    train_ends=defaultdict(list); val_starts=defaultdict(list)
+    for key,events in training.items():
+        instrument=(key[0],key[1]); train_hashes[instrument].update(x[3] for x in events); train_ends[instrument].extend(x[1] for x in events)
+    for key,events in validation.items():
+        instrument=(key[0],key[1]); val_hashes[instrument].update(x[3] for x in events); val_starts[instrument].extend(x[0] for x in events)
+    for instrument,hashes in train_hashes.items():
+        if hashes & val_hashes.get(instrument,set()): raise ValueError("TRAIN_VALIDATION_DATASET_REUSED")
+        starts=val_starts.get(instrument,[]); ends=train_ends.get(instrument,[])
+        if starts and ends and min(starts)<=max(ends): raise ValueError("TRAIN_VALIDATION_TEMPORAL_OVERLAP")
     memory=[]
     for key,events in sorted(training.items()):
         train=_nonoverlap(events); n=len(train)
@@ -40,8 +50,6 @@ def learn_feedback(training_path,validation_path,min_samples=30):
         recent=mean(x[2] for x in train[n//2:]) if n else None
         degraded=n>=2*min_samples and recent<0 and recent<prior
         test=_nonoverlap(validation.get(key,[]))
-        if test and test[0][0]<=max(x[1] for x in train): raise ValueError("TRAIN_VALIDATION_TEMPORAL_OVERLAP")
-        if {x[3] for x in train}&{x[3] for x in test}: raise ValueError("TRAIN_VALIDATION_DATASET_REUSED")
         validation_mean=mean(x[2] for x in test) if test else None
         status="INSUFFICIENT_EVIDENCE"
         if degraded and len(test)>=min_samples: status="SUPPORTED_OFFLINE" if validation_mean<0 else "REJECTED_OFFLINE"

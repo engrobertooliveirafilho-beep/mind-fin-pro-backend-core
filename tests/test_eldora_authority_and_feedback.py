@@ -39,7 +39,7 @@ def test_p2380_to_p2397_oos_pipeline_has_no_authority(tmp_path):
     val=make_run(tmp_path/"val","EURUSD",datetime(2025,1,1),150)
     rows=list(csv.DictReader(Path(val).open(encoding="utf-8"))); digest=rows[0]["dataset_sha256"]
     manifest=tmp_path/"validation.json"
-    manifest.write_text(json.dumps({"out_of_sample":True,"independent_validation":True,"validator_id":"P2383C","validation_run_id":"WF-EURUSD-2025","window_id":"OOS-2025-EURUSD-H1","training_feedback_sha256":hashlib.sha256(Path(train).read_bytes()).hexdigest(),"validation_feedback_sha256":hashlib.sha256(Path(val).read_bytes()).hexdigest(),"dataset_sha256_by_symbol":{"EURUSD":digest}}))
+    manifest.write_text(json.dumps({"out_of_sample":True,"independent_validation":True,"validator_id":"P2383C","validation_run_id":"WF-EURUSD-2025","window_id":"OOS-2025-EURUSD-H1","training_feedback_sha256":hashlib.sha256(Path(train).read_bytes()).hexdigest(),"validation_feedback_sha256":hashlib.sha256(Path(val).read_bytes()).hexdigest(),"dataset_sha256_by_instrument_timeframe":{"EURUSD|H1":digest}}))
     result=process_p2380_feedback(train,val,manifest,[{"id":"hypothesis"}])
     assert result["feedback_count"]==1 and result["instruments"]==["EURUSD"]
     assert result["decision"]=="RESEARCH_ONLY"
@@ -51,8 +51,8 @@ def test_p2380_to_p2397_oos_pipeline_has_no_authority(tmp_path):
 def test_reused_training_dataset_is_rejected(tmp_path):
     train=make_run(tmp_path/"train","EURUSD",datetime(2024,1,1),100); val=make_run(tmp_path/"val","EURUSD",datetime(2025,1,1),150)
     tr=list(csv.DictReader(Path(train).open(encoding="utf-8"))); vr=list(csv.DictReader(Path(val).open(encoding="utf-8")))
-    for row in vr: row["dataset_sha256"]=tr[0]["dataset_sha256"]
+    for row in vr: row["dataset_sha256"]=tr[0]["dataset_sha256"]; row["family"]="OTHER_CONTEXT"
     write_csv(Path(val),vr)
     manifest=tmp_path/"validation.json"
-    manifest.write_text(json.dumps({"out_of_sample":True,"independent_validation":True,"validator_id":"P2383C","validation_run_id":"WF-EURUSD-2025","window_id":"OOS","training_feedback_sha256":hashlib.sha256(Path(train).read_bytes()).hexdigest(),"validation_feedback_sha256":hashlib.sha256(Path(val).read_bytes()).hexdigest(),"dataset_sha256_by_symbol":{"EURUSD":tr[0]["dataset_sha256"]}}))
+    manifest.write_text(json.dumps({"out_of_sample":True,"independent_validation":True,"validator_id":"P2383C","validation_run_id":"WF-EURUSD-2025","window_id":"OOS","training_feedback_sha256":hashlib.sha256(Path(train).read_bytes()).hexdigest(),"validation_feedback_sha256":hashlib.sha256(Path(val).read_bytes()).hexdigest(),"dataset_sha256_by_instrument_timeframe":{"EURUSD|H1":tr[0]["dataset_sha256"]}}))
     with pytest.raises(ValueError,match="TRAIN_VALIDATION_DATASET_REUSED"): process_p2380_feedback(train,val,manifest,[])

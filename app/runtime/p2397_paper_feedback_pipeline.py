@@ -34,15 +34,21 @@ def process_p2380_feedback(training_csv,validation_csv,validation_manifest,hypot
     if manifest.get("out_of_sample") is not True or manifest.get("independent_validation") is not True: raise ValueError("VALIDATION_GATE_BLOCKED")
     if manifest.get("training_feedback_sha256")!=td or manifest.get("validation_feedback_sha256")!=vd: raise ValueError("VALIDATION_MANIFEST_SOURCE_HASH_MISMATCH")
     if not all(manifest.get(k) for k in ("validator_id","validation_run_id","window_id")): raise ValueError("VALIDATION_MANIFEST_INCOMPLETE")
-    train_hashes={k:{r.get("dataset_sha256") for r in rows} for k,rows in train.items()}; accepted=[]
+    train_hashes=defaultdict(set); train_ends=defaultdict(list)
+    for key,rows in train.items():
+        instrument=(key[0],key[1])
+        train_hashes[instrument].update(r.get("dataset_sha256") for r in rows)
+        train_ends[instrument].extend(r.get("observation_end","") for r in rows)
+    accepted=[]
     for key,rows in sorted(valid.items()):
         symbol,tf,strategy,regime=key; n,pf,exp,dd=_metrics(rows); hashes={r.get("dataset_sha256") for r in rows}
         if len(hashes)!=1 or None in hashes or "" in hashes: raise ValueError("VALIDATION_DATASET_IDENTITY_MISMATCH")
-        digest=next(iter(hashes))
-        if digest in train_hashes.get(key,set()): raise ValueError("TRAIN_VALIDATION_DATASET_REUSED")
-        times=[r.get("entry_time","") for r in rows]; ends=[r.get("observation_end","") for r in train.get(key,[])]
+        digest=next(iter(hashes)); instrument=(symbol,tf)
+        if digest in train_hashes.get(instrument,set()): raise ValueError("TRAIN_VALIDATION_DATASET_REUSED")
+        times=[r.get("entry_time","") for r in rows]; ends=train_ends.get(instrument,[])
         if not times or not all(times) or (ends and min(times)<=max(ends)): raise ValueError("TRAIN_VALIDATION_TEMPORAL_OVERLAP")
-        if manifest.get("dataset_sha256_by_symbol",{}).get(symbol)!=digest: raise ValueError("VALIDATION_MANIFEST_HASH_MISMATCH")
+        manifest_key=f"{symbol}|{tf}"
+        if manifest.get("dataset_sha256_by_instrument_timeframe",{}).get(manifest_key)!=digest: raise ValueError("VALIDATION_MANIFEST_HASH_MISMATCH")
         record={"symbol":symbol,"timeframe":tf,"strategy_id":strategy,"regime":regime,"dataset_sha256":digest,
             "window_id":manifest["window_id"],"sample_count":n,"profit_factor":pf,"expectancy_r":exp,
             "max_drawdown_r":dd,"out_of_sample":True,"independent_validation":True}
