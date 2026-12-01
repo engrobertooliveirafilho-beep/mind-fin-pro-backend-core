@@ -1,0 +1,22 @@
+name: PAPER monetary settlement
+on:
+  push:
+    branches:
+      - engineering/eldora-paper-sqlite-20261201
+    paths:
+      - '.github/workflows/atomic-monetary-settlement.yml'
+      - 'mind_trader/app/execution/**'
+      - 'mind_trader/tests/test_atomic_monetary_settlement.py'
+permissions:
+  contents: read
+jobs:
+  settlement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pytest
+      - run: python -m pytest -q mind_trader/tests/test_atomic_monetary_settlement.py
