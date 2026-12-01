@@ -1,5 +1,10 @@
 name: PAPER monetary settlement
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/atomic-monetary-settlement.yml'
+      - 'mind_trader/app/execution/**'
+      - 'mind_trader/tests/test_atomic_monetary_settlement.py'
   push:
     branches:
       - engineering/eldora-paper-sqlite-20261201
