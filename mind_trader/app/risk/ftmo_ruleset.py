@@ -1,4 +1,4 @@
-import json, hashlib
+import json, hashlib, math
 from pathlib import Path
 from datetime import datetime, UTC
 
@@ -47,6 +47,16 @@ def default_ftmo_config():
         "phase":"simulation"
     }
 
+def projected_loss(realized_pnl, open_risk, next_risk):
+    """Worst-case loss budget after realized PnL and existing/new exposure."""
+    values=(realized_pnl,open_risk,next_risk)
+    if any(type(v) not in (int,float) or not math.isfinite(v) for v in values):
+        raise ValueError("INVALID_RISK_INPUT")
+    if open_risk < 0 or next_risk <= 0:
+        raise ValueError("INVALID_RISK_INPUT")
+    return open_risk + next_risk - realized_pnl
+
+
 def config_hash(config):
     raw=json.dumps(config,sort_keys=True,ensure_ascii=False,separators=(",",":"))
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
@@ -83,6 +93,19 @@ def load_ftmo_config(path="mind_trader/config/ftmo_ruleset.json"):
 
 def audit_rule_application(trade, config, path="mind_trader/reports/P8.46_ftmo_rule_audit.json"):
     validation=validate_ftmo_config(config)
+    try:
+        daily_projected_loss=projected_loss(
+            trade.get("daily_pnl",0),trade.get("open_risk",0),
+            trade.get("risk_amount",0)
+        )
+        total_projected_loss=projected_loss(
+            trade.get("total_pnl",0),trade.get("open_risk",0),
+            trade.get("risk_amount",0)
+        )
+        financial_inputs_valid=True
+    except (TypeError,ValueError,OverflowError):
+        daily_projected_loss=total_projected_loss=float("inf")
+        financial_inputs_valid=False
     report={
         "audit_ts":datetime.now(UTC).isoformat(),
         "config_validation":validation,
@@ -93,8 +116,8 @@ def audit_rule_application(trade, config, path="mind_trader/reports/P8.46_ftmo_r
             "symbol_allowed":trade.get("symbol") in config.get("allowed_symbols",[]),
             "symbol_not_restricted":trade.get("symbol") not in config.get("restricted_symbols",[]),
             "daily_trades_ok":trade.get("daily_trades",0) < config.get("max_daily_trades",0),
-            "risk_inside_daily_limit":abs(trade.get("daily_pnl",0))+trade.get("risk_amount",0) <= config.get("max_daily_loss",0),
-            "risk_inside_total_limit":abs(trade.get("total_pnl",0))+trade.get("risk_amount",0) <= config.get("max_total_loss",0),
+            "risk_inside_daily_limit":financial_inputs_valid and daily_projected_loss <= config.get("max_daily_loss",0),
+            "risk_inside_total_limit":financial_inputs_valid and total_projected_loss <= config.get("max_total_loss",0),
             "has_stop":trade.get("stop") is not None
         },
         "production":"BLOCKED",

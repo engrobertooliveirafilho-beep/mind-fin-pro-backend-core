@@ -45,6 +45,44 @@ def test_blocks_after_close(tmp_path):
     r=m.pre_trade_check(100)
     assert r["decision"]=="BLOCK_SESSION_CLOSED"
 
+def test_pre_trade_credits_realized_profit_without_false_block(tmp_path):
+    m=mgr(tmp_path)
+    m.open_session()
+    m.record_trade_result(1000)
+    r=m.pre_trade_check(4500)
+    assert r["allowed"] is True
+
+
+def test_pre_trade_blocks_projected_loss_after_realized_loss(tmp_path):
+    m=mgr(tmp_path)
+    m.open_session()
+    m.record_trade_result(-1000)
+    r=m.pre_trade_check(4500)
+    assert r["decision"]=="BLOCK_DAILY_LOSS_LIMIT"
+
+
+def test_pre_trade_includes_existing_open_risk(tmp_path):
+    m=mgr(tmp_path)
+    m.open_session()
+    r=m.pre_trade_check(4500,open_risk=600)
+    assert r["decision"]=="BLOCK_DAILY_LOSS_LIMIT"
+
+
+def test_pre_trade_rejects_invalid_risk_input(tmp_path):
+    m=mgr(tmp_path)
+    m.open_session()
+    for value in (float("nan"),float("inf"),-1,True):
+        assert m.pre_trade_check(value)["decision"]=="BLOCK_INVALID_RISK_INPUT"
+
+
+def test_record_trade_rejects_nonfinite_pnl(tmp_path):
+    m=mgr(tmp_path)
+    m.open_session()
+    r=m.record_trade_result(float("nan"))
+    assert r["decision"]=="BLOCK_INVALID_PNL"
+    assert m.daily_summary()["trades"]==0
+
+
 def test_blocks_daily_loss_limit(tmp_path):
     m=mgr(tmp_path)
     m.open_session()

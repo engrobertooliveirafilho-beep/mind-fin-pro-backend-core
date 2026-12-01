@@ -1,7 +1,7 @@
-import json, uuid
+import json, uuid, math
 from pathlib import Path
 from datetime import datetime, UTC
-from mind_trader.app.risk.ftmo_ruleset import load_ftmo_config
+from mind_trader.app.risk.ftmo_ruleset import load_ftmo_config, projected_loss
 
 def _now(): return datetime.now(UTC).isoformat()
 
@@ -66,20 +66,29 @@ class PaperTradingSessionManager:
         self._ledger({"type":"SESSION_CLOSED","session_id":s["session_id"],"reason":reason,"daily_pnl":s["daily_pnl"],"trades":s["trades"]})
         return {"decision":"SESSION_CLOSED","session":s,"production":"BLOCKED"}
 
-    def pre_trade_check(self, risk_amount):
+    def pre_trade_check(self, risk_amount, open_risk=0.0):
         s=self._read_session()
         if not s: return {"allowed":False,"decision":"BLOCK_NO_SESSION","production":"BLOCKED"}
         if s.get("status")!="OPEN": return {"allowed":False,"decision":"BLOCK_SESSION_CLOSED","production":"BLOCKED"}
         if s["trades"] >= s["max_daily_trades"]: return {"allowed":False,"decision":"BLOCK_MAX_DAILY_TRADES","production":"BLOCKED"}
-        if abs(s["daily_pnl"]) + risk_amount > s["max_daily_loss"]: return {"allowed":False,"decision":"BLOCK_DAILY_LOSS_LIMIT","production":"BLOCKED"}
+        try:
+            projected=daily_projected_loss=projected_loss(
+                s["daily_pnl"],open_risk,risk_amount
+            )
+        except (TypeError,ValueError,OverflowError):
+            return {"allowed":False,"decision":"BLOCK_INVALID_RISK_INPUT","production":"BLOCKED"}
+        if projected > s["max_daily_loss"]: return {"allowed":False,"decision":"BLOCK_DAILY_LOSS_LIMIT","production":"BLOCKED"}
         return {"allowed":True,"decision":"ALLOW_PAPER_TRADE","session_id":s["session_id"],"production":"BLOCKED"}
 
     def record_trade_result(self, pnl):
         s=self._read_session()
         if not s or s.get("status")!="OPEN":
             return {"decision":"BLOCK_RECORD_NO_OPEN_SESSION","production":"BLOCKED"}
+        if type(pnl) not in (int,float) or not math.isfinite(pnl):
+            return {"decision":"BLOCK_INVALID_PNL","production":"BLOCKED"}
+        pnl=float(pnl)
         s["trades"] += 1
-        s["daily_pnl"] += float(pnl)
+        s["daily_pnl"] += pnl
         s["loss_streak"] = s["loss_streak"] + 1 if pnl < 0 else 0
         self._write_session(s)
         self._ledger({"type":"TRADE_RESULT","session_id":s["session_id"],"pnl":pnl,"daily_pnl":s["daily_pnl"],"trades":s["trades"]})

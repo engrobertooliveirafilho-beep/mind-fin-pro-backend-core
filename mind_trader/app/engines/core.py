@@ -1,6 +1,7 @@
 from dataclasses import dataclass, asdict
 from datetime import datetime, UTC
 import json, uuid, os
+from ..risk.ftmo_ruleset import projected_loss
 
 @dataclass
 class FTMOConfig:
@@ -45,7 +46,10 @@ class Ledger:
 class RiskGuardian:
     def validate(self, trade):
         if trade.stop is None: return False, "NO_STOP_BLOCKED"
-        if trade.risk_amount <= 0: return False, "INVALID_RISK"
+        try:
+            projected_loss(0.0,trade.open_risk,trade.risk_amount)
+        except (TypeError,ValueError,OverflowError):
+            return False, "INVALID_RISK"
         if trade.entry == trade.stop: return False, "ZERO_STOP_DISTANCE"
         return True, "RISK_OK"
 
@@ -56,8 +60,20 @@ class FTMOGuardian:
         checks = []
         if trade.symbol not in self.config.allowed_symbols: checks.append("SYMBOL_NOT_ALLOWED")
         if trade.stop is None: checks.append("NO_STOP")
-        if abs(trade.daily_pnl) + trade.risk_amount > self.config.max_daily_loss: checks.append("DAILY_LOSS_LIMIT_RISK")
-        if abs(trade.total_pnl) + trade.risk_amount > self.config.max_total_loss: checks.append("TOTAL_LOSS_LIMIT_RISK")
+        try:
+            daily_projected_loss=projected_loss(
+                trade.daily_pnl,trade.open_risk,trade.risk_amount
+            )
+            total_projected_loss=projected_loss(
+                trade.total_pnl,trade.open_risk,trade.risk_amount
+            )
+        except (TypeError,ValueError,OverflowError):
+            checks.append("INVALID_RISK_INPUT")
+        else:
+            if daily_projected_loss > self.config.max_daily_loss:
+                checks.append("DAILY_LOSS_LIMIT_RISK")
+            if total_projected_loss > self.config.max_total_loss:
+                checks.append("TOTAL_LOSS_LIMIT_RISK")
         if trade.daily_trades >= self.config.max_daily_trades: checks.append("MAX_DAILY_TRADES")
         if not trade.session_allowed: checks.append("SESSION_NOT_ALLOWED")
         if trade.news_blocked and self.config.restricted_news_events: checks.append("RESTRICTED_NEWS_EVENT")

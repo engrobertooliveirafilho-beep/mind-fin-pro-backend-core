@@ -1,0 +1,40 @@
+name: Eldora PAPER risk regression
+on:
+  push:
+    branches:
+      - engineering/eldora-p11-functional-integration-20261130
+    paths:
+      - 'mind_trader/app/risk/ftmo_ruleset.py'
+      - 'mind_trader/app/engines/core.py'
+      - 'mind_trader/app/execution/paper_session.py'
+      - 'mind_trader/app/execution/gateway.py'
+      - 'mind_trader/tests/test_p846_ftmo_ruleset.py'
+      - 'mind_trader/tests/test_p848_paper_session.py'
+      - 'mind_trader/tests/test_p849_gateway_paper_session_integration.py'
+      - '.github/workflows/eldora-paper-risk-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  paper-risk-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test runner
+        run: python -m pip install pytest
+      - name: Run focused PAPER risk regressions
+        env:
+          PYTHONPATH: .:mind_trader
+        run: >-
+          python -m pytest -q
+          mind_trader/tests/test_p846_ftmo_ruleset.py
+          mind_trader/tests/test_p848_paper_session.py
+          mind_trader/tests/test_p849_gateway_paper_session_integration.py
+      - name: Verify P11 remains fail-closed
+        env:
+          PYTHONPATH: .:mind_trader
+        run: python -m unittest mind_trader.tests.test_p11_functional_integration

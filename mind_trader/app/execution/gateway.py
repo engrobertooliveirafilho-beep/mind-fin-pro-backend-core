@@ -46,7 +46,7 @@ class ExecutionGateway:
         if not self.ftmo or not self.ftmo_config_valid.get("valid"):
             return write_execution_ledger({"mode":mode,"decision":"BLOCKED_INVALID_FTMO_CONFIG","ftmo_config_validation":self.ftmo_config_valid,"production":"BLOCKED","edge_claim":"NONE"},self.ledger_path)
 
-        session_check=self.paper.pre_trade_check(trade_dict.get("risk_amount",0))
+        session_check=self.paper.pre_trade_check(trade_dict.get("risk_amount",0),trade_dict.get("open_risk",0))
         if mode=="PAPER" and not session_check["allowed"]:
             return write_execution_ledger({"mode":mode,"decision":"BLOCKED_PAPER_SESSION","session_check":session_check,"production":"BLOCKED","edge_claim":"NONE"},self.ledger_path)
 

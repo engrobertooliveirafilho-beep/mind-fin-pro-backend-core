@@ -1,4 +1,5 @@
 from pathlib import Path
+from mind_trader.app.engines.core import FTMOGuardian, FTMOConfig, TradeIntent
 from mind_trader.app.risk.ftmo_ruleset import default_ftmo_config, validate_ftmo_config, save_default_ftmo_config, load_ftmo_config, audit_rule_application
 
 def test_default_config_valid():
@@ -38,6 +39,27 @@ def test_audit_rule_application_allows_valid_simulation(tmp_path):
     r=audit_rule_application(trade,default_ftmo_config(),str(tmp_path/"audit.json"))
     assert r["decision"]=="ALLOW_FTMO_SIMULATION"
     assert r["production"]=="BLOCKED"
+
+def test_audit_offsets_realized_profit_in_daily_and_total_loss(tmp_path):
+    trade={"symbol":"WIN","daily_trades":1,"daily_pnl":1000,"total_pnl":1000,
+           "open_risk":0,"risk_amount":4500,"stop":98}
+    r=audit_rule_application(trade,default_ftmo_config(),str(tmp_path/"audit.json"))
+    assert r["decision"]=="ALLOW_FTMO_SIMULATION"
+    intent=TradeIntent("PAPER","WIN","S1","TREND_UP",100,98,104,4500,0,1000,1000,1,0)
+    assert FTMOGuardian(FTMOConfig()).validate(intent)[0] is True
+
+
+def test_ftmo_guardian_blocks_projected_daily_loss_after_losses():
+    intent=TradeIntent("PAPER","WIN","S1","TREND_UP",100,98,104,4500,0,-1000,-1000,1,0)
+    allowed,reasons=FTMOGuardian(FTMOConfig()).validate(intent)
+    assert allowed is False
+    assert "DAILY_LOSS_LIMIT_RISK" in reasons
+
+
+def test_ftmo_guardian_rejects_nonfinite_risk():
+    intent=TradeIntent("PAPER","WIN","S1","TREND_UP",100,98,104,float("nan"),0,0,0,1,0)
+    assert FTMOGuardian(FTMOConfig()).validate(intent)[0] is False
+
 
 def test_audit_rule_application_blocks_invalid_trade(tmp_path):
     trade={"symbol":"BTC","daily_trades":99,"daily_pnl":-4900,"total_pnl":0,"risk_amount":500,"stop":None}
