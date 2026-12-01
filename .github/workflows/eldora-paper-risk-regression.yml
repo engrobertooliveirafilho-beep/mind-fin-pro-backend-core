@@ -10,6 +10,16 @@ on:
       - 'mind_trader/app/execution/gateway.py'
       - 'mind_trader/app/validation/adversarial_ai.py'
       - 'mind_trader/app/p11_data_coverage_engine/engine.py'
+      - 'mind_trader/app/p11_data_coverage_engine/mt5_catalog_builder.py'
+      - 'mind_trader/app/backtest/mt5_csv_adapter.py'
+      - 'mind_trader/app/backtest/mt5_gap_audit.py'
+      - 'mind_trader/tests/test_mt5_csv_adapter.py'
+      - 'mind_trader/tests/test_mt5_gap_audit.py'
+      - 'mind_trader/tests/test_p11_mt5_catalog_builder.py'
+      - 'mind_trader/tests/test_p11_functional_integration.py'
+      - 'mind_trader/reports/P13.10_MT5_NORMALIZED_DATASET_CERTIFICATION/certified_mt5_datasets.json'
+      - 'mind_trader/data/raw/mt5/**'
+      - 'mind_trader/data/normalized/MT5_*'
       - 'mind_trader/tests/test_p846_ftmo_ruleset.py'
       - 'mind_trader/tests/test_p848_paper_session.py'
       - 'mind_trader/tests/test_p849_gateway_paper_session_integration.py'
@@ -20,7 +30,7 @@ permissions:
 jobs:
   paper-risk-regression:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -36,8 +46,23 @@ jobs:
           mind_trader/tests/test_p846_ftmo_ruleset.py
           mind_trader/tests/test_p848_paper_session.py
           mind_trader/tests/test_p849_gateway_paper_session_integration.py
-      - name: Verify P11 remains fail-closed
+      - name: Build hash-verified P13.10 candidate catalog
         working-directory: mind_trader
         env:
           PYTHONPATH: .
+        run: python -m app.p11_data_coverage_engine.mt5_catalog_builder --output "$RUNNER_TEMP/p11_dataset_catalog.json"
+      - name: Verify authentic MT5 adapter and gap reconciliation
+        working-directory: mind_trader
+        env:
+          PYTHONPATH: .:..
+        run: >-
+          python -m pytest -q
+          tests/test_mt5_csv_adapter.py
+          tests/test_mt5_gap_audit.py
+          tests/test_p11_mt5_catalog_builder.py
+      - name: Verify P11 coverage and fail-closed promotion
+        working-directory: mind_trader
+        env:
+          PYTHONPATH: .:..
+          P11_DATASET_CATALOG: ${{ runner.temp }}/p11_dataset_catalog.json
         run: python -m unittest discover -s tests -p 'test_p11_functional_integration.py'
