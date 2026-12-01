@@ -29,7 +29,7 @@ def _validate(path, record):
             raise ValueError("INVALID_MT5_SCHEMA")
         for line,row in enumerate(reader,start=2):
             stamp=(row.get("time") or "").strip()
-            try: current=datetime.strptime(stamp,"%Y-%m-%d %H:%M:%S")
+            try: current=datetime.fromisoformat(stamp.replace("Z","+00:00"))
             except ValueError as exc: raise ValueError(f"INVALID_TIMESTAMP_LINE_{line}") from exc
             if previous is not None and current<=previous: raise ValueError(f"NON_MONOTONIC_TIMESTAMP_LINE_{line}")
             vals={}
