@@ -51,5 +51,35 @@
     "backtest": "NOT RUN",
     "oos": "NOT RUN",
     "production_mutation": false
-  }
+  },
+  "market_core_sqlite_integration": {
+    "status": "PASS_LOCAL_CONTRACT_EXECUTION",
+    "rows_inserted": 5000,
+    "rows_read_back": 5000,
+    "semantic_equality": true,
+    "sqlite_integrity_check": "ok",
+    "idempotent_replay": true,
+    "rows_after_replay": 5000,
+    "sqlite_sha256": "2585cbf9a2dde96ad0b9bbb7b8ecf7d71a03182d07ebd4d36c6311fcb05e672e",
+    "database_size_bytes": 933888,
+    "scope": "Executed against the existing Market Core SQLite schema and ingest semantics using the recovered canonical CSV; not a GitHub Actions run."
+  },
+  "gap_analysis": {
+    "interval_counts_minutes": {
+      "15": 4941,
+      "30": 1,
+      "135": 44,
+      "180": 1,
+      "3075": 10,
+      "4590": 1,
+      "6030": 1
+    },
+    "unresolved_intraday_gap": {
+      "previous": "2026-06-15 12:00:00",
+      "next": "2026-06-15 12:30:00",
+      "missing_expected_bar": "2026-06-15 12:15:00"
+    },
+    "policy": "Do not synthesize missing bars. Overnight/weekend/holiday gaps require broker-session calendar classification before walk-forward/backtest certification."
+  },
+  "backtest": "BLOCKED_PENDING_SESSION_CALENDAR_AND_INTRADAY_GAP_RECONCILIATION"
 }
