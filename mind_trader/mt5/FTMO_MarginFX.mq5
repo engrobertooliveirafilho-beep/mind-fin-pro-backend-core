@@ -29,4 +29,27 @@ void OnStart(){
   }
  }
  FileClose(f);Print("FTMO_MARGIN_FX_COMPLETE");
+ int g=FileOpen("FTMO_PROFIT_FX_SUPPLEMENT.csv",FILE_WRITE|FILE_CSV|FILE_ANSI|FILE_COMMON,',');
+ if(g==INVALID_HANDLE)return;
+ FileWrite(g,"symbol","side","volume","entry","exit","profit","fx_pair","bid_before","ask_before","tick_before","bid_after","ask_after","tick_after","server_before","server_after","mono_before","mono_after","ok");
+ string targets[]={"EURGBP","UK100.cash"};
+ for(int i=0;i<ArraySize(targets);i++){
+  string s=targets[i],pair="GBPUSD";
+  double lo=SymbolInfoDouble(s,SYMBOL_VOLUME_MIN),step=SymbolInfoDouble(s,SYMBOL_VOLUME_STEP),hi=SymbolInfoDouble(s,SYMBOL_VOLUME_MAX),tick=SymbolInfoDouble(s,SYMBOL_TRADE_TICK_SIZE);
+  for(int j=0;j<2;j++)for(int k=0;k<3;k++)for(int n=0;n<3;n++){
+   ENUM_ORDER_TYPE side=j==0?ORDER_TYPE_BUY:ORDER_TYPE_SELL;
+   MqlTick q={},a={},b={};
+   if(!SymbolInfoTick(s,q)||!SymbolInfoTick(pair,a))continue;
+   double v=MathMin(lo+(k==0?0:k==1?9:99)*step,lo+MathFloor((hi-lo)/step+1e-8)*step);
+   double entry=j==0?q.ask:q.bid,exit=entry+tick*(n==0?100:n==1?1000:10000),profit=0;
+   datetime t1=TimeTradeServer();
+   ulong m1=GetTickCount64();
+   bool ok=OrderCalcProfit(side,s,v,entry,exit,profit);
+   ulong m2=GetTickCount64();
+   datetime t2=TimeTradeServer();
+   if(!SymbolInfoTick(pair,b))continue;
+   FileWrite(g,s,EnumToString(side),v,entry,exit,profit,pair,a.bid,a.ask,a.time_msc,b.bid,b.ask,b.time_msc,t1,t2,m1,m2,ok);
+  }
+ }
+ FileClose(g);Print("FTMO_PROFIT_FX_SUPPLEMENT_COMPLETE");
 }
