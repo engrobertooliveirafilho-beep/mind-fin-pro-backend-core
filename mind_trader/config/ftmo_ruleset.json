@@ -1,0 +1,28 @@
+{
+  "version": "P8.46_FTMO_RULESET_V1",
+  "account_size": 100000,
+  "profit_target": 10000,
+  "max_daily_loss": 5000,
+  "max_total_loss": 10000,
+  "minimum_trading_days": 4,
+  "max_position_size": 1.0,
+  "max_daily_trades": 5,
+  "allowed_symbols": [
+    "WIN",
+    "WDO",
+    "EURUSD",
+    "XAUUSD"
+  ],
+  "restricted_symbols": [],
+  "allowed_sessions": [
+    "09:00-17:00"
+  ],
+  "restricted_news_events": true,
+  "commission": 0.0,
+  "spread": 0.0,
+  "slippage": 0.0,
+  "leverage": 100,
+  "platform": "MT5",
+  "challenge_type": "evaluation",
+  "phase": "simulation"
+}
