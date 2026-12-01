@@ -1,0 +1,9 @@
+CHECKPOINT=9e2b2170f04ba7c16ddea785721172473455ce7c
+Traceback (most recent call last):
+  File "D:\MIND_TEMP\SYSTEM_TEMP\ELDORA_MONETARY_20261130_190008\P11_LINK_20261130_215223\targeted_p11_check.py", line 7, in <module>
+    from mind_trader.app.p11_global_research_certification import engine
+  File "D:\MIND_TEMP\SYSTEM_TEMP\ELDORA_MONETARY_20261130_190008\P11_LINK_20261130_215223\mind_trader\app\p11_global_research_certification\engine.py", line 4, in <module>
+    from app.p11_edge_evidence_at_scale.engine import run as run_scale
+ModuleNotFoundError: No module named 'app.p11_edge_evidence_at_scale'
+TEST_EXIT=1
+PAPER_ONLY=TRUE
