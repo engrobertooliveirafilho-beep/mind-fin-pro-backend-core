@@ -33,3 +33,13 @@ def test_p2377_causal_view_ignores_future_outcomes():
     assert a["router"] == b["router"]
     assert a["context_score"] == b["context_score"]
     assert a["retrospective_lifecycle"] != b["retrospective_lifecycle"]
+
+def test_p2377_paper_permission_uses_causal_score_thresholds():
+    from app.runtime.p2377_de40_regime_first_signal_router_with_xray_lifecycle import paper_permission_for_score
+    assert paper_permission_for_score(70) == "PAPER_CANDIDATE_ALLOWED"
+    assert paper_permission_for_score(69.999) == "OBSERVE_ONLY"
+    assert paper_permission_for_score(55) == "OBSERVE_ONLY"
+    assert paper_permission_for_score(54.999) == "BLOCK_LOW_CONTEXT_SCORE"
+    import pytest
+    with pytest.raises(ValueError, match="Nonfinite"):
+        paper_permission_for_score(float("nan"))
