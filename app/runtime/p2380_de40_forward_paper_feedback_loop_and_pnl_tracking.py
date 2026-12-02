@@ -145,11 +145,14 @@ def monetary_position(profile: Dict, risk: float) -> Dict:
     if vals["volume_min"] > vals["volume_max"]:
         raise ValueError("Invalid volume limits")
     per_lot = Decimal(str(risk)) / vals["tick_size"] * vals["tick_value"]
-    cap = min(vals["risk_money"] / per_lot, vals["volume_max"])
+    cost_r = Decimal(str(execution_cost_r(profile, risk)))
+    total_per_lot = per_lot * (1 + cost_r)
+    cap = min(vals["risk_money"] / total_per_lot, vals["volume_max"])
     lots = (cap / vals["volume_step"]).to_integral_value(rounding=ROUND_FLOOR) * vals["volume_step"]
     if lots < vals["volume_min"]:
         raise ValueError("Minimum lot exceeds risk budget")
     return {"lots": float(lots), "risk_money_actual": float(lots * per_lot),
+            "risk_money_including_costs": float(lots * total_per_lot),
             "account_currency": profile["account_currency"]}
 
 
@@ -224,11 +227,11 @@ def simulate_feedback(signal: Dict, candles: List[Dict], cost_profile: Optional[
 
     monetary = {}
     if cost_profile is not None and "point" in cost_profile:
-        monetary = monetary_position(cost_profile, risk)
         raw_spread = float(candles[idx]["spread_points"])
         if not math.isfinite(raw_spread) or raw_spread < 0:
             raise ValueError("Invalid RAW spread")
         cost_profile = dict(cost_profile, spread=raw_spread * float(cost_profile["point"]))
+        monetary = monetary_position(cost_profile, risk)
     cost_r = execution_cost_r(cost_profile, risk) if cost_profile is not None else 0.0
     if monetary:
         monetary["net_pnl_money"] = (result_r - cost_r) * monetary["risk_money_actual"]
