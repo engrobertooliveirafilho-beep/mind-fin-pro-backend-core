@@ -126,7 +126,15 @@ def direction_mult(direction: str) -> int:
     return 0
 
 
-def simulate_feedback(signal: Dict, candles: List[Dict]) -> Dict:
+def execution_cost_r(profile: Dict, risk: float) -> float:
+    # All costs expressed in instrument price units, per round trip.
+    values = [float(profile[k]) for k in ("spread", "slippage_per_side", "commission_round_trip_price")]
+    if not math.isfinite(risk) or risk <= 0 or any(not math.isfinite(v) or v < 0 for v in values):
+        raise ValueError("Invalid execution cost profile")
+    return (values[0] + 2 * values[1] + values[2]) / risk
+
+
+def simulate_feedback(signal: Dict, candles: List[Dict], cost_profile: Optional[Dict] = None) -> Dict:
     tf = signal.get("timeframe", "")
     direction = direction_mult(signal.get("direction", ""))
     idx = index_for_signal(signal, candles)
@@ -195,9 +203,13 @@ def simulate_feedback(signal: Dict, candles: List[Dict]) -> Dict:
         result_r = max(-1.0, min(target_rr, move))
         result = "TIME_EXIT_WIN" if result_r > 0 else "TIME_EXIT_LOSS" if result_r < 0 else "TIME_EXIT_FLAT"
 
+    cost_r = execution_cost_r(cost_profile, risk) if cost_profile is not None else 0.0
     return {
         "paper_result": result,
-        "realized_r": round(result_r, 6),
+        "gross_r": round(result_r, 6),
+        "cost_r": round(cost_r, 6),
+        "cost_model_applied": cost_profile is not None,
+        "realized_r": round(result_r - cost_r, 6),
         "mae_r": round(mae / risk, 6),
         "mfe_r": round(mfe / risk, 6),
         "rr_realized": round((mfe / max(mae, 0.00001)), 6),
@@ -282,7 +294,7 @@ def aggregate(rows: List[Dict], keys: List[str]) -> List[Dict]:
     )
 
 
-def run(signal_bus: Path, dataset_root: Path, outdir: Path) -> Dict:
+def run(signal_bus: Path, dataset_root: Path, outdir: Path, cost_profiles: Optional[Dict] = None) -> Dict:
     outdir.mkdir(parents=True, exist_ok=True)
 
     signals = load_csv(signal_bus)
@@ -312,7 +324,9 @@ def run(signal_bus: Path, dataset_root: Path, outdir: Path) -> Dict:
             feedback_rows.append(row)
             continue
 
-        result = simulate_feedback(sig, candles)
+        if cost_profiles is not None and symbol not in cost_profiles:
+            raise ValueError(f"Missing cost profile for {symbol}")
+        result = simulate_feedback(sig, candles, cost_profiles[symbol] if cost_profiles is not None else None)
         row = dict(sig)
         row.update(result)
         row.update(dataset_meta.get(key, {}))
@@ -409,9 +423,10 @@ def main():
     p.add_argument("--signal-bus", required=True)
     p.add_argument("--dataset-root", required=True)
     p.add_argument("--outdir", required=True)
+    p.add_argument("--cost-profiles", type=Path)
     args = p.parse_args()
 
-    result = run(Path(args.signal_bus), Path(args.dataset_root), Path(args.outdir))
+    result = run(Path(args.signal_bus), Path(args.dataset_root), Path(args.outdir), json.loads(args.cost_profiles.read_text(encoding="utf-8")) if args.cost_profiles else None)
     print(json.dumps(result, indent=2))
     return 0
 
