@@ -147,7 +147,7 @@ def simulate_feedback(signal: Dict, candles: List[Dict]) -> Dict:
     if not a or a <= 0:
         raise ValueError("Invalid ATR")
 
-    entry = candles[idx]["close"]
+    entry = candles[idx + 1]["open"]
     risk = max(a, entry * 0.0007)
     target_rr = 3.0 if "RR_3" in signal.get("rr_policy", "") else 5.0 if "RR_5" in signal.get("rr_policy", "") else 2.0
 
@@ -191,7 +191,7 @@ def simulate_feedback(signal: Dict, candles: List[Dict]) -> Dict:
         final = candles[min(len(candles) - 1, idx + hold)]["close"]
         move = ((final - entry) * direction) / risk
         if partial_hit:
-            move = max(0.5, move)
+            move = 0.5 + 0.5 * move
         result_r = max(-1.0, min(target_rr, move))
         result = "TIME_EXIT_WIN" if result_r > 0 else "TIME_EXIT_LOSS" if result_r < 0 else "TIME_EXIT_FLAT"
 
@@ -201,8 +201,8 @@ def simulate_feedback(signal: Dict, candles: List[Dict]) -> Dict:
         "mae_r": round(mae / risk, 6),
         "mfe_r": round(mfe / risk, 6),
         "rr_realized": round((mfe / max(mae, 0.00001)), 6),
-        "entry_index": idx,
-        "entry_time": candles[idx]["time"],
+        "entry_index": idx + 1,
+        "entry_time": candles[idx + 1]["time"],
         "observation_end": candles[idx + hold]["time"],
         "entry_price": round(entry, 5),
         "target_rr": target_rr,
@@ -228,7 +228,7 @@ def aggregate(rows: List[Dict], keys: List[str]) -> List[Dict]:
 
     for r in rows:
         identity(r)
-        if r.get("feedback_status") != "EVALUATED" or r.get("paper_result") == "NO_DIRECTION":
+        if r.get("feedback_status") not in ("EVALUATED", "AMBIGUOUS") or r.get("paper_result") == "NO_DIRECTION":
             continue
         if not math.isfinite(float(r["realized_r"])):
             raise ValueError("Nonfinite feedback")
@@ -361,7 +361,7 @@ def run(signal_bus: Path, dataset_root: Path, outdir: Path) -> Dict:
     write_csv(files["observed_after_feedback"], observed)
     write_csv(files["demoted_after_feedback"], demoted)
 
-    evaluated = [x for x in feedback_rows if x.get("feedback_status") == "EVALUATED"]
+    evaluated = [x for x in feedback_rows if x.get("feedback_status") in ("EVALUATED", "AMBIGUOUS")]
     results = [fnum(x.get("realized_r")) for x in evaluated]
     wins = [x for x in results if x > 0]
     losses = [x for x in results if x < 0]
