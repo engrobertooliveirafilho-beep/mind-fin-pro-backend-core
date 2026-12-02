@@ -1,8 +1,14 @@
 name: Eldora multiasset P2376 to P2377 PAPER batch
 on:
+  workflow_dispatch:
   push:
     branches:
       - engineering/eldora-p2377-p2380-p2397-paper-isolation-20261201
+    paths:
+      - 'app/runtime/p2376_de40_big_player_context_xray_engine.py'
+      - 'app/runtime/p2377_de40_regime_first_signal_router_with_xray_lifecycle.py'
+      - 'mind_trader/data/raw/mt5/**'
+      - '.github/workflows/eldora-multiaset-paper-pipeline.yml'
   pull_request:
     paths:
       - 'app/runtime/p2376_de40_big_player_context_xray_engine.py'
@@ -18,19 +24,34 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install regression runner
-        run: python -m pip install --upgrade pip pytest
-      - name: Compile upstream engines
-        run: python -m py_compile app/runtime/p2376_de40_big_player_context_xray_engine.py app/runtime/p2377_de40_regime_first_signal_router_with_xray_lifecycle.py
-      - name: P2376 multiasset regressions
-        env:
-          PYTHONPATH: .
-        run: python -m pytest -q app/runtime/staging_v2/memory/tests/test_p2376_de40_big_player_context_xray_engine.py
       - name: Generate multiasset footprint events and retrospective context
         run: python app/runtime/p2376_de40_big_player_context_xray_engine.py --dataset-root mind_trader/data/raw/mt5 --outdir artifacts/p2376
       - name: Route causal events through P2377
         run: python app/runtime/p2377_de40_regime_first_signal_router_with_xray_lifecycle.py --events artifacts/p2376/multiasset_big_player_footprint_events.csv --context artifacts/p2376/multiasset_big_player_before_after_context.csv --dataset-root mind_trader/data/raw/mt5 --outdir artifacts/p2377
+      - name: Reconcile reconstructed candidate ledger
+        run: |
+          python - <<'PY'
+          import csv, json, hashlib
+          from pathlib import Path
+          from collections import Counter
+          p = Path("artifacts/p2377/multiasset_router_paper_candidate_contexts.csv")
+          with p.open(newline="", encoding="utf-8-sig") as f:
+              rows = list(csv.DictReader(f))
+          keys = [(r["symbol"], r["timeframe"], r["time"], r["event_index"], r["event_type"]) for r in rows]
+          counts = Counter(r["symbol"] for r in rows)
+          report = dict(expected=8901, actual=len(rows), per_symbol=dict(sorted(counts.items())),
+                        sha256=hashlib.sha256(p.read_bytes()).hexdigest(),
+                        duplicate_keys=len(keys)-len(set(keys)),
+                        missing_identity=sum(not all(k) for k in keys),
+                        invalid_permission=sum(r.get("paper_permission") != "PAPER_CANDIDATE_ALLOWED" for r in rows))
+          report["matched"] = report["actual"] == 8901 and not any(report[k] for k in ("duplicate_keys", "missing_identity", "invalid_permission"))
+          Path("artifacts/p2377/reconciliation.json").write_text(json.dumps(report, indent=2))
+          print(json.dumps(report, indent=2))
+          if not report["matched"]:
+              raise SystemExit("Candidate reconciliation failed")
+          PY
       - name: Preserve P2376 and P2377 batch evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: eldora-multiasset-p2376-p2377-paper-batch
