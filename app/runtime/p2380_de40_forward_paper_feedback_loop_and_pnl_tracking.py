@@ -135,6 +135,10 @@ def execution_cost_r(profile: Dict, risk: float) -> float:
     return (values[0] + 2 * values[1] + values[2]) / risk
 
 
+class RiskBudgetExceeded(ValueError):
+    pass
+
+
 def monetary_position(profile: Dict, risk: float) -> Dict:
     # Tick value and risk budget must use the same account currency.
     from decimal import Decimal, ROUND_FLOOR
@@ -150,7 +154,7 @@ def monetary_position(profile: Dict, risk: float) -> Dict:
     cap = min(vals["risk_money"] / total_per_lot, vals["volume_max"])
     lots = (cap / vals["volume_step"]).to_integral_value(rounding=ROUND_FLOOR) * vals["volume_step"]
     if lots < vals["volume_min"]:
-        raise ValueError("Minimum lot exceeds risk budget")
+        raise RiskBudgetExceeded("Minimum lot exceeds risk budget")
     return {"lots": float(lots), "risk_money_actual": float(lots * per_lot),
             "risk_money_including_costs": float(lots * total_per_lot),
             "account_currency": profile["account_currency"]}
@@ -370,7 +374,13 @@ def run(signal_bus: Path, dataset_root: Path, outdir: Path, cost_profiles: Optio
             raise ValueError(f"Missing cost profile for {symbol}")
         if sig.get("dataset_sha256") and sig["dataset_sha256"] != dataset_meta[key]["dataset_sha256"]:
             raise ValueError("OOS dataset digest mismatch")
-        result = simulate_feedback(sig, candles, cost_profiles[symbol] if cost_profiles is not None else None)
+        try:
+            result = simulate_feedback(sig, candles, cost_profiles[symbol])
+        except RiskBudgetExceeded as exc:
+            feedback_rows.append(dict({**sig, **dataset_meta[key]}, paper_result="RISK_REJECTED",
+                                      feedback_status="REJECTED_RISK", rejection_reason=str(exc),
+                                      learning_eligible=False))
+            continue
         row = dict(sig)
         row.update(result)
         row.update(dataset_meta.get(key, {}))
@@ -435,6 +445,7 @@ def run(signal_bus: Path, dataset_root: Path, outdir: Path, cost_profiles: Optio
         "signal_bus": str(signal_bus),
         "signals_loaded": len(signals),
         "signals_evaluated": len(evaluated),
+        "signals_rejected_risk": sum(x.get("feedback_status") == "REJECTED_RISK" for x in feedback_rows),
         "wins": len(wins),
         "losses": len(losses),
         "win_rate": round(len(wins) / len(evaluated), 6) if evaluated else 0,
