@@ -372,6 +372,18 @@ def classify_event_views(event: Dict, context: Optional[Dict], regime: Dict) -> 
     }
 
 
+def paper_permission_for_score(score: float) -> str:
+    """Classify a causal context score; never creates an order or risk permission."""
+    value = float(score)
+    if not math.isfinite(value):
+        raise ValueError("Nonfinite causal context score")
+    if value >= 70:
+        return "PAPER_CANDIDATE_ALLOWED"
+    if value < 55:
+        return "BLOCK_LOW_CONTEXT_SCORE"
+    return "OBSERVE_ONLY"
+
+
 def build_xray_router(events_path: Path, context_path: Path, dataset_root: Path, outdir: Path, max_events: int = 50000) -> Dict:
     outdir.mkdir(parents=True, exist_ok=True)
 
@@ -412,11 +424,7 @@ def build_xray_router(events_path: Path, context_path: Path, dataset_root: Path,
         router = views["router"]
         score = views["context_score"]
 
-        permission = "PAPER_CANDIDATE_ALLOWED" if score >= 70 else "OBSERVE_ONLY"
-        if score < 55:
-            permission = "BLOCK_LOW_CONTEXT_SCORE"
-
-        permission = "OBSERVE_ONLY"  # post-event context is retrospective
+        permission = paper_permission_for_score(score)
         row = {
             "symbol": symbol,
             "timeframe": tf,
@@ -442,7 +450,7 @@ def build_xray_router(events_path: Path, context_path: Path, dataset_root: Path,
             "mode": MODE,
             "real_orders": REAL_ORDERS,
             "ftmo_real": FTMO_REAL,
-            "warning": "ROUTER_OUTPUT_IS_NOT_TRADE_ORDER",
+            "warning": "PAPER_CANDIDATE_IS_NOT_TRADE_ORDER_OR_RISK_AUTHORIZATION",
         }
 
         for k in ["sma20", "sma50", "sma100", "atr14", "rsi14", "distance_to_sma20_atr", "spread_sma20_sma50_atr"]:
