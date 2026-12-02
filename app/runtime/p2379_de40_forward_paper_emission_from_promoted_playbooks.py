@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import hashlib
 from pathlib import Path
 from typing import Dict, List
 
@@ -63,17 +64,22 @@ def risk_tier(row: Dict) -> str:
 
 
 def create_signal(row: Dict, source_type: str, idx: int) -> Dict:
+    symbol = str(row.get("symbol", "")).strip()
+    if not symbol or not str(row.get("timeframe", "")).strip():
+        raise ValueError("Missing instrument identity")
     direction = infer_direction(row.get("footprint", row.get("event_type", "")), row.get("regime", ""))
     tier = risk_tier(row)
 
     rr = fnum(row.get("avg_rr_possible_proxy"), 2.0)
     rr_policy = "RR_5_INSTITUTIONAL" if rr >= 5 else "RR_3_PRIORITY" if rr >= 3 else "RR_2_STANDARD"
 
-    signal_status = "PAPER_SIGNAL_READY" if direction != "NO_DIRECTION" and tier != "OBSERVATION_PAPER" else "PAPER_OBSERVE_ONLY"
+    # No trusted walk-forward evidence adapter is integrated yet.
+    signal_status = "PAPER_OBSERVE_ONLY"
+    identity = [source_type, symbol, row.get("timeframe"), row.get("session"), row.get("regime"), row.get("lifecycle"), row.get("footprint", row.get("event_type")), row.get("family", row.get("recommended_families")), row.get("sequence_id")]
 
     return {
-        "signal_id": f"P2379_{source_type}_{idx:06d}",
-        "symbol": "DE40",
+        "signal_id": "P2379_" + hashlib.sha256(json.dumps(identity, separators=(",", ":")).encode("utf-8")).hexdigest(),
+        "symbol": symbol,
         "mode": MODE,
         "real_orders": REAL_ORDERS,
         "ftmo_real": FTMO_REAL,
@@ -96,10 +102,10 @@ def create_signal(row: Dict, source_type: str, idx: int) -> Dict:
         "avg_mfe_atr": row.get("avg_mfe_atr", ""),
         "avg_mae_atr": row.get("avg_mae_atr", ""),
         "signal_status": signal_status,
-        "execution_permission": "PAPER_ONLY_FILE_SIGNAL",
+        "execution_permission": "DENIED_PENDING_WALK_FORWARD",
         "mt5_real_permission": "DENIED",
         "ftmo_real_permission": "DENIED",
-        "reason": "PROMOTED_CONTEXTUAL_PLAYBOOK_FORWARD_PAPER_CANDIDATE",
+        "reason": "WALK_FORWARD_EVIDENCE_REQUIRED",
         "warning": "THIS_IS_NOT_A_REAL_ORDER",
     }
 
@@ -165,8 +171,8 @@ def run(playbooks_path: Path, contexts_path: Path, sequences_path: Path, outdir:
             "ftmo_real_order": "FORBIDDEN",
             "live_execution": "FORBIDDEN",
         },
-        "status": "CERTIFIED",
-        "certification": "P2379_FORWARD_PAPER_EMISSION_CERTIFIED",
+        "status": "EXPERIMENTAL_ONLY",
+        "certification": "NOT_CERTIFIED",
         "next": "P2380_DE40_FORWARD_PAPER_FEEDBACK_LOOP_AND_PNL_TRACKING",
         "outputs": {k: str(v) for k, v in files.items()},
         "warning": "NO_REAL_ORDER_PERMISSION_CREATED",
