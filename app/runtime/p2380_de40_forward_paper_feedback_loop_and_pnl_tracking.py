@@ -57,6 +57,7 @@ def load_candles(path: Path, limit: Optional[int] = None) -> List[Dict]:
             "low": fnum(r.get("low")),
             "close": fnum(r.get("close")),
             "tick_volume": fnum(r.get("tick_volume", r.get("volume", 0))),
+            "spread_points": r.get("spread"),
         })
         if limit and len(out) >= limit:
             break
@@ -134,6 +135,24 @@ def execution_cost_r(profile: Dict, risk: float) -> float:
     return (values[0] + 2 * values[1] + values[2]) / risk
 
 
+def monetary_position(profile: Dict, risk: float) -> Dict:
+    # Tick value and risk budget must use the same account currency.
+    from decimal import Decimal, ROUND_FLOOR
+    keys = ("point", "tick_size", "tick_value", "risk_money", "volume_min", "volume_max", "volume_step")
+    vals = {k: Decimal(str(profile[k])) for k in keys}
+    if any(not v.is_finite() or v <= 0 for v in vals.values()) or not math.isfinite(risk) or risk <= 0:
+        raise ValueError("Invalid monetary contract")
+    if vals["volume_min"] > vals["volume_max"]:
+        raise ValueError("Invalid volume limits")
+    per_lot = Decimal(str(risk)) / vals["tick_size"] * vals["tick_value"]
+    cap = min(vals["risk_money"] / per_lot, vals["volume_max"])
+    lots = (cap / vals["volume_step"]).to_integral_value(rounding=ROUND_FLOOR) * vals["volume_step"]
+    if lots < vals["volume_min"]:
+        raise ValueError("Minimum lot exceeds risk budget")
+    return {"lots": float(lots), "risk_money_actual": float(lots * per_lot),
+            "account_currency": profile["account_currency"]}
+
+
 def simulate_feedback(signal: Dict, candles: List[Dict], cost_profile: Optional[Dict] = None) -> Dict:
     tf = signal.get("timeframe", "")
     direction = direction_mult(signal.get("direction", ""))
@@ -203,8 +222,19 @@ def simulate_feedback(signal: Dict, candles: List[Dict], cost_profile: Optional[
         result_r = max(-1.0, min(target_rr, move))
         result = "TIME_EXIT_WIN" if result_r > 0 else "TIME_EXIT_LOSS" if result_r < 0 else "TIME_EXIT_FLAT"
 
+    monetary = {}
+    if cost_profile is not None and "point" in cost_profile:
+        monetary = monetary_position(cost_profile, risk)
+        raw_spread = float(candles[idx]["spread_points"])
+        if not math.isfinite(raw_spread) or raw_spread < 0:
+            raise ValueError("Invalid RAW spread")
+        cost_profile = dict(cost_profile, spread=raw_spread * float(cost_profile["point"]))
     cost_r = execution_cost_r(cost_profile, risk) if cost_profile is not None else 0.0
+    if monetary:
+        monetary["net_pnl_money"] = (result_r - cost_r) * monetary["risk_money_actual"]
+        monetary["spread_source"] = "RAW_SIGNAL_BAR"
     return {
+        **monetary,
         "paper_result": result,
         "gross_r": round(result_r, 6),
         "cost_r": round(cost_r, 6),
