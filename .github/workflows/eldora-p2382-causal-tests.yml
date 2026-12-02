@@ -1,0 +1,48 @@
+name: P2382 causal regression
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/eldora-p2382-causal-tests.yml'
+      - 'app/runtime/p2382_de40_replay_after_loss_patch.py'
+jobs:
+  causal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python - <<'PY'
+          import runpy,tempfile,csv
+          from pathlib import Path
+          from datetime import datetime,timedelta,timezone
+          m=runpy.run_path('app/runtime/p2382_de40_replay_after_loss_patch.py')
+          t=datetime(2025,1,1,tzinfo=timezone.utc)
+          def row(i,f,r,end=None):
+              return dict(symbol='EURUSD',timeframe='M1',family=f,direction='BUY',dataset_sha256='a'*64,time=(t+timedelta(minutes=i)).isoformat(),entry_time=(t+timedelta(minutes=i+1)).isoformat(),observation_end=(t+timedelta(minutes=end if end is not None else i+2)).isoformat(),realized_r=r,feedback_status='EVALUATED',mode='PAPER_ONLY',real_orders='FORBIDDEN',cost_model_applied='True',learning_eligible='True')
+          with tempfile.TemporaryDirectory() as d:
+              p=Path(d)
+              rows=[row(i,'bad',-1) for i in range(20)]+[row(30,'bad',-1,110)]+[row(100+i,'bad',-1) for i in range(50)]+[row(150+i,'good',2 if i%2 else -1) for i in range(100)]
+              def run(rows):
+                  f=p/'feedback.csv'
+                  m['write_csv'](f,rows)
+                  return m['run'](f,p/'out',(t+timedelta(minutes=100)).isoformat())
+              x=run(rows)
+              assert x['train_count']==20 and x['future_count']==150
+              print('PASS temporal purge')
+              ledger=m['load_csv'](p/'out'/'paired_oos_ledger.csv')
+              assert len(ledger)==150 and sum(float(r['baseline_r'])<0 for r in ledger)==100 and sum(float(r['patched_r'])<0 for r in ledger)==50
+              print('PASS paired loss preservation')
+              assert x['improvement_observed'] and not x['promotion_authorized']
+              print('PASS improvement remains proposal')
+              y=run([dict(r,realized_r=2) if r['family']=='bad' and r['time']>=(t+timedelta(minutes=100)).isoformat() else r for r in rows])
+              assert not y['improvement_observed'] and y['blocked_rules']==x['blocked_rules']
+              print('PASS false improvement rejected; future outcomes do not change rules')
+              try:
+                  run(rows+[rows[-1]])
+              except ValueError:
+                  print('PASS duplicate rejected')
+              else:
+                  raise AssertionError('duplicate accepted')
+          PY
