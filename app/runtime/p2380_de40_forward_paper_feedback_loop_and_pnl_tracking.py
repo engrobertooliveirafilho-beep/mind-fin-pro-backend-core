@@ -298,6 +298,15 @@ def run(signal_bus: Path, dataset_root: Path, outdir: Path, cost_profiles: Optio
     outdir.mkdir(parents=True, exist_ok=True)
 
     signals = load_csv(signal_bus)
+    if cost_profiles is None:
+        raise ValueError("Explicit instrument cost profiles required")
+    for symbol in {identity(sig)[0] for sig in signals}:
+        if symbol not in cost_profiles:
+            raise ValueError(f"Missing cost profile for {symbol}")
+        execution_cost_r(cost_profiles[symbol], 1.0)
+    for sig in signals:
+        if sig.get("mode") != MODE or sig.get("real_orders") != REAL_ORDERS:
+            raise ValueError("PAPER authority required")
     dataset_cache = {}
     dataset_meta = {}
     feedback_rows = []
@@ -326,6 +335,8 @@ def run(signal_bus: Path, dataset_root: Path, outdir: Path, cost_profiles: Optio
 
         if cost_profiles is not None and symbol not in cost_profiles:
             raise ValueError(f"Missing cost profile for {symbol}")
+        if sig.get("dataset_sha256") and sig["dataset_sha256"] != dataset_meta[key]["dataset_sha256"]:
+            raise ValueError("OOS dataset digest mismatch")
         result = simulate_feedback(sig, candles, cost_profiles[symbol] if cost_profiles is not None else None)
         row = dict(sig)
         row.update(result)
@@ -423,7 +434,7 @@ def main():
     p.add_argument("--signal-bus", required=True)
     p.add_argument("--dataset-root", required=True)
     p.add_argument("--outdir", required=True)
-    p.add_argument("--cost-profiles", type=Path)
+    p.add_argument("--cost-profiles", type=Path, required=True)
     args = p.parse_args()
 
     result = run(Path(args.signal_bus), Path(args.dataset_root), Path(args.outdir), json.loads(args.cost_profiles.read_text(encoding="utf-8")) if args.cost_profiles else None)
