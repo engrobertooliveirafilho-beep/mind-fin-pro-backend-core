@@ -23,9 +23,19 @@ class FunctionalIntegration(unittest.TestCase):
         "Requires audited local catalog"
     )
     def test_real_catalog_coverage(self):
+        catalog = json.loads(
+            pathlib.Path(os.environ["P11_DATASET_CATALOG"]).read_text(
+                encoding="utf-8"
+            )
+        )
+        expected_present = len({
+            (item["symbol"], item["timeframe"])
+            for item in catalog.get("datasets", [])
+            if item.get("structural_pass") is True
+        })
         s = coverage_summary(build_coverage_matrix())
         self.assertEqual(s["total_slots"],208)
-        self.assertEqual(s["dataset_present"],77)
+        self.assertEqual(s["dataset_present"],expected_present)
         self.assertEqual(s["certified"],0)
 
     def test_missing_catalog_fail_closed(self):
