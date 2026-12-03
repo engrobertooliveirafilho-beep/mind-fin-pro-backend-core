@@ -18,13 +18,13 @@ def _extract_validation_reports(cluster):
 def _committee_package():
     return {k: {"passed": False} for k in REQUIRED_EVIDENCE}
 
-def run_research_orchestrator(symbols=("TEST",), timeframes=("1m",), db_path="mind_trader/data/market.sqlite", limit=10):
+def run_research_orchestrator(symbols=("TEST",), timeframes=("1m",), db_path="mind_trader/data/market.sqlite", limit=10, dataset_ids=None, catalog_path="mind_trader/reports/P8.61_data_catalog.json", lineage_path="mind_trader/reports/P8.64_dataset_lineage.json"):
     run_id=str(uuid.uuid4())
     start=datetime.now(UTC).isoformat()
     append_audit_event("P8.44_RUN_START",{"run_id":run_id,"symbols":symbols,"timeframes":timeframes})
 
     genomes=generate_strategy_genomes(symbols=symbols,timeframes=timeframes)
-    cluster=massive_backtest_cluster(genomes,db_path=db_path,limit=limit)
+    cluster=massive_backtest_cluster(genomes,db_path=db_path,limit=limit,dataset_ids=dataset_ids,catalog_path=catalog_path,lineage_path=lineage_path)
     validation_reports=_extract_validation_reports(cluster)
     evolution=evolve_portfolio(validation_reports) if validation_reports else {"evaluated":0,"ranked":[],"decision":"NO_VALIDATION_REPORTS"}
 
@@ -38,6 +38,7 @@ def run_research_orchestrator(symbols=("TEST",), timeframes=("1m",), db_path="mi
         "end_ts":datetime.now(UTC).isoformat(),
         "symbols":list(symbols),
         "timeframes":list(timeframes),
+        "dataset_ids":dataset_ids or {},
         "genomes_total":len(genomes),
         "genomes_executed":cluster.get("executed",0),
         "genomes_tested":cluster.get("tested",0),
