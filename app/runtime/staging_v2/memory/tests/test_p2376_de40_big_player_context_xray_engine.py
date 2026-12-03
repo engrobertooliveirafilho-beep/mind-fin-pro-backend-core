@@ -55,3 +55,23 @@ def test_context_window_outputs_before_after():
     assert "post_mfe_atr" in ctx
     assert "post_mae_atr" in ctx
     assert ctx["reverse_engineering_label"].startswith("WHAT_HAPPENED")
+
+
+def test_multiaset_dataset_discovery_uses_exact_symbol_and_timeframe(tmp_path):
+    from app.runtime.p2376_de40_big_player_context_xray_engine import available_datasets, dataset_for_tf
+    for name in ("MT5_EURUSD_M5_raw.csv", "MT5_GBPUSD_H1_raw.csv", "MT5_EURUSD_M2_raw.csv"):
+        (tmp_path / name).write_text("time,open,high,low,close\\n2026-01-01 00:00,1,2,0.5,1.5\\n", encoding="utf-8")
+    found = available_datasets(tmp_path)
+    assert {(symbol, timeframe) for symbol, timeframe, _ in found} == {("EURUSD", "M5"), ("GBPUSD", "H1")}
+    assert dataset_for_tf(tmp_path, "M5", "EURUSD").name == "MT5_EURUSD_M5_raw.csv"
+
+
+def test_multiaset_dataset_discovery_rejects_ambiguous_exact_identity(tmp_path):
+    from app.runtime.p2376_de40_big_player_context_xray_engine import dataset_for_tf
+    (tmp_path / "one").mkdir()
+    (tmp_path / "two").mkdir()
+    for folder in ("one", "two"):
+        (tmp_path / folder / "MT5_EURUSD_M5_raw.csv").write_text("time,open,high,low,close\\n", encoding="utf-8")
+    import pytest
+    with pytest.raises(ValueError, match="Expected exactly one RAW dataset"):
+        dataset_for_tf(tmp_path, "M5", "EURUSD")

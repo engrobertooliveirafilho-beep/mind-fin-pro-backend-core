@@ -1,0 +1,51 @@
+name: P2380 targeted monetary tests
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/eldora-p2380-monetary-tests.yml'
+      - 'app/runtime/p2380_de40_forward_paper_feedback_loop_and_pnl_tracking.py'
+jobs:
+  monetary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Targeted monetary regression
+        run: |
+          python - <<'PY'
+          import runpy, tempfile, csv, hashlib
+          from pathlib import Path
+          m=runpy.run_path('app/runtime/p2380_de40_forward_paper_feedback_loop_and_pnl_tracking.py')
+          p=dict(point=.01,tick_size=.01,tick_value=1,risk_money=100,volume_min=.1,volume_max=100,volume_step=.1,account_currency='USD',spread=.1,slippage_per_side=.05,commission_round_trip_price=.1)
+          x=m['monetary_position'](p,1)
+          assert x['lots']==.7 and x['risk_money_including_costs']<=100, x
+          print('PASS cost-inclusive sizing')
+          try:
+              m['monetary_position'](dict(p,risk_money=1),1)
+          except m['RiskBudgetExceeded']:
+              print('PASS minimum lot rejection')
+          else:
+              raise AssertionError('expected risk rejection')
+          with tempfile.TemporaryDirectory() as d:
+              root=Path(d)
+              raw=root/'MT5_EURUSD_M1_raw.csv'
+              with raw.open('w') as f:
+                  f.write('time,open,high,low,close,spread\n')
+                  for i in range(100):
+                      f.write(f'{i},100,100.5,99.5,100,10\n')
+              candles=m['load_candles'](raw)
+              assert candles[20]['spread_points']=='10'
+              print('PASS RAW spread retention')
+              sig=dict(symbol='EURUSD',timeframe='M1',time='20',direction='BUY',mode='PAPER_ONLY',real_orders='FORBIDDEN',dataset_sha256=hashlib.sha256(raw.read_bytes()).hexdigest())
+              x=m['simulate_feedback'](sig,candles,p)
+              assert x['spread_source']=='RAW_SIGNAL_BAR' and abs(x['cost_r']-.3)<1e-6 and abs(x['net_pnl_money']+21)<1e-6,x
+              print('PASS monetary net PNL')
+              bus=root/'bus.csv'
+              with bus.open('w') as f:
+                  w=csv.DictWriter(f,fieldnames=list(sig));w.writeheader();w.writerow(sig);w.writerow(dict(sig,time='21'))
+              result=m['run'](bus,root,root/'out',{'EURUSD':dict(p,risk_money=1)})
+              assert result['signals_rejected_risk']==2 and result['signals_evaluated']==0,result
+              print('PASS batch risk rejection continuity')
+          PY
