@@ -63,6 +63,26 @@ class ExecutionGateway:
             )
         )
 
+    def mark_position(self, mode, order_id):
+        """Mark an open PAPER position through the authoritative SQLite session."""
+        if mode != "PAPER":
+            return {
+                "decision": "BLOCK_NON_PAPER_POSITION_MANAGEMENT",
+                "production": "BLOCKED",
+                "live": "FORBIDDEN",
+            }
+        return self.paper.mark_position(order_id)
+
+    def settle_position(self, mode, order_id):
+        """Settle an open PAPER position using the session's verified quote source."""
+        if mode != "PAPER":
+            return {
+                "decision": "BLOCK_NON_PAPER_POSITION_MANAGEMENT",
+                "production": "BLOCKED",
+                "live": "FORBIDDEN",
+            }
+        return self.paper.settle_position(order_id)
+
     def _submit_original(self, mode, trade_dict, regime_report, genome):
         def record(event,path):
             if mode == "PAPER":
