@@ -189,8 +189,10 @@ def test_gateway_owns_complete_paper_position_lifecycle(tmp_path):
     )
     assert opened["decision"] == "ACCEPT_SIMULATED_ORDER"
     assert "monetary_contract" in opened
+    state["now"] += timedelta(seconds=1)
     assert gateway.mark_position("PAPER", "gateway-order-1")["decision"] == "POSITION_MARKED"
 
+    state["now"] += timedelta(seconds=1)
     state["mid"] = 1.11
     settled = gateway.settle_position("PAPER", "gateway-order-1")
     assert settled["decision"] == "POSITION_SETTLED"
