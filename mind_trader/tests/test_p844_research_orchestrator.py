@@ -49,4 +49,5 @@ def test_genome_backtest_blocks_when_only_aggregate_metrics_exist(monkeypatch):
     genome={"genome_id":"test-genome","strategy_type":"SMA_CROSS","symbol":"TEST","timeframe":"1m","params":{"fast":9,"slow":21}}
     result=massive_cluster.run_genome_backtest(genome)
     assert result["status"] == "BLOCKED_NO_ACTUAL_TRADES"
-    assert result["validation"] if "validation" in result else True
+    assert "validation" not in result
+    assert "NO_CLOSED_TRADE_ROWS" in result["reason"]
