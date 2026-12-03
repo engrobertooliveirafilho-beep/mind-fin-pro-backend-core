@@ -97,7 +97,7 @@ def test_negative_risk_blocks(tmp_path):
 
 def test_bool_trade_count_blocks(tmp_path):
     t = trade(); t["daily_trades"] = True
-    assert audit_rule_application(t, verified_config(), str(tmp_path/"audit.json"))["decision"] == "BLOCK_FTMO_SIMULATION"
+    assert audit_rule_application(t, verified_config(tmp_path), str(tmp_path/"audit.json"))["decision"] == "BLOCK_FTMO_SIMULATION"
 
 def test_invalid_config_never_allows_trade(tmp_path):
     r = audit_rule_application(trade(), default_ftmo_config(), str(tmp_path/"audit.json"))
