@@ -25,7 +25,7 @@ class PaperTradingSessionManager:
         event["event_id"]=str(uuid.uuid4())
         event["ts"]=_now()
         with open(self.ledger_path,"a",encoding="utf-8") as f:
-            f.write(json.dumps(event,ensure_ascii=False,allow_nan=False)+"\\n")
+            f.write(json.dumps(event,ensure_ascii=False,allow_nan=False)+"\n")
         return event
 
     def open_session(self, account_id="PAPER_FTMO_SIM"):
