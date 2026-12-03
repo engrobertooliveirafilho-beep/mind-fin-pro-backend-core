@@ -72,8 +72,8 @@ def test_allow_deny_symbol_conflict_blocks(tmp_path):
     c = verified_config(tmp_path); c["restricted_symbols"] = ["EURUSD"]
     assert validate_ftmo_config(c)["reason"] == "SYMBOL_ALLOW_DENY_CONFLICT"
 
-def test_duplicate_symbols_block():
-    c = verified_config(); c["allowed_symbols"] = ["EURUSD","EURUSD"]
+def test_duplicate_symbols_block(tmp_path):
+    c = verified_config(tmp_path); c["allowed_symbols"] = ["EURUSD","EURUSD"]
     assert validate_ftmo_config(c)["reason"] == "DUPLICATE_LIST_VALUE"
 
 def test_bad_session_blocks(tmp_path):
@@ -93,7 +93,7 @@ def test_invalid_trade_risk_blocks(tmp_path, bad):
 
 def test_negative_risk_blocks(tmp_path):
     t = trade(); t["risk_amount"] = -1
-    assert audit_rule_application(t, verified_config(), str(tmp_path/"audit.json"))["decision"] == "BLOCK_FTMO_SIMULATION"
+    assert audit_rule_application(t, verified_config(tmp_path), str(tmp_path/"audit.json"))["decision"] == "BLOCK_FTMO_SIMULATION"
 
 def test_bool_trade_count_blocks(tmp_path):
     t = trade(); t["daily_trades"] = True
