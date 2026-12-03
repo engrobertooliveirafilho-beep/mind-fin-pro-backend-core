@@ -32,6 +32,13 @@ def run_research_orchestrator(symbols=("TEST",), timeframes=("1m",), db_path="mi
     snapshot=institutional_snapshot(test_count=101)
     ledger_state=verify_ledger()
 
+    if cluster.get("executed",0)>0 and cluster.get("blocked",0)==cluster.get("executed",0):
+        run_decision="RESEARCH_ORCHESTRATION_BLOCKED"
+    elif cluster.get("blocked",0)>0 or cluster.get("failed",0)>0:
+        run_decision="RESEARCH_ORCHESTRATION_COMPLETED_WITH_BLOCKS"
+    else:
+        run_decision="RESEARCH_ORCHESTRATION_COMPLETE"
+
     report={
         "run_id":run_id,
         "start_ts":start,
@@ -50,7 +57,7 @@ def run_research_orchestrator(symbols=("TEST",), timeframes=("1m",), db_path="mi
         "committee":committee,
         "snapshot":snapshot,
         "ledger_state":ledger_state,
-        "decision":"RESEARCH_ORCHESTRATION_COMPLETE",
+        "decision":run_decision,
         "production":"BLOCKED",
         "live":"FORBIDDEN",
         "edge_claim":"NONE"
