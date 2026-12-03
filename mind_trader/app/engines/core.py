@@ -1,6 +1,6 @@
 from dataclasses import dataclass, asdict
 from datetime import datetime, UTC
-import json, uuid, os
+import json, uuid, os, math
 
 @dataclass
 class FTMOConfig:
@@ -45,7 +45,9 @@ class Ledger:
 class RiskGuardian:
     def validate(self, trade):
         if trade.stop is None: return False, "NO_STOP_BLOCKED"
-        if trade.risk_amount <= 0: return False, "INVALID_RISK"
+        risk_amount = trade.risk_amount
+        if type(risk_amount) not in (int, float) or not math.isfinite(risk_amount) or risk_amount <= 0:
+            return False, "INVALID_RISK_AMOUNT"
         if trade.entry == trade.stop: return False, "ZERO_STOP_DISTANCE"
         return True, "RISK_OK"
 
