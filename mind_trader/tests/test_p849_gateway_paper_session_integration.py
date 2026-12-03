@@ -83,3 +83,14 @@ def test_paper_session_audit_ledger_remains_valid_jsonl(tmp_path):
     assert len(lines) == 2
     import json
     assert [json.loads(line)["type"] for line in lines] == ["SESSION_OPENED", "TRADE_RESULT"]
+
+def test_gateway_replay_blocks_nonfinite_risk_amount(tmp_path):
+    g=gateway(tmp_path)
+    for amount in (0, -1, True, float("nan"), float("inf")):
+        invalid_trade=trade()
+        invalid_trade["risk_amount"]=amount
+        r=g.submit_order("REPLAY",invalid_trade,regime(),genome())
+        assert r["decision"] == "REJECT_ORDER"
+        risk_check=next(check for check in r["checks"] if check["layer"] == "RISK")
+        assert risk_check["ok"] is False
+        assert risk_check["reason"] == "INVALID_RISK_AMOUNT"
