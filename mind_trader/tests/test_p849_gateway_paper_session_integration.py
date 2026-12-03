@@ -1,6 +1,7 @@
 from pathlib import Path
 from mind_trader.app.execution.gateway import ExecutionGateway
-from mind_trader.app.risk.ftmo_ruleset import save_default_ftmo_config
+import json
+from mind_trader.app.risk.ftmo_ruleset import default_ftmo_config
 
 def trade():
     return {"symbol":"WIN","strategy_id":"S1","entry":100,"stop":98,"target":104,"risk_amount":500,"open_risk":0,"daily_pnl":0,"total_pnl":0,"daily_trades":1,"loss_streak":0}
@@ -13,7 +14,14 @@ def genome():
 
 def gateway(tmp_path):
     cfg=tmp_path/"ftmo.json"
-    save_default_ftmo_config(str(cfg))
+    config=default_ftmo_config()
+    config.update(
+        rules_verified=True, rules_source="TEST FIXTURE ONLY",
+        rules_verified_at="2026-12-03T09:00:00Z", rules_evidence_sha256="a"*64,
+        costs_verified=True, costs_source="TEST FIXTURE ONLY",
+        costs_verified_at="2026-12-03T10:00:00Z", costs_evidence_sha256="b"*64,
+    )
+    cfg.write_text(json.dumps(config), encoding="utf-8")
     g=ExecutionGateway(str(tmp_path/"exec.jsonl"),str(cfg),str(tmp_path/"session.json"),str(tmp_path/"day.jsonl"))
     return g
 
