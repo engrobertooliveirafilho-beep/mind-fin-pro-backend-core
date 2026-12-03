@@ -118,3 +118,87 @@ def test_mark_rollback_and_invalid_input(session,monkeypatch):
     with pytest.raises(RuntimeError,match="mark rollback"):
         s.mark_position("order-1")
     assert reopen().daily_summary()["floating_pnl"] == before
+
+
+def gateway_session(tmp_path):
+    from mind_trader.app.execution.gateway import ExecutionGateway
+
+    cfg = default_ftmo_config()
+    cfg.update(spread=0.0002, slippage=0.0001, commission=1.0)
+    config_path = tmp_path / "gateway_ftmo.json"
+    config_path.write_text(json.dumps(cfg))
+
+    gateway = ExecutionGateway(
+        ledger_path=tmp_path / "gateway_execution.jsonl",
+        ftmo_config_path=config_path,
+        paper_session_path=tmp_path / "gateway_session.json",
+        paper_day_ledger_path=tmp_path / "gateway_day.jsonl",
+        paper_broker_ledger_path=tmp_path / "gateway_broker.jsonl",
+    )
+    assert gateway.paper.open_session()["decision"] == "SESSION_OPENED"
+
+    state = {"mid": 1.11}
+
+    def quote(symbol, target):
+        assert symbol == "EURUSD"
+        return dict(
+            symbol=symbol,
+            bid=state["mid"] - 0.0001,
+            ask=state["mid"] + 0.0001,
+            quote_epoch_ms=target - 1,
+            age_ms=1,
+            paper_only=True,
+        )
+
+    gateway.paper._quote_provider = quote
+
+    def simulated_submit(mode, payload, regime_report, genome):
+        return dict(
+            decision="ACCEPT_SIMULATED_ORDER",
+            ts=gateway.paper._timestamp(),
+            paper_broker=dict(
+                fill=simulate_fill(
+                    payload, cfg["spread"], cfg["slippage"], cfg["commission"]
+                )
+            ),
+        )
+
+    gateway._submit_original = simulated_submit
+    return gateway, state, cfg
+
+
+def test_gateway_owns_complete_paper_position_lifecycle(tmp_path):
+    gateway, state, _ = gateway_session(tmp_path)
+    trade = dict(
+        order_id="gateway-order-1",
+        symbol="EURUSD",
+        side="BUY",
+        entry=1.1,
+        stop=1.09,
+        target=1.12,
+        risk_amount=200,
+        volume_lots=0.1,
+        strategy_id="TEST_SPECIALIST",
+    )
+
+    opened = gateway.submit_order(
+        "PAPER", trade, {"regime": "TREND"}, {"genome_id": "TEST_GENOME"}
+    )
+    assert opened["decision"] == "ACCEPT_SIMULATED_ORDER"
+    assert "monetary_contract" in opened
+    assert gateway.mark_position("PAPER", "gateway-order-1")["decision"] == "POSITION_MARKED"
+
+    state["mid"] = 1.11
+    settled = gateway.settle_position("PAPER", "gateway-order-1")
+    assert settled["decision"] == "POSITION_SETTLED"
+    assert settled["monetary_authority_verified"] is False
+    assert gateway.paper.exposure_summary()["active_orders"] == 0
+    assert gateway.paper.daily_summary()["daily_pnl"] == pytest.approx(settled["pnl"])
+    assert gateway.settle_position("PAPER", "gateway-order-1")["duplicate"] is True
+
+
+def test_gateway_blocks_non_paper_position_lifecycle(tmp_path):
+    gateway, _, _ = gateway_session(tmp_path)
+    assert gateway.mark_position("LIVE", "missing")["decision"] == "BLOCK_NON_PAPER_POSITION_MANAGEMENT"
+    assert gateway.settle_position("FTMO_REAL", "missing")["decision"] == "BLOCK_NON_PAPER_POSITION_MANAGEMENT"
+    assert gateway.paper.exposure_summary()["active_orders"] == 0
