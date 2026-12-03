@@ -93,7 +93,7 @@ def backtest_sma_cross(symbol,timeframe,fast=9,slow=21,initial_capital=100000,co
             cash+=pnl; trades.append({"entry":entry,"exit":exitp,"pnl":pnl,"ts":data[i]["ts"]}); pos=0
         equity.append(cash + ((price-entry) if pos else 0))
     m=metrics(equity,trades)
-    report={"symbol":symbol,"timeframe":timeframe,"strategy":"SMA_CROSS","params":{"fast":fast,"slow":slow,"cost_per_trade":cost_per_trade,"slippage_points":slippage_points},"metrics":m,"edge_claim":"NONE","decision":"RESEARCH_ONLY_NOT_PROMOTED"}
+    report={"symbol":symbol,"timeframe":timeframe,"strategy":"SMA_CROSS","params":{"fast":fast,"slow":slow,"cost_per_trade":cost_per_trade,"slippage_points":slippage_points},"metrics":m,"trades":trades,"edge_claim":"NONE","decision":"RESEARCH_ONLY_NOT_PROMOTED"}
     return report
 
 def walk_forward(symbol,timeframe,windows=3,db_path="mind_trader/data/market.sqlite"):
