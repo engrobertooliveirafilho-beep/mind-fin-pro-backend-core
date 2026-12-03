@@ -24,7 +24,7 @@ def ftmo_config_from_ruleset(config):
     return FTMOConfig(account_size=config["account_size"],profit_target=config["profit_target"],max_daily_loss=config["max_daily_loss"],max_total_loss=config["max_total_loss"],max_daily_trades=config["max_daily_trades"],allowed_symbols=tuple(config["allowed_symbols"]),restricted_symbols=tuple(config["restricted_symbols"]),restricted_news_events=config["restricted_news_events"])
 
 class ExecutionGateway:
-    def __init__(self, ledger_path="mind_trader/logs/P8.41_EXECUTION_LEDGER.jsonl", ftmo_config_path="mind_trader/config/ftmo_ruleset.json", paper_session_path="mind_trader/logs/P8.48_PAPER_SESSION.json", paper_day_ledger_path="mind_trader/logs/P8.48_PAPER_DAY_LEDGER.jsonl", paper_broker_ledger_path="mind_trader/logs/P8.95_PAPER_BROKER_LEDGER.jsonl"):
+    def __init__(self, ledger_path="mind_trader/logs/P8.41_EXECUTION_LEDGER.jsonl", ftmo_config_path="mind_trader/config/ftmo_ruleset.json", paper_session_path="mind_trader/logs/P8.48_PAPER_SESSION.json", paper_day_ledger_path="mind_trader/logs/P8.48_PAPER_DAY_LEDGER.jsonl", paper_broker_ledger_path="mind_trader/logs/P8.95_PAPER_BROKER_LEDGER.jsonl", *, paper_clock=None, paper_quote_provider=None):
         self.risk=RiskGuardian()
         cfg,val=load_ftmo_config(ftmo_config_path)
         self.ftmo_config_valid=val
@@ -32,7 +32,16 @@ class ExecutionGateway:
         self.ftmo=FTMOGuardian(ftmo_config_from_ruleset(cfg)) if cfg and val["valid"] else None
         self.adv=AdversarialValidationEngine()
         self.ledger_path=ledger_path
-        self.paper=PaperTradingSessionManager(paper_session_path,paper_day_ledger_path,ftmo_config_path)
+        if paper_clock is not None and not callable(paper_clock):
+            raise TypeError("INVALID_PAPER_CLOCK")
+        if paper_quote_provider is not None and not callable(paper_quote_provider):
+            raise TypeError("INVALID_PAPER_QUOTE_PROVIDER")
+        self.paper=PaperTradingSessionManager(
+            paper_session_path,paper_day_ledger_path,ftmo_config_path,
+            clock=paper_clock
+        )
+        if paper_quote_provider is not None:
+            self.paper._quote_provider=paper_quote_provider
         self.paper_broker_ledger_path=paper_broker_ledger_path
 
     def submit_order(self, mode, trade_dict, regime_report, genome):
