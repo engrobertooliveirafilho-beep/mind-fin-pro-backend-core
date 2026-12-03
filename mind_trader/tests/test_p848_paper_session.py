@@ -1,9 +1,18 @@
 from pathlib import Path
 from mind_trader.app.execution.paper_session import PaperTradingSessionManager
-from mind_trader.app.risk.ftmo_ruleset import save_default_ftmo_config
+import json
+from mind_trader.app.risk.ftmo_ruleset import default_ftmo_config, save_default_ftmo_config
 
 def mgr(tmp_path):
-    cfg=tmp_path/"ftmo.json"; save_default_ftmo_config(str(cfg))
+    cfg=tmp_path/"ftmo.json"
+    config=default_ftmo_config()
+    config.update(
+        rules_verified=True, rules_source="TEST FIXTURE ONLY",
+        rules_verified_at="2026-12-03T09:00:00Z", rules_evidence_sha256="a"*64,
+        costs_verified=True, costs_source="TEST FIXTURE ONLY",
+        costs_verified_at="2026-12-03T10:00:00Z", costs_evidence_sha256="b"*64,
+    )
+    cfg.write_text(json.dumps(config), encoding="utf-8")
     return PaperTradingSessionManager(str(tmp_path/"session.json"),str(tmp_path/"ledger.jsonl"),str(cfg))
 
 def test_open_session_requires_valid_config(tmp_path):
@@ -55,3 +64,11 @@ def test_ledger_written(tmp_path):
     m=mgr(tmp_path)
     m.open_session()
     assert Path(tmp_path/"ledger.jsonl").exists()
+
+def test_paper_session_blocks_unverified_default_template(tmp_path):
+    cfg=tmp_path/"ftmo-template.json"
+    save_default_ftmo_config(str(cfg))
+    manager=PaperTradingSessionManager(str(tmp_path/"template-session.json"),str(tmp_path/"template-ledger.jsonl"),str(cfg))
+    result=manager.open_session()
+    assert result["decision"] == "BLOCK_SESSION_INVALID_FTMO_CONFIG"
+    assert result["validation"]["reason"] == "FTMO_RULESET_NOT_VERIFIED"

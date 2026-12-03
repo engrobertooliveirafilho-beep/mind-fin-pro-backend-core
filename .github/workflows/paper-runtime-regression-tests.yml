@@ -13,6 +13,7 @@ on:
       - "mind_trader/tests/test_p844_research_orchestrator.py"
       - "mind_trader/tests/test_p828_market_core.py"
       - "mind_trader/tests/test_p844_research_orchestrator.py"
+      - "mind_trader/tests/test_ftmo_ruleset_failclosed.py"
       - "mind_trader/tests/test_p848_paper_session.py"
       - "mind_trader/tests/test_p849_gateway_paper_session_integration.py"
       - "mind_trader/tests/test_p895_paper_broker_adapter.py"
@@ -52,6 +53,7 @@ jobs:
           python -m pytest -q
           mind_trader/tests/test_p828_market_core.py
           mind_trader/tests/test_p844_research_orchestrator.py
+          mind_trader/tests/test_ftmo_ruleset_failclosed.py
           mind_trader/tests/test_p848_paper_session.py
           mind_trader/tests/test_p849_gateway_paper_session_integration.py
           mind_trader/tests/test_p895_paper_broker_adapter.py
