@@ -51,7 +51,7 @@ def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", datase
     ds=require_dataset_with_lineage(dataset_id,catalog_path,lineage_path)
     if not ds["allowed"]:
         return {"genome_id":genome.get("genome_id"),"status":"BLOCKED_DATASET_LINEAGE","dataset_lineage_check":ds,"production":"BLOCKED","edge_claim":"NONE"}
-    dataset=ds.get("dataset_lineage_check",{}).get("dataset_check",{}).get("dataset",{})
+    dataset=ds.get("dataset_check",{}).get("dataset",{})
     if dataset.get("symbol")!=genome.get("symbol") or dataset.get("timeframe")!=genome.get("timeframe"):
         return {"genome_id":genome.get("genome_id"),"status":"BLOCKED_DATASET_IDENTITY_MISMATCH","dataset_id":dataset_id,"production":"BLOCKED","edge_claim":"NONE"}
 
