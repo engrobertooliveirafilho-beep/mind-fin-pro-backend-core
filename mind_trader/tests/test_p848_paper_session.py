@@ -1,16 +1,27 @@
 from pathlib import Path
 from mind_trader.app.execution.paper_session import PaperTradingSessionManager
 import json
+import hashlib
 from mind_trader.app.risk.ftmo_ruleset import default_ftmo_config, save_default_ftmo_config
 
 def mgr(tmp_path):
     cfg=tmp_path/"ftmo.json"
     config=default_ftmo_config()
+    rules_path=tmp_path/"rules-test-fixture.txt"
+    costs_path=tmp_path/"costs-test-fixture.txt"
+    rules_bytes=b"TEST FIXTURE ONLY: official rules evidence bytes"
+    costs_bytes=b"TEST FIXTURE ONLY: broker costs evidence bytes"
+    rules_path.write_bytes(rules_bytes)
+    costs_path.write_bytes(costs_bytes)
     config.update(
         rules_verified=True, rules_source="TEST FIXTURE ONLY",
-        rules_verified_at="2026-12-03T09:00:00Z", rules_evidence_sha256="a"*64,
+        rules_verified_at="2026-12-03T09:00:00Z",
+        rules_evidence_sha256=hashlib.sha256(rules_bytes).hexdigest(),
+        rules_evidence_path=str(rules_path),
         costs_verified=True, costs_source="TEST FIXTURE ONLY",
-        costs_verified_at="2026-12-03T10:00:00Z", costs_evidence_sha256="b"*64,
+        costs_verified_at="2026-12-03T10:00:00Z",
+        costs_evidence_sha256=hashlib.sha256(costs_bytes).hexdigest(),
+        costs_evidence_path=str(costs_path),
     )
     cfg.write_text(json.dumps(config), encoding="utf-8")
     return PaperTradingSessionManager(str(tmp_path/"session.json"),str(tmp_path/"ledger.jsonl"),str(cfg))
