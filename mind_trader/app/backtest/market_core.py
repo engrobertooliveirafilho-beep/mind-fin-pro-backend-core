@@ -63,7 +63,11 @@ def sma(vals,n):
     return [None if i+1<n else sum(vals[i+1-n:i+1])/n for i in range(len(vals))]
 
 def metrics(equity, trades):
-    if not trades: return {"trades":0,"net_profit":0,"max_drawdown":0,"profit_factor":0,"expectancy":0,"win_rate":0}
+    if not trades:
+        peak=equity[0] if equity else 0; dd=0
+        for v in equity:
+            peak=max(peak,v); dd=max(dd,peak-v)
+        return {"trades":0,"net_profit":0,"max_drawdown":dd,"profit_factor":0,"expectancy":0,"win_rate":0}
     pnl=[t["pnl"] for t in trades]
     wins=[x for x in pnl if x>0]; losses=[x for x in pnl if x<0]
     peak=equity[0]; dd=0
