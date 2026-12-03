@@ -128,16 +128,10 @@ def gateway_session(tmp_path):
     config_path = tmp_path / "gateway_ftmo.json"
     config_path.write_text(json.dumps(cfg))
 
-    gateway = ExecutionGateway(
-        ledger_path=tmp_path / "gateway_execution.jsonl",
-        ftmo_config_path=config_path,
-        paper_session_path=tmp_path / "gateway_session.json",
-        paper_day_ledger_path=tmp_path / "gateway_day.jsonl",
-        paper_broker_ledger_path=tmp_path / "gateway_broker.jsonl",
-    )
-    assert gateway.paper.open_session()["decision"] == "SESSION_OPENED"
+    state = {"mid": 1.11, "now": datetime(2026, 12, 1, 12, tzinfo=UTC)}
 
-    state = {"mid": 1.11}
+    def clock():
+        return state["now"]
 
     def quote(symbol, target):
         assert symbol == "EURUSD"
@@ -150,7 +144,16 @@ def gateway_session(tmp_path):
             paper_only=True,
         )
 
-    gateway.paper._quote_provider = quote
+    gateway = ExecutionGateway(
+        ledger_path=tmp_path / "gateway_execution.jsonl",
+        ftmo_config_path=config_path,
+        paper_session_path=tmp_path / "gateway_session.json",
+        paper_day_ledger_path=tmp_path / "gateway_day.jsonl",
+        paper_broker_ledger_path=tmp_path / "gateway_broker.jsonl",
+        paper_clock=clock,
+        paper_quote_provider=quote,
+    )
+    assert gateway.paper.open_session()["decision"] == "SESSION_OPENED"
 
     def simulated_submit(mode, payload, regime_report, genome):
         return dict(
