@@ -1,4 +1,4 @@
-import json, uuid
+import json, uuid, math
 from pathlib import Path
 from datetime import datetime, UTC
 from mind_trader.app.risk.ftmo_ruleset import load_ftmo_config
@@ -25,7 +25,7 @@ class PaperTradingSessionManager:
         event["event_id"]=str(uuid.uuid4())
         event["ts"]=_now()
         with open(self.ledger_path,"a",encoding="utf-8") as f:
-            f.write(json.dumps(event,ensure_ascii=False)+"\n")
+            f.write(json.dumps(event,ensure_ascii=False,allow_nan=False)+"\\n")
         return event
 
     def open_session(self, account_id="PAPER_FTMO_SIM"):
@@ -67,6 +67,8 @@ class PaperTradingSessionManager:
         return {"decision":"SESSION_CLOSED","session":s,"production":"BLOCKED"}
 
     def pre_trade_check(self, risk_amount):
+        if type(risk_amount) not in (int, float) or not math.isfinite(risk_amount) or risk_amount <= 0:
+            return {"allowed":False,"decision":"BLOCK_INVALID_RISK_AMOUNT","production":"BLOCKED"}
         s=self._read_session()
         if not s: return {"allowed":False,"decision":"BLOCK_NO_SESSION","production":"BLOCKED"}
         if s.get("status")!="OPEN": return {"allowed":False,"decision":"BLOCK_SESSION_CLOSED","production":"BLOCKED"}
@@ -78,6 +80,8 @@ class PaperTradingSessionManager:
         s=self._read_session()
         if not s or s.get("status")!="OPEN":
             return {"decision":"BLOCK_RECORD_NO_OPEN_SESSION","production":"BLOCKED"}
+        if type(pnl) not in (int, float) or not math.isfinite(pnl):
+            return {"decision":"BLOCK_INVALID_TRADE_PNL","production":"BLOCKED"}
         s["trades"] += 1
         s["daily_pnl"] += float(pnl)
         s["loss_streak"] = s["loss_streak"] + 1 if pnl < 0 else 0
