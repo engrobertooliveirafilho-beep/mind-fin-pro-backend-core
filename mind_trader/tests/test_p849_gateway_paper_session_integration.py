@@ -50,3 +50,33 @@ def test_gateway_paper_daily_loss_blocks(tmp_path):
     r=g.submit_order("PAPER",t,regime(),genome())
     assert r["decision"]=="BLOCKED_PAPER_SESSION"
     assert r["session_check"]["decision"]=="BLOCK_DAILY_LOSS_LIMIT"
+
+def test_gateway_blocks_nonpositive_or_nonfinite_risk_amount(tmp_path):
+    g=gateway(tmp_path)
+    g.paper.open_session()
+    for amount in (0, -1, True, float("nan"), float("inf")):
+        r=g.paper.pre_trade_check(amount)
+        assert r["allowed"] is False
+        assert r["decision"] == "BLOCK_INVALID_RISK_AMOUNT"
+
+
+def test_record_trade_result_rejects_nonfinite_pnl_without_mutation(tmp_path):
+    g=gateway(tmp_path)
+    g.paper.open_session()
+    before=g.paper.daily_summary()
+    for pnl in (float("nan"), float("inf"), True):
+        r=g.paper.record_trade_result(pnl)
+        assert r["decision"] == "BLOCK_INVALID_TRADE_PNL"
+    after=g.paper.daily_summary()
+    assert after["trades"] == before["trades"] == 0
+    assert after["daily_pnl"] == before["daily_pnl"] == 0.0
+
+
+def test_paper_session_audit_ledger_remains_valid_jsonl(tmp_path):
+    g=gateway(tmp_path)
+    g.paper.open_session()
+    assert g.paper.record_trade_result(25.0)["decision"] == "TRADE_RECORDED"
+    lines=(tmp_path/"day.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 2
+    import json
+    assert [json.loads(line)["type"] for line in lines] == ["SESSION_OPENED", "TRADE_RESULT"]
