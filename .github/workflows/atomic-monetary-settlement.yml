@@ -1,0 +1,32 @@
+name: PAPER monetary settlement
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/atomic-monetary-settlement.yml'
+      - 'mind_trader/app/execution/**'
+      - 'mind_trader/tests/test_atomic_monetary_settlement.py'
+      - 'mind_trader/tests/test_mt5_tick_authority.py'
+      - 'mind_trader/tests/fixtures/ger40_ticks.dat'
+  push:
+    branches:
+      - engineering/eldora-paper-sqlite-20261201
+    paths:
+      - '.github/workflows/atomic-monetary-settlement.yml'
+      - 'mind_trader/app/execution/**'
+      - 'mind_trader/tests/test_atomic_monetary_settlement.py'
+      - 'mind_trader/tests/test_mt5_tick_authority.py'
+      - 'mind_trader/tests/fixtures/ger40_ticks.dat'
+permissions:
+  contents: read
+jobs:
+  settlement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pytest
+      - run: python -m pytest -q mind_trader/tests/test_mt5_tick_authority.py
+      - run: python -m pytest -q mind_trader/tests/test_atomic_monetary_settlement.py

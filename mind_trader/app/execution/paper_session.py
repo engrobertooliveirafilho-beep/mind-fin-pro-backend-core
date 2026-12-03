@@ -185,8 +185,12 @@ def _atomic(method):
 
 class _TransactionalPaperSession(PaperTradingSessionManager):
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, tick_archive_path=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self._quote_provider = None
+        if tick_archive_path is not None:
+            from mind_trader.app.execution.mt5_tick_authority import bind_ger40_archive
+            self._quote_provider = bind_ger40_archive(tick_archive_path)
         self.database_path = self.session_path.with_suffix(
             ".sqlite3"
         )
@@ -332,6 +336,8 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
         if not s or s["status"] != "OPEN":
             raise ValueError("NO_OPEN_SESSION")
 
+        if self._active_exposure(s["session_id"])[1]:
+            raise ValueError("POSITION_MARK_REQUIRED")
         s = self._advance(s)
         s["floating_pnl"] = float(pnl)
         self._write_session(s)
@@ -352,7 +358,7 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
                 if math.isfinite(open_risk) and open_risk >= 0:
                     open_risk += max(
                         0.0, -s.get("floating_pnl", 0.0)
-                    )
+                    ) + self._position_equity(s["session_id"])["floating_loss"]
 
         return super().pre_trade_check(
             risk_amount, open_risk
@@ -364,7 +370,11 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
         s = self._read_session()
 
         if s:
-            floating = s.get("floating_pnl", 0.0)
+            positions = self._position_equity(s["session_id"])
+            floating = s.get("floating_pnl", 0.0) + positions["floating_pnl"]
+            result.update(positions)
+            result["total_pnl"] = s["total_pnl"]
+            result["equity_pnl"] = s["total_pnl"] + floating
             result["floating_pnl"] = floating
             result["daily_equity_pnl"] = (
                 s["daily_pnl"] + floating
@@ -469,7 +479,48 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
         payload = dict(trade)
         payload.update(authority)
 
+        contract = None
+        if "volume_lots" in trade:
+            from decimal import Decimal
+            from mind_trader.app.backtest.causal_financial_authority import load_ftmo_contract_metadata, finite
+            try:
+                spec = load_ftmo_contract_metadata(
+                    "reports/evidence/FTMO_MONETARY_20261130/FTMO_CONTRACT_METADATA.json",
+                    symbol=trade["symbol"])
+                lots = Decimal(str(finite(trade["volume_lots"])))
+                lo, hi, step = (Decimal(str(spec[k])) for k in
+                                ("volume_min","volume_max","volume_step"))
+                if not lo <= lots <= hi or (lots-lo) % step or spec["profit_currency"] != "USD":
+                    raise ValueError("UNSUPPORTED_MONETARY_CONTRACT")
+                cfg, validation = load_ftmo_config(self.ftmo_config_path)
+                if not validation["valid"] or validation["hash"] != state["ftmo_config_hash"]:
+                    raise ValueError("CONFIG_CHANGED")
+                if lots > Decimal(str(finite(cfg["max_position_size"]))):
+                    raise ValueError("POSITION_SIZE_LIMIT")
+                from mind_trader.app.execution.paper_fill_model import simulate_fill
+                fill = simulate_fill(trade, cfg["spread"], cfg["slippage"], cfg["commission"])
+                if not fill["filled"]:
+                    raise ValueError("INVALID_FILL")
+                multiplier = lots * Decimal(str(spec["trade_contract_size"]))
+                costs = Decimal(str(fill["spread"]))/2 + Decimal(str(fill["slippage"]))
+                stop = Decimal(str(trade["stop"]))
+                stop_fill = stop-costs if fill["side"] == "BUY" else stop+costs
+                required = abs(Decimal(str(fill["fill_price"]))-stop_fill)*multiplier + 2*Decimal(str(fill["commission"]))
+                if stop_fill <= 0 or Decimal(str(risk)) < required:
+                    raise ValueError("INSUFFICIENT_RESERVED_RISK")
+                contract = dict(spec, volume_lots=str(lots), multiplier=str(multiplier),
+                                fill=fill, config_hash=validation["hash"])
+            except (ValueError, TypeError, KeyError, OSError, ArithmeticError):
+                self._connection.execute("DELETE FROM paper_orders WHERE order_id=?", (order_id,))
+                return reject("BLOCK_MONETARY_CONTRACT")
         result = execute(payload)
+        if contract is not None and result.get("decision") == "ACCEPT_SIMULATED_ORDER":
+            if result.get("paper_broker", {}).get("fill") != contract["fill"]:
+                raise ValueError("MONETARY_FILL_MISMATCH")
+            result["monetary_contract"] = contract
+        if contract is not None and result.get("decision") == "ACCEPT_SIMULATED_ORDER":
+            result["position_mark"] = self._calculate_position_mark(contract, contract["fill"]["requested_entry"])
+            result["position_mark"]["ts"] = self._timestamp()
         accepted = result.get("decision") == "ACCEPT_SIMULATED_ORDER"
         status = "FILLED" if accepted else "REJECTED"
 
@@ -493,7 +544,151 @@ class _TransactionalPaperSession(PaperTradingSessionManager):
         if not state:
             return {"open_risk":0,"active_orders":0}
         risk,count = self._active_exposure(state["session_id"])
-        return {"open_risk":risk,"active_orders":count}
+        return {"open_risk":risk,"active_orders":count, **self._position_equity(state["session_id"])}
+
+
+    def _verified_quote(self, contract, result):
+        if self._quote_provider is None:
+            raise ValueError("QUOTE_AUTHORITY_UNAVAILABLE")
+        now = datetime.fromisoformat(self._timestamp())
+        quote = self._quote_provider(contract["symbol"], int(now.timestamp()*1000))
+        previous = result.get("position_mark", {}).get("quote", {})
+        if quote["quote_epoch_ms"] < previous.get("quote_epoch_ms", 0):
+            raise ValueError("QUOTE_REGRESSION")
+        if quote["quote_epoch_ms"] < int(datetime.fromisoformat(result["ts"]).timestamp()*1000):
+            raise ValueError("QUOTE_BEFORE_POSITION")
+        return quote
+
+    def _calculate_position_mark(self, contract, mid, *, quote=None):
+        from decimal import Decimal
+        from mind_trader.app.backtest.causal_financial_authority import finite
+        price = Decimal(str(finite(mid)))
+        fill = contract["fill"]
+        direction = 1 if fill["side"] == "BUY" else -1
+        costs = Decimal(str(fill["spread"]))/2 + Decimal(str(fill["slippage"]))
+        exit_fill = price-direction*costs
+        if quote is not None:
+            exit_fill = Decimal(str(quote["bid"] if direction == 1 else quote["ask"])) - direction*Decimal(str(fill["slippage"]))
+        if price <= 0 or exit_fill <= 0:
+            raise ValueError("INVALID_MARK_PRICE")
+        multiplier = Decimal(contract["multiplier"])
+        gross = direction*(exit_fill-Decimal(str(fill["fill_price"])))*multiplier
+        commission = 2*Decimal(str(fill["commission"]))
+        return {"mid":str(price),"exit_fill":str(exit_fill),
+                "gross_pnl":str(gross),"commission":str(commission),
+                "pnl":finite(float(gross-commission)),
+                "notional":finite(float(price*multiplier))}
+
+    def _position_equity(self, session_id):
+        self._ensure_orders()
+        rows = self._connection.execute(
+            "SELECT order_id,result FROM paper_orders WHERE session_id=? AND status='FILLED'",
+            (session_id,)).fetchall()
+        marks = {}
+        unmarked = []
+        for order_id, raw in rows:
+            mark = json.loads(raw or "{}").get("position_mark")
+            if mark is None:
+                unmarked.append(order_id)
+            else:
+                marks[order_id] = mark
+        return {"position_marks":marks,"unmarked_orders":unmarked,
+                "floating_pnl":math.fsum(m["pnl"] for m in marks.values()),
+                "floating_loss":math.fsum(max(0,-m["pnl"]) for m in marks.values()),
+                "gross_notional":math.fsum(m["notional"] for m in marks.values()),
+                "equity_complete":not unmarked}
+
+    @_atomic
+    def mark_position(self, order_id, mid=None):
+        self._ensure_orders()
+        state = self._read_session()
+        row = self._connection.execute(
+            "SELECT session_id,status,result FROM paper_orders WHERE order_id=?",
+            (order_id,)).fetchone()
+        if not state or state["status"] != "OPEN" or not row or row[0] != state["session_id"] or row[1] != "FILLED":
+            return {"decision":"BLOCK_POSITION_STATE"}
+        result = json.loads(row[2])
+        contract = result.get("monetary_contract")
+        if not contract:
+            return {"decision":"BLOCK_LEGACY_MONETARY_CONTRACT"}
+        now = self._timestamp()
+        if result["ts"][:10] != now[:10]:
+            return {"decision":"BLOCK_ROLLOVER_AUTHORITY_REQUIRED"}
+        try:
+            if mid is not None:
+                return {"decision":"BLOCK_ARBITRARY_PRICE"}
+            quote = self._verified_quote(contract, result)
+            mark = self._calculate_position_mark(contract, (quote["bid"]+quote["ask"])/2, quote=quote)
+            mark["quote"] = quote
+        except (ValueError, TypeError, ArithmeticError):
+            return {"decision":"BLOCK_INVALID_MARK"}
+        self._advance(state)
+        mark["ts"] = now
+        result["position_mark"] = mark
+        self._connection.execute("UPDATE paper_orders SET result=? WHERE order_id=?",
+                                 (json.dumps(result,allow_nan=False),order_id))
+        return self._ledger({"type":"POSITION_MARK","decision":"POSITION_MARKED",
+                             "order_id":order_id,**mark,"production":"BLOCKED"})
+
+    @_atomic
+    def settle_position(self, order_id, exit_mid=None):
+        """Full same-currency intraday PAPER settlement; no caller PnL."""
+        from decimal import Decimal
+        from mind_trader.app.backtest.causal_financial_authority import finite
+        self._ensure_orders()
+        def reject(reason):
+            return self._ledger({"type":"SETTLEMENT_REJECTED","order_id":order_id,
+                                 "decision":reason,"production":"BLOCKED","live":"FORBIDDEN"})
+        if exit_mid is not None:
+            return reject("BLOCK_ARBITRARY_PRICE")
+        row = self._connection.execute(
+            "SELECT session_id,status,result FROM paper_orders WHERE order_id=?", (order_id,)).fetchone()
+        if not row:
+            return reject("BLOCK_UNKNOWN_POSITION")
+        result = json.loads(row[2] or "{}")
+        if row[1] == "SETTLED":
+            previous = result["settlement"]
+            return dict(previous, duplicate=True)
+        state = self._read_session()
+        if not state or state["status"] != "OPEN" or row[0] != state["session_id"] or row[1] != "FILLED":
+            return reject("BLOCK_POSITION_STATE")
+        contract = result.get("monetary_contract")
+        if not contract:
+            return reject("BLOCK_LEGACY_MONETARY_CONTRACT")
+        if state.get("floating_pnl",0) != 0:
+            return reject("BLOCK_UNALLOCATED_FLOATING_PNL")
+        if result["ts"][:10] != self._timestamp()[:10]:
+            return reject("BLOCK_ROLLOVER_AUTHORITY_REQUIRED")
+        try:
+            quote = self._verified_quote(contract, result)
+            price = Decimal(str((quote["bid"]+quote["ask"])/2))
+            mark = self._calculate_position_mark(contract, float(price), quote=quote)
+        except (ValueError, TypeError, ArithmeticError, KeyError):
+            return reject("BLOCK_QUOTE_AUTHORITY")
+        fill = contract["fill"]
+        direction = 1 if fill["side"] == "BUY" else -1
+        exit_fill = Decimal(mark["exit_fill"])
+        if exit_fill <= 0:
+            return reject("BLOCK_INVALID_EXIT")
+        gross = direction*(exit_fill-Decimal(str(fill["fill_price"])))*Decimal(contract["multiplier"])
+        commission = 2*Decimal(str(fill["commission"]))
+        pnl = finite(float(gross-commission))
+        state = self._advance(state)
+        state["daily_pnl"] += pnl
+        state["total_pnl"] += pnl
+        state["trades"] += 1
+        state["loss_streak"] = state["loss_streak"]+1 if pnl < 0 else 0
+        settlement = {"decision":"POSITION_SETTLED","order_id":order_id,
+                      "exit_mid":str(price),"exit_fill":str(exit_fill),"quote":quote,
+                      "gross_pnl":str(gross),"commission":str(commission),
+                      "swap":0,"pnl":pnl,"production":"BLOCKED","live":"FORBIDDEN",
+                      "monetary_authority_verified":False}
+        result["settlement"] = settlement
+        self._connection.execute("UPDATE paper_orders SET status='SETTLED',result=? WHERE order_id=?",
+                                 (json.dumps(result,allow_nan=False),order_id))
+        self._write_session(state)
+        self._ledger({"type":"POSITION_SETTLED",**settlement})
+        return settlement
 
 
 PaperTradingSessionManager = _TransactionalPaperSession
