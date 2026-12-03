@@ -55,9 +55,12 @@ def test_gateway_blocks_nonpositive_or_nonfinite_risk_amount(tmp_path):
     g=gateway(tmp_path)
     g.paper.open_session()
     for amount in (0, -1, True, float("nan"), float("inf")):
-        r=g.paper.pre_trade_check(amount)
-        assert r["allowed"] is False
-        assert r["decision"] == "BLOCK_INVALID_RISK_AMOUNT"
+        invalid_trade=trade()
+        invalid_trade["risk_amount"]=amount
+        r=g.submit_order("PAPER",invalid_trade,regime(),genome())
+        assert r["decision"] == "BLOCKED_PAPER_SESSION"
+        assert r["session_check"]["allowed"] is False
+        assert r["session_check"]["decision"] == "BLOCK_INVALID_RISK_AMOUNT"
 
 
 def test_record_trade_result_rejects_nonfinite_pnl_without_mutation(tmp_path):
