@@ -39,11 +39,11 @@ def backtest_pullback(symbol,timeframe,ema=20,pullback_depth=0.5,initial_capital
         equity.append(cash+((price-entry) if pos else 0))
     return {"symbol":symbol,"timeframe":timeframe,"strategy":"PULLBACK","params":{"ema":ema,"pullback_depth":pullback_depth},"metrics":metrics(equity,trades),"trades":trades,"decision":"RESEARCH_ONLY_NOT_PROMOTED","production":"BLOCKED","edge_claim":"NONE"}
 
-def synthetic_trades_from_backtest(report):
+def extract_real_trades(report):
+    if not isinstance(report, dict):
+        return []
     trades=report.get("trades")
-    if trades is not None: return trades
-    m=report.get("metrics",{}); n=int(m.get("trades",0)); exp=float(m.get("expectancy",0))
-    return [{"pnl":exp} for _ in range(n)]
+    return trades if isinstance(trades, list) else []
 
 def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", dataset_id=None, catalog_path="mind_trader/reports/P8.61_data_catalog.json", lineage_path="mind_trader/reports/P8.64_dataset_lineage.json"):
     if dataset_id:
@@ -66,7 +66,10 @@ def run_genome_backtest(genome, db_path="mind_trader/data/market.sqlite", datase
         else:
             return {"genome_id":genome["genome_id"],"status":"SKIPPED_UNSUPPORTED_STRATEGY","production":"BLOCKED","edge_claim":"NONE"}
 
-        validation=validate_backtest_trades(synthetic_trades_from_backtest(bt))
+        real_trades=extract_real_trades(bt)
+        if not real_trades:
+            return {"genome_id":genome["genome_id"],"status":"BLOCKED_NO_ACTUAL_TRADES","reason":"NO_CLOSED_TRADE_ROWS; aggregate metrics are never reconstructed into synthetic trades","dataset_id":dataset_id,"backtest":bt,"production":"BLOCKED","edge_claim":"NONE"}
+        validation=validate_backtest_trades(real_trades)
         return {"genome_id":genome["genome_id"],"status":"TESTED","dataset_id":dataset_id,"backtest":bt,"validation":validation,"production":"BLOCKED","edge_claim":"NONE"}
     except Exception as e:
         return {"genome_id":genome["genome_id"],"status":"FAILED","reason":str(e),"production":"BLOCKED","edge_claim":"NONE"}

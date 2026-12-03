@@ -4,10 +4,15 @@ on:
   pull_request:
     paths:
       - "mind_trader/app/backtest/market_core.py"
+      - "mind_trader/app/backtest/massive_cluster.py"
+      - "mind_trader/app/orchestration/research_orchestrator.py"
       - "mind_trader/app/execution/**"
       - "mind_trader/app/engines/core.py"
       - "mind_trader/app/risk/**"
       - "mind_trader/tests/test_p828_market_core.py"
+      - "mind_trader/tests/test_p844_research_orchestrator.py"
+      - "mind_trader/tests/test_p828_market_core.py"
+      - "mind_trader/tests/test_p844_research_orchestrator.py"
       - "mind_trader/tests/test_p848_paper_session.py"
       - "mind_trader/tests/test_p849_gateway_paper_session_integration.py"
       - "mind_trader/tests/test_p895_paper_broker_adapter.py"
@@ -15,6 +20,9 @@ on:
   push:
     branches: ["main"]
     paths:
+      - "mind_trader/app/backtest/market_core.py"
+      - "mind_trader/app/backtest/massive_cluster.py"
+      - "mind_trader/app/orchestration/research_orchestrator.py"
       - "mind_trader/app/execution/**"
       - "mind_trader/app/engines/core.py"
       - "mind_trader/app/risk/**"
@@ -43,6 +51,7 @@ jobs:
         run: >-
           python -m pytest -q
           mind_trader/tests/test_p828_market_core.py
+          mind_trader/tests/test_p844_research_orchestrator.py
           mind_trader/tests/test_p848_paper_session.py
           mind_trader/tests/test_p849_gateway_paper_session_integration.py
           mind_trader/tests/test_p895_paper_broker_adapter.py

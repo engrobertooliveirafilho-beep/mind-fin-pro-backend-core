@@ -49,3 +49,11 @@ def test_metrics_empty_equity_without_closed_trades_is_safe():
     report=metrics([], [])
     assert report["trades"] == 0
     assert report["max_drawdown"] == 0
+
+def test_sma_backtest_exposes_only_actual_closed_trade_rows(tmp_path):
+    p=tmp_path/"ohlcv.csv"; make_real_csv(p)
+    dbp=tmp_path/"m.sqlite"; ingest_ohlcv_csv(p,"TEST","1m",str(dbp))
+    report=backtest_sma_cross("TEST","1m",db_path=str(dbp))
+    assert isinstance(report.get("trades"), list)
+    assert len(report["trades"]) == report["metrics"]["trades"]
+    assert all("pnl" in trade for trade in report["trades"])
