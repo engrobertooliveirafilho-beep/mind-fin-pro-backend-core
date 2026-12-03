@@ -31,8 +31,8 @@ REQUIRED_FIELDS = {
     "phase": str,
 }
 
-COST_PROVENANCE_FIELDS = ("costs_verified", "costs_source", "costs_verified_at", "costs_evidence_sha256")
-RULE_PROVENANCE_FIELDS = ("rules_verified", "rules_source", "rules_verified_at", "rules_evidence_sha256")
+COST_PROVENANCE_FIELDS = ("costs_verified", "costs_source", "costs_verified_at", "costs_evidence_sha256", "costs_evidence_path")
+RULE_PROVENANCE_FIELDS = ("rules_verified", "rules_source", "rules_verified_at", "rules_evidence_sha256", "rules_evidence_path")
 INTEGER_FIELDS = ("minimum_trading_days", "max_daily_trades", "leverage")
 POSITIVE_NUMERIC_FIELDS = (
     "account_size", "profit_target", "max_daily_loss", "max_total_loss",
@@ -68,10 +68,12 @@ def default_ftmo_config():
         "rules_source": "",
         "rules_verified_at": None,
         "rules_evidence_sha256": "",
+        "rules_evidence_path": "",
         "costs_verified": False,
         "costs_source": "",
         "costs_verified_at": None,
         "costs_evidence_sha256": "",
+        "costs_evidence_path": "",
     }
 
 
@@ -108,6 +110,24 @@ def _valid_session(value):
         return False
     return sh < 24 and sm < 60 and eh < 24 and em < 60 and (sh, sm) != (eh, em)
 
+
+
+def _verify_evidence_file(label, path_value, expected_hash):
+    if not _nonempty_string(path_value):
+        return label + "_EVIDENCE_PATH_MISSING"
+    path = Path(path_value)
+    if path.is_symlink() or not path.is_file():
+        return label + "_EVIDENCE_FILE_MISSING_OR_UNSAFE"
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        return label + "_EVIDENCE_FILE_UNREADABLE"
+    if not raw:
+        return label + "_EVIDENCE_FILE_EMPTY"
+    actual = hashlib.sha256(raw).hexdigest()
+    if actual != expected_hash:
+        return label + "_EVIDENCE_SHA256_MISMATCH"
+    return None
 
 def validate_ftmo_config(config):
     if not isinstance(config, Mapping):
@@ -182,6 +202,9 @@ def validate_ftmo_config(config):
     rules_hash = config.get("rules_evidence_sha256")
     if not isinstance(rules_hash, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", rules_hash):
         return {"valid": False, "reason": "RULE_EVIDENCE_SHA256_INVALID"}
+    rules_file_error = _verify_evidence_file("RULE", config.get("rules_evidence_path"), rules_hash.lower())
+    if rules_file_error:
+        return {"valid": False, "reason": rules_file_error}
 
     if config.get("costs_verified") is not True:
         return {"valid": False, "reason": "COST_MODEL_NOT_VERIFIED"}
@@ -198,6 +221,9 @@ def validate_ftmo_config(config):
     costs_hash = config.get("costs_evidence_sha256")
     if not isinstance(costs_hash, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", costs_hash):
         return {"valid": False, "reason": "COST_EVIDENCE_SHA256_INVALID"}
+    costs_file_error = _verify_evidence_file("COST", config.get("costs_evidence_path"), costs_hash.lower())
+    if costs_file_error:
+        return {"valid": False, "reason": costs_file_error}
 
     try:
         digest = config_hash(config)
