@@ -5,13 +5,17 @@ on:
     branches: [main]
     paths:
       - "mind_trader/app/p11_data_coverage_engine/**"
+      - "mind_trader/app/p11_evidence_promotion_gate/**"
+      - "mind_trader/app/p11_global_research_certification/**"
       - "mind_trader/tests/test_p11_runtime_integration.py"
       - "mind_trader/tests/test_p11_mt5_catalog_builder.py"
+      - "mind_trader/tests/test_p112_evidence_promotion_gate.py"
+      - "mind_trader/tests/test_p117_global_research_certification.py"
       - "mind_trader/reports/P13.10_MT5_NORMALIZED_DATASET_CERTIFICATION/**"
       - "mind_trader/data/normalized/MT5_*.csv"
       - ".github/workflows/eldora-p11-paper-validation.yml"
   push:
-    branches: [main, engineering/eldora-p11-mainline-reconcile-20261203]
+    branches: [main, engineering/eldora-p11-mainline-reconcile-20261203, engineering/eldora-p11-fail-closed-finalization-20261203]
   workflow_dispatch:
 
 permissions:
@@ -33,11 +37,11 @@ jobs:
         run: |
           python -m app.p11_data_coverage_engine.mt5_catalog_builder --output reports/P11.4_DATA_COVERAGE_ENGINE/mt5_candidate_catalog.json
           echo "P11_DATASET_CATALOG=$GITHUB_WORKSPACE/mind_trader/reports/P11.4_DATA_COVERAGE_ENGINE/mt5_candidate_catalog.json" >> "$GITHUB_ENV"
-      - name: Run P11.4 integration and tamper regressions
+      - name: Run P11.4, promotion and certification regressions
         working-directory: mind_trader
         run: |
           python -m app.p11_data_coverage_engine.engine
-          python -m pytest tests/test_p11_runtime_integration.py tests/test_p11_mt5_catalog_builder.py -q
+          python -m pytest tests/test_p11_runtime_integration.py tests/test_p11_mt5_catalog_builder.py tests/test_p112_evidence_promotion_gate.py tests/test_p117_global_research_certification.py -q
       - name: Preserve coverage evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -49,3 +53,5 @@ jobs:
             mind_trader/reports/P11.4_DATA_COVERAGE_ENGINE/coverage_matrix.json
             mind_trader/reports/P11.4_DATA_COVERAGE_ENGINE/coverage_summary.json
             mind_trader/reports/P11.4_DATA_COVERAGE_ENGINE/P11.4_manifest.json
+            mind_trader/reports/P11.2_EVIDENCE_PROMOTION_GATE/**
+            mind_trader/reports/P11.7_GLOBAL_RESEARCH_CERTIFICATION/**
