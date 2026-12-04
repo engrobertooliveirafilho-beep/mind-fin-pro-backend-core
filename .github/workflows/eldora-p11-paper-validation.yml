@@ -11,7 +11,7 @@ on:
       - "mind_trader/data/normalized/MT5_*.csv"
       - ".github/workflows/eldora-p11-paper-validation.yml"
   push:
-    branches: [engineering/eldora-p11-mainline-reconcile-20261203]
+    branches: [main, engineering/eldora-p11-mainline-reconcile-20261203]
   workflow_dispatch:
 
 permissions:
