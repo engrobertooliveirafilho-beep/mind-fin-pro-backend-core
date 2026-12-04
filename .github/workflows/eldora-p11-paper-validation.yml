@@ -32,7 +32,7 @@ jobs:
         working-directory: mind_trader
         run: |
           python -m app.p11_data_coverage_engine.mt5_catalog_builder --output reports/P11.4_DATA_COVERAGE_ENGINE/mt5_candidate_catalog.json
-          echo "P11_DATASET_CATALOG=$GITHUB_WORKSPACE/mind-fin-pro-backend-core/mind_trader/reports/P11.4_DATA_COVERAGE_ENGINE/mt5_candidate_catalog.json" >> "$GITHUB_ENV"
+          echo "P11_DATASET_CATALOG=$GITHUB_WORKSPACE/mind_trader/reports/P11.4_DATA_COVERAGE_ENGINE/mt5_candidate_catalog.json" >> "$GITHUB_ENV"
       - name: Run P11.4 integration and tamper regressions
         working-directory: mind_trader
         run: |
