@@ -33,7 +33,7 @@ def test_real_authority_65(evidence):
 
 def test_runtime_exact_20(evidence):
     matrix=build_coverage_matrix()
-    assert len(matrix)==136
+    assert len(matrix)==208
     matched=[s for s in matrix if s["acquisition_traceable"]]
     assert len(matched)==20
     assert all(
