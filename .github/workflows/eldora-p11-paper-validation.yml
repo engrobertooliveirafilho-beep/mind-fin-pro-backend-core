@@ -1,0 +1,51 @@
+name: Eldora P11 PAPER validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "mind_trader/app/p11_data_coverage_engine/**"
+      - "mind_trader/tests/test_p11_runtime_integration.py"
+      - "mind_trader/tests/test_p11_mt5_catalog_builder.py"
+      - "mind_trader/reports/P13.10_MT5_NORMALIZED_DATASET_CERTIFICATION/**"
+      - "mind_trader/data/normalized/MT5_*.csv"
+      - ".github/workflows/eldora-p11-paper-validation.yml"
+  push:
+    branches: [main, engineering/eldora-p11-mainline-reconcile-20261203]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  p11-paper-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test runner
+        run: python -m pip install --upgrade pip pytest
+      - name: Build and verify all 42 normalized MT5 datasets
+        working-directory: mind_trader
+        run: |
+          python -m app.p11_data_coverage_engine.mt5_catalog_builder --output reports/P11.4_DATA_COVERAGE_ENGINE/mt5_candidate_catalog.json
+          echo "P11_DATASET_CATALOG=$GITHUB_WORKSPACE/mind_trader/reports/P11.4_DATA_COVERAGE_ENGINE/mt5_candidate_catalog.json" >> "$GITHUB_ENV"
+      - name: Run P11.4 integration and tamper regressions
+        working-directory: mind_trader
+        run: |
+          python -m app.p11_data_coverage_engine.engine
+          python -m pytest tests/test_p11_runtime_integration.py tests/test_p11_mt5_catalog_builder.py -q
+      - name: Preserve coverage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eldora-p11-paper-validation
+          if-no-files-found: warn
+          path: |
+            mind_trader/reports/P11.4_DATA_COVERAGE_ENGINE/mt5_candidate_catalog.json
+            mind_trader/reports/P11.4_DATA_COVERAGE_ENGINE/coverage_matrix.json
+            mind_trader/reports/P11.4_DATA_COVERAGE_ENGINE/coverage_summary.json
+            mind_trader/reports/P11.4_DATA_COVERAGE_ENGINE/P11.4_manifest.json
