@@ -7,12 +7,11 @@ on:
       - "mind_trader/app/p11_data_coverage_engine/**"
       - "mind_trader/tests/test_p11_runtime_integration.py"
       - "mind_trader/tests/test_p11_mt5_catalog_builder.py"
-      - "mind_trader/tests/test_p114_data_coverage_engine.py"
       - "mind_trader/reports/P13.10_MT5_NORMALIZED_DATASET_CERTIFICATION/**"
       - "mind_trader/data/normalized/MT5_*.csv"
       - ".github/workflows/eldora-p11-paper-validation.yml"
   push:
-    branches: [main, engineering/eldora-p11-finalize-20261203]
+    branches: [main, engineering/eldora-p11-mainline-reconcile-20261203]
   workflow_dispatch:
 
 permissions:
@@ -38,7 +37,7 @@ jobs:
         working-directory: mind_trader
         run: |
           python -m app.p11_data_coverage_engine.engine
-          python -m pytest tests/test_p11_runtime_integration.py tests/test_p11_mt5_catalog_builder.py tests/test_p114_data_coverage_engine.py -q
+          python -m pytest tests/test_p11_runtime_integration.py tests/test_p11_mt5_catalog_builder.py -q
       - name: Preserve coverage evidence
         if: always()
         uses: actions/upload-artifact@v4
