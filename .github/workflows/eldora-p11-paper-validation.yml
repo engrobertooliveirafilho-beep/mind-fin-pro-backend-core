@@ -6,7 +6,7 @@ on:
     paths:
       - "mind_trader/app/p11_data_coverage_engine/**"
       - "mind_trader/tests/test_p11_runtime_integration.py"
-      - "mind_trader/tests/test_p11_mt5_catalog_builder.py"
+      - "mind_trader/tests/test_p114_data_coverage_engine.py"
       - "mind_trader/reports/P13.10_MT5_NORMALIZED_DATASET_CERTIFICATION/**"
       - "mind_trader/data/normalized/MT5_*.csv"
       - ".github/workflows/eldora-p11-paper-validation.yml"
@@ -32,12 +32,12 @@ jobs:
         working-directory: mind_trader
         run: |
           python -m app.p11_data_coverage_engine.mt5_catalog_builder --output reports/P11.4_DATA_COVERAGE_ENGINE/mt5_candidate_catalog.json
-          echo "P11_DATASET_CATALOG=$GITHUB_WORKSPACE/mind_trader/reports/P11.4_DATA_COVERAGE_ENGINE/mt5_candidate_catalog.json" >> "$GITHUB_ENV"
+          echo "P11_DATASET_CATALOG=$GITHUB_WORKSPACE/mind-fin-pro-backend-core/mind_trader/reports/P11.4_DATA_COVERAGE_ENGINE/mt5_candidate_catalog.json" >> "$GITHUB_ENV"
       - name: Run P11.4 integration and tamper regressions
         working-directory: mind_trader
         run: |
           python -m app.p11_data_coverage_engine.engine
-          python -m pytest tests/test_p11_runtime_integration.py tests/test_p11_mt5_catalog_builder.py -q
+          python -m pytest tests/test_p11_runtime_integration.py tests/test_p114_data_coverage_engine.py -q
       - name: Preserve coverage evidence
         if: always()
         uses: actions/upload-artifact@v4
