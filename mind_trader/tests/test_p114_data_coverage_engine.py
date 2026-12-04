@@ -5,8 +5,7 @@ def test_p114_matrix_has_all_timeframes():
     tfs={x["timeframe"] for x in m}
     assert {"TICK","M1","M5","M15","M30","H1","H4","D1"} <= tfs
 
-def test_p114_summary_starts_missing_without_real_data(monkeypatch):
-    monkeypatch.delenv("P11_DATASET_CATALOG", raising=False)
+def test_p114_summary_starts_missing_without_real_data():
     s=coverage_summary(build_coverage_matrix())
     assert s["total_slots"] > 0
     assert s["missing"] == s["total_slots"]
