@@ -1,27 +1,36 @@
 {
   "P11_STATE_SNAPSHOT": {
-    "STATUS": "P11_GLOBAL_RESEARCH_CERTIFIED",
-    "BASE": "P10_REAL_DATA_RESEARCH_CERTIFIED",
+    "STATUS": "P11_CERTIFICATION_BLOCKED",
+    "BASE": "P10_CERTIFICATION_NOT_REVALIDATED",
+    "CERTIFIED_DATA_SLOTS": 0,
+    "BLOCKERS": [
+      "TRUSTED_PROVENANCE_NOT_INTEGRATED"
+    ],
     "REPORTS_PRESENT": {
       "reports/P11.3_GLOBAL_MARKET_REGISTRY/P11.3_manifest.json": true,
       "reports/P11.4_DATA_COVERAGE_ENGINE/P11.4_manifest.json": true,
       "reports/P11.5_MULTI_MARKET_RESEARCH_GRID/P11.5_manifest.json": true,
       "reports/P11.6_EDGE_EVIDENCE_AT_SCALE/P11.6_manifest.json": true
     },
-    "MODULES_CERTIFIED": [
-      "P11.3_GLOBAL_MARKET_REGISTRY",
-      "P11.4_DATA_COVERAGE_ENGINE",
-      "P11.5_MULTI_MARKET_RESEARCH_GRID",
-      "P11.6_EDGE_EVIDENCE_AT_SCALE"
-    ],
+    "MODULES_CERTIFIED": [],
+    "MONETARY_REFERENCE_EVIDENCE": {
+      "reference_math_pass": 222,
+      "source_sha256": "6453d66ccdbefc19eb85f7bcc566059ca51eaf1e117e0e9762478287b84a0886",
+      "historical_authority": false,
+      "strict_temporal_certified": false,
+      "paper_only": true,
+      "promotion_allowed": false,
+      "margin_reference_math_pass": 186,
+      "profit_reference_math_pass": 36
+    },
     "LIVE": "FORBIDDEN",
     "PRODUCTION": "BLOCKED",
     "REAL_BROKER": "DISABLED",
     "FTMO_REAL": "FORBIDDEN",
     "EDGE": "NOT_PROVEN",
     "CAUSALITY": "NOT_PROVEN",
-    "NEXT_PHASE": "P12_REAL_DATA_LOADING_AND_CLOUD_EXPORT",
+    "NEXT_PHASE": "P11_TRUSTED_PROVENANCE_INTEGRATION",
     "EXPORT_READY": true,
-    "generated_at": "2026-06-14T16:11:26.466291+00:00"
+    "generated_at": "2026-12-01T16:01:51.336289-03:00"
   }
 }
