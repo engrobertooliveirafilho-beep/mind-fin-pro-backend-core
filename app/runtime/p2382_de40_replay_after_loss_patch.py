@@ -117,150 +117,66 @@ def aggregate(rows: List[Dict], keys: List[str]) -> List[Dict]:
     )
 
 
-def run(patched_path: Path, outdir: Path, baseline_expectancy: float, baseline_pf: float, baseline_dd: float) -> Dict:
-    outdir.mkdir(parents=True, exist_ok=True)
-
-    rows = load_csv(patched_path)
-    evaluated = []
-
+def run(feedback_path: Path, outdir: Path, cutoff: str) -> Dict:
+    import math
+    from datetime import datetime, timezone
+    def stamp(v):
+        t = datetime.fromisoformat(v.replace("Z", "+00:00"))
+        if t.tzinfo is None:
+            raise ValueError("Timezone required")
+        return t.astimezone(timezone.utc)
+    boundary = stamp(cutoff)
+    rows = load_csv(feedback_path)
+    train, future = [], []
+    seen = set()
     for r in rows:
-        x = dict(r)
-        x["patch_replay_decision"] = classify(x)
-        x["mode"] = MODE
-        x["real_orders"] = REAL_ORDERS
-        x["ftmo_real"] = FTMO_REAL
-        x["warning"] = "REPLAY_AFTER_PATCH_IS_PAPER_ONLY"
-        evaluated.append(x)
-
-    results = [fnum(x.get("realized_r")) for x in evaluated]
-    wins = [x for x in results if x > 0]
-    losses = [x for x in results if x < 0]
-    gross_win = sum(wins)
-    gross_loss = abs(sum(losses))
-    pf = gross_win / gross_loss if gross_loss > 0 else (999.0 if gross_win > 0 else 0.0)
-    expectancy = sum(results) / len(results) if results else 0
-    dd = max_dd(results)
-
-    by_family = aggregate(evaluated, ["family"])
-    by_timeframe = aggregate(evaluated, ["timeframe"])
-    by_regime = aggregate(evaluated, ["regime"])
-    by_lifecycle = aggregate(evaluated, ["lifecycle"])
-    by_family_tf = aggregate(evaluated, ["family", "timeframe"])
-
-    promoted = [x for x in evaluated if x["patch_replay_decision"] == "PROMOTE_AFTER_PATCH_REPLAY"]
-    observed = [x for x in evaluated if x["patch_replay_decision"] == "OBSERVE_AFTER_PATCH_REPLAY"]
-    rejected = [x for x in evaluated if x["patch_replay_decision"] == "REJECT_AFTER_PATCH_REPLAY"]
-
-    promoted_groups = [x for x in by_family_tf if x["decision"] == "PROMOTE_GROUP_AFTER_PATCH"]
-    observed_groups = [x for x in by_family_tf if x["decision"] == "OBSERVE_GROUP_AFTER_PATCH"]
-
-    files = {
-        "all": outdir / "de40_replay_after_patch_all.csv",
-        "summary_table": outdir / "de40_replay_after_patch_summary.csv",
-        "promoted": outdir / "de40_replay_after_patch_promoted.csv",
-        "observed": outdir / "de40_replay_after_patch_observed.csv",
-        "rejected": outdir / "de40_replay_after_patch_rejected.csv",
-        "by_family": outdir / "de40_replay_after_patch_by_family.csv",
-        "by_timeframe": outdir / "de40_replay_after_patch_by_timeframe.csv",
-        "by_regime": outdir / "de40_replay_after_patch_by_regime.csv",
-        "by_lifecycle": outdir / "de40_replay_after_patch_by_lifecycle.csv",
-        "by_family_timeframe": outdir / "de40_replay_after_patch_by_family_timeframe.csv",
-        "promoted_groups": outdir / "de40_replay_after_patch_promoted_groups.csv",
-        "observed_groups": outdir / "de40_replay_after_patch_observed_groups.csv",
-        "summary_json": outdir / "summary.json",
-    }
-
-    summary_table = [{
-        "baseline_expectancy_r": baseline_expectancy,
-        "patched_expectancy_r": round(expectancy, 6),
-        "expectancy_delta": round(expectancy - baseline_expectancy, 6),
-        "baseline_profit_factor": baseline_pf,
-        "patched_profit_factor": round(pf, 6),
-        "profit_factor_delta": round(pf - baseline_pf, 6),
-        "baseline_max_drawdown_r": baseline_dd,
-        "patched_max_drawdown_r": round(dd, 6),
-        "drawdown_delta": round(dd - baseline_dd, 6),
-        "drawdown_reduction_pct": round(((baseline_dd - dd) / baseline_dd), 6) if baseline_dd else 0,
-        "success_expectancy_positive": expectancy > 0,
-        "success_pf_above_1": pf > 1.0,
-        "success_dd_reduced_30pct": dd < baseline_dd * 0.70,
-    }]
-
-    write_csv(files["all"], evaluated)
-    write_csv(files["summary_table"], summary_table)
-    write_csv(files["promoted"], promoted)
-    write_csv(files["observed"], observed)
-    write_csv(files["rejected"], rejected)
-    write_csv(files["by_family"], by_family)
-    write_csv(files["by_timeframe"], by_timeframe)
-    write_csv(files["by_regime"], by_regime)
-    write_csv(files["by_lifecycle"], by_lifecycle)
-    write_csv(files["by_family_timeframe"], by_family_tf)
-    write_csv(files["promoted_groups"], promoted_groups)
-    write_csv(files["observed_groups"], observed_groups)
-
-    success = expectancy > 0 and pf > 1.0 and dd < baseline_dd * 0.70
-
-    payload = {
-        "mission": MISSION,
-        "mode": MODE,
-        "real_orders": REAL_ORDERS,
-        "ftmo_real": FTMO_REAL,
-        "patched_source": str(patched_path),
-        "baseline": {
-            "expectancy_r": baseline_expectancy,
-            "profit_factor": baseline_pf,
-            "max_drawdown_r": baseline_dd,
-        },
-        "signals_replayed": len(evaluated),
-        "wins": len(wins),
-        "losses": len(losses),
-        "win_rate": round(len(wins) / len(evaluated), 6) if evaluated else 0,
-        "gross_win_r": round(gross_win, 6),
-        "gross_loss_r": round(gross_loss, 6),
-        "expectancy_r": round(expectancy, 6),
-        "profit_factor": round(pf, 6),
-        "max_drawdown_r": round(dd, 6),
-        "expectancy_delta": round(expectancy - baseline_expectancy, 6),
-        "profit_factor_delta": round(pf - baseline_pf, 6),
-        "drawdown_delta": round(dd - baseline_dd, 6),
-        "drawdown_reduction_pct": round(((baseline_dd - dd) / baseline_dd), 6) if baseline_dd else 0,
-        "promoted_after_patch": len(promoted),
-        "observed_after_patch": len(observed),
-        "rejected_after_patch": len(rejected),
-        "promoted_groups_after_patch": len(promoted_groups),
-        "observed_groups_after_patch": len(observed_groups),
-        "success": success,
-        "status": "CERTIFIED",
-        "certification": "P2382_REPLAY_AFTER_LOSS_PATCH_CERTIFIED",
-        "next": "P2383_WALK_FORWARD_AFTER_PATCH" if success else "P2382A_SECOND_LOSS_PATCH_HARDENING",
-        "outputs": {k: str(v) for k, v in files.items()},
-        "warning": "PATCH_REPLAY_IS_PAPER_ONLY_NO_REAL_ORDER_PERMISSION",
-    }
-
-    files["summary_json"].write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        if r.get("feedback_status") != "EVALUATED":
+            continue
+        if r.get("mode") != MODE or r.get("real_orders") != REAL_ORDERS or str(r.get("cost_model_applied")).lower() != "true":
+            raise ValueError("Invalid PAPER provenance")
+        key = tuple(r[k] for k in ("symbol", "timeframe", "time", "dataset_sha256", "family", "direction"))
+        if not all(key) or key in seen:
+            raise ValueError("Missing or duplicate identity")
+        seen.add(key)
+        start, end = stamp(r["entry_time"]), stamp(r["observation_end"])
+        if end < start or not math.isfinite(float(r["realized_r"])):
+            raise ValueError("Invalid outcome")
+        if end < boundary and str(r.get("learning_eligible")).lower() == "true":
+            train.append(r)
+        elif start >= boundary and stamp(r["time"]) >= boundary:
+            future.append(r)
+    if not train or not future:
+        raise ValueError("Independent windows required")
+    def group(r):
+        return (r["symbol"], r["family"], r["timeframe"])
+    groups = defaultdict(list)
+    for r in train:
+        groups[group(r)].append(float(r["realized_r"]))
+    blocked = {k for k,v in groups.items() if len(v)>=20 and sum(x<0 for x in v)/len(v)>=.65 and sum(v)<0}
+    future.sort(key=lambda r:(stamp(r["observation_end"]),group(r),r["time"]))
+    ledger = [dict(r, baseline_r=float(r["realized_r"]), patched_r=0.0 if group(r) in blocked else float(r["realized_r"]), patch_blocked=group(r) in blocked) for r in future]
+    def metrics(v):
+        loss = -sum(x for x in v if x<0)
+        gain = sum(x for x in v if x>0)
+        return dict(net_r=sum(v), expectancy_r=sum(v)/len(v), profit_factor=gain/loss if loss else None, closed_outcome_drawdown_r=max_dd(v))
+    base = metrics([r["baseline_r"] for r in ledger])
+    patch = metrics([r["patched_r"] for r in ledger])
+    kept = sum(not r["patch_blocked"] for r in ledger)
+    improved = len(ledger)>=100 and kept>=50 and patch["net_r"]>max(0,base["net_r"]) and patch["profit_factor"] is not None and base["profit_factor"] is not None and patch["profit_factor"]>max(1,base["profit_factor"]) and patch["closed_outcome_drawdown_r"]<base["closed_outcome_drawdown_r"]
+    outdir.mkdir(parents=True,exist_ok=True)
+    write_csv(outdir/"paired_oos_ledger.csv",ledger)
+    payload=dict(mission=MISSION,mode=MODE,real_orders=REAL_ORDERS,cutoff=cutoff,train_count=len(train),future_count=len(ledger),kept=kept,blocked_rules=len(blocked),baseline=base,patched=patch,improvement_observed=improved,status="OOS_IMPROVEMENT_CANDIDATE" if improved else "REJECT_OR_OBSERVE",promotion_authorized=False,portfolio_drawdown_certified=False)
+    (outdir/"summary.json").write_text(json.dumps(payload,indent=2),encoding="utf-8")
     return payload
 
-
 def main():
-    p = argparse.ArgumentParser()
-    p.add_argument("--patched", required=True)
-    p.add_argument("--outdir", required=True)
-    p.add_argument("--baseline-expectancy", type=float, required=True)
-    p.add_argument("--baseline-pf", type=float, required=True)
-    p.add_argument("--baseline-dd", type=float, required=True)
-    args = p.parse_args()
-
-    result = run(
-        Path(args.patched),
-        Path(args.outdir),
-        args.baseline_expectancy,
-        args.baseline_pf,
-        args.baseline_dd,
-    )
-    print(json.dumps(result, indent=2))
+    p=argparse.ArgumentParser()
+    p.add_argument("--feedback",required=True)
+    p.add_argument("--outdir",required=True)
+    p.add_argument("--cutoff",required=True)
+    a=p.parse_args()
+    print(json.dumps(run(Path(a.feedback),Path(a.outdir),a.cutoff),indent=2))
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

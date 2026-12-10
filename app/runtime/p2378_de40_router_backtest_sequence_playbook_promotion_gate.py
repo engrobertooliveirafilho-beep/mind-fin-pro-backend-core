@@ -3,6 +3,8 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import hashlib
+import math
 from collections import defaultdict, deque
 from pathlib import Path
 from typing import Dict, List
@@ -39,6 +41,23 @@ def fnum(v, default=0.0) -> float:
         return float(str(v).replace(",", ".").strip())
     except Exception:
         return default
+
+
+def validate_candidate(row: Dict) -> None:
+    for key in ("symbol", "timeframe", "time"):
+        if not str(row.get(key, "")).strip():
+            raise ValueError(f"Missing candidate identity: {key}")
+    if row.get("paper_permission") != "PAPER_CANDIDATE_ALLOWED":
+        raise ValueError("Candidate permission denied")
+    for key in ("post_mfe_atr", "post_mae_atr", "post_efficiency"):
+        value = fnum(row.get("retrospective_" + key), float("nan"))
+        if not math.isfinite(value) or value < 0:
+            raise ValueError(f"Invalid retrospective field: {key}")
+        row[key] = value
+
+
+def chronological_key(row: Dict):
+    return (row["symbol"], row["timeframe"], row["time"], int(row["event_index"]))
 
 
 def infer_rr_possible(row: Dict) -> float:
@@ -87,7 +106,8 @@ def max_dd(results: List[float]) -> float:
 def aggregate_group(rows: List[Dict], keys: List[str], min_samples: int = 30) -> List[Dict]:
     groups = defaultdict(list)
 
-    for r in rows:
+    keys = list(dict.fromkeys(["symbol", "timeframe", *keys]))
+    for r in sorted(rows, key=chronological_key):
         k = tuple(r.get(x, "") for x in keys)
         groups[k].append(r)
 
@@ -110,12 +130,13 @@ def aggregate_group(rows: List[Dict], keys: List[str], min_samples: int = 30) ->
 
         decision = "REJECT_CONTEXT"
         if len(arr) >= min_samples and expectancy > 0 and pf >= 1.5 and dd <= max(8, len(arr) * 0.35):
-            decision = "PROMOTE_CONTEXT"
+            decision = "OBSERVE_CONTEXT"
         elif len(arr) >= max(10, min_samples // 2) and expectancy > -0.05 and pf >= 1.1:
             decision = "OBSERVE_CONTEXT"
 
         row = {keys[i]: k[i] for i in range(len(keys))}
         row.update({
+            "walk_forward_status": "NOT_VALIDATED",
             "samples": len(arr),
             "wins": len(wins),
             "losses": len(losses),
@@ -156,12 +177,12 @@ def sequence_id(row: Dict) -> str:
 
 
 def build_sequences(rows: List[Dict]) -> List[Dict]:
-    sorted_rows = sorted(rows, key=lambda r: (r.get("timeframe", ""), int(fnum(r.get("event_index")))))
+    sorted_rows = sorted(rows, key=chronological_key)
     windows = defaultdict(lambda: deque(maxlen=3))
     seq_rows = []
 
     for r in sorted_rows:
-        tf = r.get("timeframe", "")
+        tf = (r["symbol"], r["timeframe"])
         short = "|".join([
             r.get("regime", ""),
             r.get("event_type", ""),
@@ -183,10 +204,11 @@ def build_sequences(rows: List[Dict]) -> List[Dict]:
 def build_playbooks(rows: List[Dict]) -> List[Dict]:
     groups = defaultdict(list)
 
-    for r in rows:
+    for r in sorted(rows, key=chronological_key):
         fams = str(r.get("recommended_families", "OBSERVE_ONLY")).split("|")
         for fam in fams:
             key = (
+                r["symbol"],
                 r.get("timeframe", ""),
                 r.get("session", ""),
                 r.get("regime", ""),
@@ -213,20 +235,22 @@ def build_playbooks(rows: List[Dict]) -> List[Dict]:
         mae = [fnum(x.get("post_mae_atr")) for x in arr]
 
         if len(arr) >= 30 and expectancy > 0 and pf >= 1.5 and max_dd(results) <= max(8, len(arr) * 0.35):
-            decision = "PROMOTE_PLAYBOOK"
+            decision = "OBSERVE_PLAYBOOK"
         elif len(arr) >= 15 and expectancy > -0.05 and pf >= 1.1:
             decision = "OBSERVE_PLAYBOOK"
         else:
             decision = "REJECT_PLAYBOOK"
 
         out.append({
-            "playbook_id": "PB_" + str(abs(hash(key)))[:10],
-            "timeframe": key[0],
-            "session": key[1],
-            "regime": key[2],
-            "lifecycle": key[3],
-            "footprint": key[4],
-            "family": key[5],
+            "playbook_id": "PB_" + hashlib.sha256(json.dumps(key, ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest(),
+            "symbol": key[0],
+            "timeframe": key[1],
+            "session": key[2],
+            "regime": key[3],
+            "lifecycle": key[4],
+            "footprint": key[5],
+            "family": key[6],
+            "walk_forward_status": "NOT_VALIDATED",
             "samples": len(arr),
             "wins": len(wins),
             "losses": len(losses),
@@ -265,6 +289,7 @@ def run(router_candidates: Path, context_library: Path, outdir: Path) -> Dict:
     scored = []
     for r in candidates:
         x = dict(r)
+        validate_candidate(x)
         result = infer_context_result(x)
         x.update(result)
         x["sequence_key"] = sequence_id(x)
@@ -357,8 +382,8 @@ def run(router_candidates: Path, context_library: Path, outdir: Path) -> Dict:
             "PROMOTION_GATE",
             "PAPER_ONLY_PERMISSION",
         ],
-        "status": "CERTIFIED",
-        "certification": "P2378_ROUTER_BACKTEST_SEQUENCE_PLAYBOOK_PROMOTION_GATE_CERTIFIED",
+        "status": "EXPERIMENTAL_ONLY",
+        "certification": "NOT_CERTIFIED",
         "next": "P2379_DE40_FORWARD_PAPER_EMISSION_FROM_PROMOTED_PLAYBOOKS",
         "outputs": {k: str(v) for k, v in files.items()},
         "warning": "NO_REAL_ORDER_PERMISSION_CREATED",

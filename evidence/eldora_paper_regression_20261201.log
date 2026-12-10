@@ -1,0 +1,10 @@
+LOCAL SOURCE-BUNDLE CERTIFICATION
+Command: python -m compileall -q app/runtime tests && PYTHONPATH=. pytest -q
+Result: 23 passed
+Mode: PAPER_ONLY
+Real orders: FORBIDDEN
+Runtime authority: FALSE
+May change orders: FALSE
+May change positions: FALSE
+May change risk: FALSE
+Note: local validation ran against the recovered multi-asset source bundle; GitHub Actions on this branch is the independent full-checkout regression gate.

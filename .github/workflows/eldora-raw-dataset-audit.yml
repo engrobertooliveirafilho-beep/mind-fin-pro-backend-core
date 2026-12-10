@@ -1,0 +1,26 @@
+name: Eldora RAW MT5 dataset audit
+on:
+  push:
+    branches:
+      - engineering/eldora-p2377-p2380-p2397-paper-isolation-20261201
+  pull_request:
+    paths:
+      - 'mind_trader/data/raw/mt5/**'
+      - 'tools/eldora_raw_dataset_audit.py'
+      - '.github/workflows/eldora-raw-dataset-audit.yml'
+jobs:
+  raw-dataset-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Audit every available RAW MT5 dataset
+        run: python tools/eldora_raw_dataset_audit.py
+      - name: Preserve audit evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: eldora-raw-mt5-dataset-audit
+          path: artifacts/eldora_raw_mt5_dataset_audit.json
+          if-no-files-found: error

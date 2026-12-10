@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import math
 import csv
 import json
 from collections import defaultdict
@@ -67,6 +69,7 @@ def classify_loss(row: Dict) -> str:
 
 
 def aggregate_loss(rows: List[Dict], keys: List[str], min_losses: int = 5) -> List[Dict]:
+    keys = list(dict.fromkeys(['symbol'] + keys))
     groups = defaultdict(list)
 
     for r in rows:
@@ -128,16 +131,8 @@ def build_memory_graph(rows: List[Dict]) -> List[Dict]:
             continue
 
         graph.append({
-            "node_id": "LOSS_" + str(abs(hash((
-                r.get("family", ""),
-                r.get("timeframe", ""),
-                r.get("session", ""),
-                r.get("regime", ""),
-                r.get("lifecycle", ""),
-                r.get("footprint", ""),
-                loss_type,
-            ))))[:12],
-            "symbol": "DE40",
+            "node_id": "LOSS_" + hashlib.sha256(json.dumps([r.get(k, "") for k in ("symbol", "timeframe", "time", "dataset_sha256", "family", "direction", "event_type")] + [loss_type], separators=(",", ":")).encode()).hexdigest(),
+            "symbol": r["symbol"],
             "family": r.get("family", ""),
             "timeframe": r.get("timeframe", ""),
             "session": r.get("session", ""),
@@ -162,6 +157,7 @@ def decay_playbooks(rows: List[Dict]) -> List[Dict]:
 
     for r in rows:
         key = (
+            r["symbol"],
             r.get("family", ""),
             r.get("timeframe", ""),
             r.get("session", ""),
@@ -192,12 +188,13 @@ def decay_playbooks(rows: List[Dict]) -> List[Dict]:
             decision = "KEEP_PLAYBOOK"
 
         out.append({
-            "family": key[0],
-            "timeframe": key[1],
-            "session": key[2],
-            "regime": key[3],
-            "lifecycle": key[4],
-            "footprint": key[5],
+            "symbol": key[0],
+            "family": key[1],
+            "timeframe": key[2],
+            "session": key[3],
+            "regime": key[4],
+            "lifecycle": key[5],
+            "footprint": key[6],
             "samples": total,
             "wins": wins,
             "losses": losses,
@@ -234,7 +231,14 @@ def run(feedback_path: Path, outdir: Path) -> Dict:
     outdir.mkdir(parents=True, exist_ok=True)
 
     rows = load_csv(feedback_path)
-    evaluated = [x for x in rows if x.get("feedback_status") == "EVALUATED"]
+    evaluated = [x for x in rows if x.get("feedback_status") == "EVALUATED" and str(x.get("learning_eligible")).lower() == "true"]
+    for x in evaluated:
+        if x.get("mode") != MODE or x.get("real_orders") != REAL_ORDERS or not all(x.get(k) for k in ("symbol", "timeframe", "dataset_sha256", "time")):
+            raise ValueError("Invalid PAPER feedback provenance")
+        if str(x.get("cost_model_applied")).lower() != "true" or not all(math.isfinite(float(x[k])) for k in ("realized_r", "mae_r", "mfe_r", "rr_realized", "net_pnl_money")):
+            raise ValueError("Invalid monetary feedback")
+    if not evaluated:
+        raise ValueError("No eligible monetary feedback")
     losses = [x for x in evaluated if fnum(x.get("realized_r")) < 0]
     wins = [x for x in evaluated if fnum(x.get("realized_r")) > 0]
 
@@ -253,7 +257,8 @@ def run(feedback_path: Path, outdir: Path) -> Dict:
     lifecycle_blacklist = aggregate_loss(evaluated, ["lifecycle"], min_losses=5)
     playbook_decay = decay_playbooks(evaluated)
 
-    patched_candidates = apply_patch(evaluated, family_tf_blacklist)
+    # Historical outcomes are never filtered into a purported forward replay.
+    patched_candidates = []
 
     files = {
         "loss_memory_graph": outdir / "de40_loss_memory_graph.csv",
@@ -307,11 +312,11 @@ def run(feedback_path: Path, outdir: Path) -> Dict:
             "PLAYBOOK_DECAY_ENGINE",
             "PATCHED_REPLAY_CANDIDATES",
         ],
-        "status": "CERTIFIED",
-        "certification": "P2381_LOSS_LESSON_AUTO_PATCH_AND_MEMORY_GRAPH_CERTIFIED",
+        "status": "PROPOSALS_ONLY",
+        "certification": "NOT_CERTIFIED",
         "next": "P2382_DE40_REPLAY_AFTER_LOSS_PATCH",
         "outputs": {k: str(v) for k, v in files.items()},
-        "warning": "PATCH_ONLY_AFFECTS_PAPER_SELECTION_NO_REAL_ORDER_PERMISSION",
+        "warning": "PROPOSALS_REQUIRE_FUTURE_OOS_VALIDATION_NO_REAL_ORDER_PERMISSION",
     }
 
     files["summary_json"].write_text(json.dumps(payload, indent=2), encoding="utf-8")

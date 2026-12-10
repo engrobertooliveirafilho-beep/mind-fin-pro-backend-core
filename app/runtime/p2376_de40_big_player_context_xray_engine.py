@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-import argparse, csv, json
+import argparse, csv, json, re, hashlib
 from pathlib import Path
 from typing import Dict, List, Optional
 
 
-MISSION = "P2376_DE40_BIG_PLAYER_CONTEXT_XRAY_ENGINE"
+MISSION = "P2376_MULTIASSET_BIG_PLAYER_CONTEXT_XRAY_ENGINE"
 MODE = "PAPER_ONLY"
 REAL_ORDERS = "FORBIDDEN"
 FTMO_REAL = "FORBIDDEN"
@@ -52,13 +52,29 @@ def load_candles(path: Path, limit: Optional[int] = None) -> List[Dict]:
     return out
 
 
-def dataset_for_tf(dataset_root: Path, tf: str):
-    found = sorted(
-        [p for p in dataset_root.rglob("*") if p.is_file() and "DE40" in p.name and f"_{tf}_" in p.name],
-        key=lambda x: x.stat().st_size,
-        reverse=True,
-    )
-    return found[0] if found else None
+SUPPORTED_TIMEFRAMES = {"M1", "M5", "M15", "M30", "H1", "H4", "D1"}
+RAW_NAME = re.compile(r"^MT5_(?P<symbol>[A-Za-z0-9_.#+-]+)_(?P<timeframe>M\d+|H\d+|D1)_raw\.csv$", re.I)
+
+
+def available_datasets(dataset_root: Path):
+    found = []
+    for path in sorted(dataset_root.rglob("MT5_*_raw.csv")):
+        match = RAW_NAME.fullmatch(path.name)
+        if not match:
+            continue
+        symbol = match.group("symbol").upper()
+        timeframe = match.group("timeframe").upper()
+        if timeframe in SUPPORTED_TIMEFRAMES:
+            found.append((symbol, timeframe, path))
+    return found
+
+
+def dataset_for_tf(dataset_root: Path, tf: str, symbol: str):
+    expected = f"MT5_{symbol}_{tf}_raw.csv".upper()
+    found = sorted(p for p in dataset_root.rglob("*.csv") if p.is_file() and p.name.upper() == expected)
+    if len(found) != 1:
+        raise ValueError(f"Expected exactly one RAW dataset for {symbol}/{tf}; found {len(found)}")
+    return found[0]
 
 
 def sma(vals, i, p):
@@ -246,48 +262,62 @@ def run(dataset_root: Path, outdir: Path, max_rows_per_tf: int = 100000) -> Dict
 
     events = []
     contexts = []
-    tf_summary = []
+    dataset_summary = []
+    datasets = available_datasets(dataset_root)
 
-    for tf in ["M1", "M5", "M15", "M30", "H1", "H4", "D1"]:
-        path = dataset_for_tf(dataset_root, tf)
-        if not path:
+    for symbol, tf, path in datasets:
+        candles = load_candles(path, max_rows_per_tf)
+        if len(candles) < 146:
+            dataset_summary.append({
+                "symbol": symbol, "timeframe": tf, "candles_scanned": len(candles),
+                "footprint_events": 0, "status": "SKIPPED_INSUFFICIENT_HISTORY",
+            })
             continue
 
-        candles = load_candles(path, max_rows_per_tf)
+        dataset_sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
         closes = [x["close"] for x in candles]
+        dataset_events = []
+        dataset_contexts = []
 
-        tf_events = []
-
-        for i in range(120, len(candles)-25):
+        for i in range(120, len(candles) - 25):
             ev = classify_event(candles, closes, i)
             if not ev:
                 continue
-            ev["symbol"] = "DE40"
-            ev["timeframe"] = tf
-            tf_events.append(ev)
+            ev.update({
+                "symbol": symbol,
+                "timeframe": tf,
+                "dataset_sha256": dataset_sha256,
+            })
+            dataset_events.append(ev)
             events.append(ev)
 
-            cw = context_window(candles, ev, before=20, after=20)
-            cw["symbol"] = "DE40"
-            cw["timeframe"] = tf
-            contexts.append(cw)
+            context = context_window(candles, ev, before=20, after=20)
+            context.update({
+                "symbol": symbol,
+                "timeframe": tf,
+                "dataset_sha256": dataset_sha256,
+            })
+            dataset_contexts.append(context)
+            contexts.append(context)
 
-        follow = [x for x in contexts if x["timeframe"] == tf and x["post_followthrough"] == "CONTINUATION"]
-        tf_summary.append({
-            "symbol": "DE40",
+        follow = [x for x in dataset_contexts if x["post_followthrough"] == "CONTINUATION"]
+        dataset_summary.append({
+            "symbol": symbol,
             "timeframe": tf,
             "candles_scanned": len(candles),
-            "footprint_events": len(tf_events),
+            "footprint_events": len(dataset_events),
             "continuation_after_event": len(follow),
-            "continuation_rate": round(len(follow) / len(tf_events), 6) if tf_events else 0,
-            "avg_post_mfe_atr": round(avg([x["post_mfe_atr"] for x in contexts if x["timeframe"] == tf]), 6),
-            "avg_post_mae_atr": round(avg([x["post_mae_atr"] for x in contexts if x["timeframe"] == tf]), 6),
+            "continuation_rate": round(len(follow) / len(dataset_events), 6) if dataset_events else 0,
+            "avg_post_mfe_atr": round(avg([x["post_mfe_atr"] for x in dataset_contexts]), 6),
+            "avg_post_mae_atr": round(avg([x["post_mae_atr"] for x in dataset_contexts]), 6),
+            "dataset_sha256": dataset_sha256,
+            "status": "PROCESSED",
         })
 
     files = {
-        "events": outdir / "de40_big_player_footprint_events.csv",
-        "context": outdir / "de40_big_player_before_after_context.csv",
-        "summary_by_timeframe": outdir / "de40_big_player_xray_by_timeframe.csv",
+        "events": outdir / "multiasset_big_player_footprint_events.csv",
+        "context": outdir / "multiasset_big_player_before_after_context.csv",
+        "summary_by_dataset": outdir / "multiasset_big_player_xray_by_dataset.csv",
         "summary_json": outdir / "summary.json",
     }
 
@@ -300,35 +330,28 @@ def run(dataset_root: Path, outdir: Path, max_rows_per_tf: int = 100000) -> Dict
 
     write(files["events"], events)
     write(files["context"], contexts)
-    write(files["summary_by_timeframe"], tf_summary)
+    write(files["summary_by_dataset"], dataset_summary)
 
     payload = {
-        "mission": MISSION,
+        "mission": "P2376_MULTIASSET_BIG_PLAYER_CONTEXT_XRAY_ENGINE",
         "mode": MODE,
         "real_orders": REAL_ORDERS,
         "ftmo_real": FTMO_REAL,
         "dataset_root": str(dataset_root),
-        "timeframes_analyzed": len(tf_summary),
+        "datasets_discovered": len(datasets),
+        "datasets_processed": sum(x.get("status") == "PROCESSED" for x in dataset_summary),
+        "datasets_skipped": sum(x.get("status") != "PROCESSED" for x in dataset_summary),
+        "symbols_processed": sorted({x["symbol"] for x in dataset_summary if x.get("status") == "PROCESSED"}),
+        "candles_scanned": sum(x.get("candles_scanned", 0) for x in dataset_summary),
+        "timeframes_processed": sorted({x["timeframe"] for x in dataset_summary if x.get("status") == "PROCESSED"}),
         "footprint_events_detected": len(events),
         "context_windows_generated": len(contexts),
         "inference_policy": "INSTITUTIONAL_FOOTPRINT_INFERRED_NOT_CONFIRMED",
-        "xray_layers": [
-            "PRICE_LOCATION",
-            "LIQUIDITY_SWEEP",
-            "FAKE_BREAKOUT",
-            "DISPLACEMENT",
-            "TICK_VOLUME_RATIO",
-            "ATR_EXPANSION",
-            "SMA20_SMA50_SMA100",
-            "RSI14",
-            "SESSION",
-            "BEFORE_AFTER_MFE_MAE",
-            "PULLBACK_REVERSAL_CONTINUATION_CONTEXT",
-        ],
-        "status": "CERTIFIED",
-        "certification": "P2376_BIG_PLAYER_CONTEXT_XRAY_ENGINE_CERTIFIED",
-        "next": "P2377_DE40_REGIME_FIRST_SIGNAL_ROUTER_WITH_XRAY",
+        "status": "EXPERIMENTAL_ONLY",
+        "certification": "NOT_CERTIFIED",
+        "next": "P2377_MULTIASSET_REGIME_FIRST_SIGNAL_ROUTER_WITH_XRAY",
         "outputs": {k: str(v) for k, v in files.items()},
+        "warning": "RETROSPECTIVE_CONTEXT_IS_LABELING_ONLY_AND_MUST_NOT_INFLUENCE_CAUSAL_ROUTING",
     }
 
     files["summary_json"].write_text(json.dumps(payload, indent=2), encoding="utf-8")

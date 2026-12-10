@@ -1,0 +1,40 @@
+name: P2380 P2381 integration
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/eldora-p2381-integration.yml'
+      - 'app/runtime/p2381_de40_loss_lesson_auto_patch_and_memory_graph.py'
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python - <<'PY'
+          import runpy,tempfile,csv,hashlib
+          from pathlib import Path
+          a=runpy.run_path('app/runtime/p2380_de40_forward_paper_feedback_loop_and_pnl_tracking.py')
+          b=runpy.run_path('app/runtime/p2381_de40_loss_lesson_auto_patch_and_memory_graph.py')
+          p=dict(point=.01,tick_size=.01,tick_value=1,risk_money=100,volume_min=.1,volume_max=100,volume_step=.1,account_currency='USD',spread=.1,slippage_per_side=.05,commission_round_trip_price=.1)
+          with tempfile.TemporaryDirectory() as d:
+              root=Path(d)
+              raw=root/'MT5_EURUSD_M1_raw.csv'
+              raw.write_text('time,open,high,low,close,spread\n'+''.join(f'{i},100,100.5,99.5,100,10\n' for i in range(100)))
+              sig=dict(symbol='EURUSD',timeframe='M1',time='20',direction='BUY',family='TEST',mode='PAPER_ONLY',real_orders='FORBIDDEN',dataset_sha256=hashlib.sha256(raw.read_bytes()).hexdigest())
+              bus=root/'bus.csv'
+              with bus.open('w') as f:
+                  w=csv.DictWriter(f,fieldnames=list(sig));w.writeheader();w.writerow(sig)
+              result=a['run'](bus,root,root/'feedback',{'EURUSD':p})
+              assert result['signals_evaluated']==1
+              feedback=Path(result['outputs']['feedback_all'])
+              out=b['run'](feedback,root/'learning')
+              assert out['signals_analyzed']==1 and out['losses']==1 and out['loss_memory_nodes']==1
+              assert out['patched_replay_candidates']==0 and out['status']=='PROPOSALS_ONLY'
+              nodes=b['load_csv'](Path(out['outputs']['loss_memory_graph']))
+              assert nodes[0]['symbol']=='EURUSD'
+              assert nodes==b['build_memory_graph'](b['load_csv'](feedback)) or nodes[0]['node_id']==b['build_memory_graph'](b['load_csv'](feedback))[0]['node_id']
+              print('PASS P2380 monetary loss -> P2381 deterministic multiasset memory; no retrospective replay')
+          PY
