@@ -132,6 +132,8 @@ def frequency_report(game: str, draws: Iterable[Iterable[object]]) -> dict[str, 
         rows.append({
             "number": number,
             "observed": observed,
+            "relative_frequency": observed / (n_draws * spec.draw_size),
+            "expected_relative_frequency": 1.0 / spec.pool_size,
             "expected_under_uniform": expected,
             "z_score_unadjusted": z_score,
         })
