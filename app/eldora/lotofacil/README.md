@@ -28,6 +28,7 @@ O arquivo deve ser JSON/CSV local, conter concurso, data e dezenas em campos nom
 - frequ�ncias, atrasos, pares, paridade, soma, sequ�ncias consecutivas, entropia, transi��es e janelas;
 - quatro baselines transparentes: uniforme, frequ�ncia hist�rica, rec�ncia exponencial e coocorr�ncia gulosa;
 - walk-forward temporal sem expor o resultado-alvo ao preditor, comparado com bilhetes uniformes nos mesmos concursos;
+- sementes determin�sticas separadas para o modelo aleat�rio e para o baseline de avalia��o;
 - histogramas completos de acertos, diferen�a pareada, Monte Carlo, teste sign-flip explorat�rio e BH dentro da execu��o;
 - protocolo congelado por hash, relat�rio JSON at�mico e ledger JSONL local encadeado por hash;
 - diversifica��o de um conjunto de candidatos por cobertura de dezenas ou pares;

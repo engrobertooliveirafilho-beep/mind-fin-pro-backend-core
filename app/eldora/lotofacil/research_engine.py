@@ -72,7 +72,7 @@ class EldoraResearchEngine:
         ledger_path: str | Path | None = None,
     ) -> dict[str, Any]:
         snapshot = load_dataset(path, game=game, source_url=source_url)
-        predictors = model_registry(snapshot.spec)
+        predictors = model_registry(snapshot.spec, random_seed=seed)
         results: list[dict[str, Any]] = []
         p_values: list[float] = []
         protocols: list[dict[str, Any]] = []
@@ -119,6 +119,11 @@ class EldoraResearchEngine:
                 "method": "Benjamini-Hochberg",
                 "family_size": len(results),
                 "scope": "models in this invocation only; prior exploratory attempts must be added before confirmatory claims",
+            },
+            "seed_policy": {
+                "protocol_and_uniform_baseline_seed": seed,
+                "uniform_model_seed": seed ^ 0xA5A5A5A5,
+                "streams_are_independent_by_deterministic_seed_derivation": True,
             },
             "scientific_edge_proven": False,
             "production_prediction_enabled": False,

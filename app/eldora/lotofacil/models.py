@@ -81,10 +81,12 @@ def cooccurrence_greedy(spec: GameSpec, pair_weight: float = 0.25) -> Predictor:
     return predict
 
 
-def model_registry(spec: GameSpec) -> dict[str, Predictor]:
+def model_registry(spec: GameSpec, *, random_seed: int = 20261212) -> dict[str, Predictor]:
     """Return explicit implemented baselines; unspecified historical methods are omitted."""
     return {
-        "uniform_random": random_uniform(spec),
+        # Keep the model's random stream distinct from the evaluator's matched
+        # uniform baseline stream (which uses the protocol seed directly).
+        "uniform_random": random_uniform(spec, seed=random_seed ^ 0xA5A5A5A5),
         "historical_frequency": historical_frequency(spec),
         "recency_weighted_100": recency_weighted(spec, half_life_draws=100),
         "cooccurrence_greedy_025": cooccurrence_greedy(spec, pair_weight=0.25),
