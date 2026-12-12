@@ -1,0 +1,3320 @@
+[
+  {
+    "id": 1,
+    "name": "Lotof�cil",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 2,
+    "name": "Mega-Sena",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 3,
+    "name": "Powerball",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 4,
+    "name": "Base hist�rica oficial da Lotof�cil",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 5,
+    "name": "Base hist�rica oficial da Mega-Sena",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 6,
+    "name": "Base hist�rica v�lida da Powerball",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 7,
+    "name": "Atualiza��o autom�tica dos concursos",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "EXISTE"
+  },
+  {
+    "id": 8,
+    "name": "Ingest�o autom�tica de novos resultados",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "EXISTE"
+  },
+  {
+    "id": 9,
+    "name": "Valida��o da origem oficial dos dados",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 10,
+    "name": "Valida��o de quantidade de concursos",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 11,
+    "name": "Valida��o de sequ�ncia cronol�gica",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 12,
+    "name": "Valida��o de n�meros fora da faixa",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 13,
+    "name": "Valida��o de n�meros duplicados",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 14,
+    "name": "Valida��o de concursos duplicados",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 15,
+    "name": "Hash dos datasets",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 16,
+    "name": "Versionamento dos datasets",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 17,
+    "name": "Persist�ncia dos datasets",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "EXISTE"
+  },
+  {
+    "id": 18,
+    "name": "Cache dos concursos",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "EXISTE"
+  },
+  {
+    "id": 19,
+    "name": "mega_draws_v1",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "EXISTE"
+  },
+  {
+    "id": 20,
+    "name": "Normaliza��o dos dados",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 21,
+    "name": "JSON -> DataFrame",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 22,
+    "name": "Registro hist�rico das pesquisas",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 23,
+    "name": "SQLite para pesquisas/resultados",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "EXISTE"
+  },
+  {
+    "id": 24,
+    "name": "Separa��o temporal treino/teste",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 25,
+    "name": "Dataset temporal cego",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 26,
+    "name": "Atualiza��o incremental sem reprocessar tudo",
+    "area": "DADOS E JOGOS",
+    "architecture_layer": "Dados e autoridade",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 27,
+    "name": "Frequ�ncia absoluta",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 28,
+    "name": "Frequ�ncia relativa",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 29,
+    "name": "Frequ�ncia hist�rica",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 30,
+    "name": "Frequ�ncia recente",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 31,
+    "name": "N�meros quentes",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 32,
+    "name": "N�meros frios",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 33,
+    "name": "Ciclos de n�meros quentes/frios",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 34,
+    "name": "Atrasos",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 35,
+    "name": "Aus�ncias",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 36,
+    "name": "Vetor de aus�ncia",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 37,
+    "name": "Distribui��o dos n�meros",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 38,
+    "name": "Distribui��o temporal",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 39,
+    "name": "Paridade",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 40,
+    "name": "Quantidade de pares",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 41,
+    "name": "Quantidade de �mpares",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 42,
+    "name": "Soma das dezenas",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 43,
+    "name": "Faixas de soma",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 44,
+    "name": "Distribui��o por intervalos/faixas",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 45,
+    "name": "Concentra��o",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 46,
+    "name": "Dispers�o",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 47,
+    "name": "Acumula��o temporal",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 48,
+    "name": "P�s-acumula��o",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 49,
+    "name": "Compensa��o estat�stica",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 50,
+    "name": "Concentra��o versus dispers�o",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 51,
+    "name": "Rec�ncia",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 52,
+    "name": "Decaimento temporal",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 53,
+    "name": "Pesos temporais adaptativos",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 54,
+    "name": "Janelas temporais",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 55,
+    "name": "Compara��o entre diferentes janelas",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 56,
+    "name": "Mudan�a de comportamento ao longo do tempo",
+    "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
+    "architecture_layer": "Estat�stica descritiva",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 57,
+    "name": "Coocorr�ncia",
+    "area": "COMBINA��ES E COOOCORR�NCIA",
+    "architecture_layer": "Combinat�ria e coocorr�ncia",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 58,
+    "name": "Pares",
+    "area": "COMBINA��ES E COOOCORR�NCIA",
+    "architecture_layer": "Combinat�ria e coocorr�ncia",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 59,
+    "name": "Trios",
+    "area": "COMBINA��ES E COOOCORR�NCIA",
+    "architecture_layer": "Combinat�ria e coocorr�ncia",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 60,
+    "name": "Quadras",
+    "area": "COMBINA��ES E COOOCORR�NCIA",
+    "architecture_layer": "Combinat�ria e coocorr�ncia",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 61,
+    "name": "Quinas",
+    "area": "COMBINA��ES E COOOCORR�NCIA",
+    "architecture_layer": "Combinat�ria e coocorr�ncia",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 62,
+    "name": "Senas",
+    "area": "COMBINA��ES E COOOCORR�NCIA",
+    "architecture_layer": "Combinat�ria e coocorr�ncia",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 63,
+    "name": "N-tuplas",
+    "area": "COMBINA��ES E COOOCORR�NCIA",
+    "architecture_layer": "Combinat�ria e coocorr�ncia",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 64,
+    "name": "Subconjuntos recorrentes",
+    "area": "COMBINA��ES E COOOCORR�NCIA",
+    "architecture_layer": "Combinat�ria e coocorr�ncia",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 65,
+    "name": "Frequ�ncia conjunta",
+    "area": "COMBINA��ES E COOOCORR�NCIA",
+    "architecture_layer": "Combinat�ria e coocorr�ncia",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 66,
+    "name": "Grafo de coocorr�ncia",
+    "area": "COMBINA��ES E COOOCORR�NCIA",
+    "architecture_layer": "Combinat�ria e coocorr�ncia",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 67,
+    "name": "Hipergrafo de coocorr�ncia",
+    "area": "COMBINA��ES E COOOCORR�NCIA",
+    "architecture_layer": "Combinat�ria e coocorr�ncia",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 68,
+    "name": "Centralidade dos n�meros",
+    "area": "COMBINA��ES E COOOCORR�NCIA",
+    "architecture_layer": "Combinat�ria e coocorr�ncia",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 69,
+    "name": "Rela��es entre grupos de n�meros",
+    "area": "COMBINA��ES E COOOCORR�NCIA",
+    "architecture_layer": "Combinat�ria e coocorr�ncia",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 70,
+    "name": "N�cleos de n�meros",
+    "area": "COMBINA��ES E COOOCORR�NCIA",
+    "architecture_layer": "Combinat�ria e coocorr�ncia",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 71,
+    "name": "Pesos dos n�cleos",
+    "area": "COMBINA��ES E COOOCORR�NCIA",
+    "architecture_layer": "Combinat�ria e coocorr�ncia",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 72,
+    "name": "Cobertura combinat�ria",
+    "area": "COMBINA��ES E COOOCORR�NCIA",
+    "architecture_layer": "Combinat�ria e coocorr�ncia",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 73,
+    "name": "Redu��o de sobreposi��o entre apostas",
+    "area": "COMBINA��ES E COOOCORR�NCIA",
+    "architecture_layer": "Combinat�ria e coocorr�ncia",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 74,
+    "name": "Diversidade entre combina��es",
+    "area": "COMBINA��ES E COOOCORR�NCIA",
+    "architecture_layer": "Combinat�ria e coocorr�ncia",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 75,
+    "name": "Otimiza��o de cobertura",
+    "area": "COMBINA��ES E COOOCORR�NCIA",
+    "architecture_layer": "Combinat�ria e coocorr�ncia",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 76,
+    "name": "Sele��o de conjuntos complementares",
+    "area": "COMBINA��ES E COOOCORR�NCIA",
+    "architecture_layer": "Combinat�ria e coocorr�ncia",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 77,
+    "name": "Entropia de Shannon",
+    "area": "ENTROPIA E TEORIA DA INFORMA��O",
+    "architecture_layer": "Informa��o e aleatoriedade",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 78,
+    "name": "Entropia de permuta��o",
+    "area": "ENTROPIA E TEORIA DA INFORMA��O",
+    "architecture_layer": "Informa��o e aleatoriedade",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 79,
+    "name": "Entropia aproximada",
+    "area": "ENTROPIA E TEORIA DA INFORMA��O",
+    "architecture_layer": "Informa��o e aleatoriedade",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 80,
+    "name": "Entropia amostral",
+    "area": "ENTROPIA E TEORIA DA INFORMA��O",
+    "architecture_layer": "Informa��o e aleatoriedade",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 81,
+    "name": "An�lise de entropia temporal",
+    "area": "ENTROPIA E TEORIA DA INFORMA��O",
+    "architecture_layer": "Informa��o e aleatoriedade",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 82,
+    "name": "Penaliza��o por entropia",
+    "area": "ENTROPIA E TEORIA DA INFORMA��O",
+    "architecture_layer": "Informa��o e aleatoriedade",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 83,
+    "name": "Informa��o m�tua",
+    "area": "ENTROPIA E TEORIA DA INFORMA��O",
+    "architecture_layer": "Informa��o e aleatoriedade",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 84,
+    "name": "Informa��o m�tua condicional",
+    "area": "ENTROPIA E TEORIA DA INFORMA��O",
+    "architecture_layer": "Informa��o e aleatoriedade",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 85,
+    "name": "Informa��o conjunta",
+    "area": "ENTROPIA E TEORIA DA INFORMA��O",
+    "architecture_layer": "Informa��o e aleatoriedade",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 86,
+    "name": "Transfer�ncia de informa��o",
+    "area": "ENTROPIA E TEORIA DA INFORMA��O",
+    "architecture_layer": "Informa��o e aleatoriedade",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 87,
+    "name": "IRP",
+    "area": "ENTROPIA E TEORIA DA INFORMA��O",
+    "architecture_layer": "Informa��o e aleatoriedade",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 88,
+    "name": "Complexidade da sequ�ncia",
+    "area": "ENTROPIA E TEORIA DA INFORMA��O",
+    "architecture_layer": "Informa��o e aleatoriedade",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 89,
+    "name": "Detec��o de estruturas de baixa/alta entropia",
+    "area": "ENTROPIA E TEORIA DA INFORMA��O",
+    "architecture_layer": "Informa��o e aleatoriedade",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 90,
+    "name": "Compara��o da entropia observada com aleatoriedade simulada",
+    "area": "ENTROPIA E TEORIA DA INFORMA��O",
+    "architecture_layer": "Informa��o e aleatoriedade",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 91,
+    "name": "Markov",
+    "area": "PROCESSOS TEMPORAIS",
+    "architecture_layer": "S�ries temporais e regimes",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 92,
+    "name": "Markov de ordem superior",
+    "area": "PROCESSOS TEMPORAIS",
+    "architecture_layer": "S�ries temporais e regimes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 93,
+    "name": "Matriz de transi��o",
+    "area": "PROCESSOS TEMPORAIS",
+    "architecture_layer": "S�ries temporais e regimes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 94,
+    "name": "Probabilidade de transi��o",
+    "area": "PROCESSOS TEMPORAIS",
+    "architecture_layer": "S�ries temporais e regimes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 95,
+    "name": "Estados temporais",
+    "area": "PROCESSOS TEMPORAIS",
+    "architecture_layer": "S�ries temporais e regimes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 96,
+    "name": "Estados ocultos",
+    "area": "PROCESSOS TEMPORAIS",
+    "architecture_layer": "S�ries temporais e regimes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 97,
+    "name": "Hidden Markov Model / HMM",
+    "area": "PROCESSOS TEMPORAIS",
+    "architecture_layer": "S�ries temporais e regimes",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 98,
+    "name": "Detec��o de regimes",
+    "area": "PROCESSOS TEMPORAIS",
+    "architecture_layer": "S�ries temporais e regimes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 99,
+    "name": "Modelo de regimes",
+    "area": "PROCESSOS TEMPORAIS",
+    "architecture_layer": "S�ries temporais e regimes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 100,
+    "name": "Mudan�a de regime",
+    "area": "PROCESSOS TEMPORAIS",
+    "architecture_layer": "S�ries temporais e regimes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 101,
+    "name": "Regime switch",
+    "area": "PROCESSOS TEMPORAIS",
+    "architecture_layer": "S�ries temporais e regimes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 102,
+    "name": "Change-point detection",
+    "area": "PROCESSOS TEMPORAIS",
+    "architecture_layer": "S�ries temporais e regimes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 103,
+    "name": "Detec��o de drift",
+    "area": "PROCESSOS TEMPORAIS",
+    "architecture_layer": "S�ries temporais e regimes",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 104,
+    "name": "Degrada��o temporal",
+    "area": "PROCESSOS TEMPORAIS",
+    "architecture_layer": "S�ries temporais e regimes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 105,
+    "name": "Persist�ncia de padr�es",
+    "area": "PROCESSOS TEMPORAIS",
+    "architecture_layer": "S�ries temporais e regimes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 106,
+    "name": "Quebra de padr�es",
+    "area": "PROCESSOS TEMPORAIS",
+    "architecture_layer": "S�ries temporais e regimes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 107,
+    "name": "An�lise de transi��es entre concentra��o e dispers�o",
+    "area": "PROCESSOS TEMPORAIS",
+    "architecture_layer": "S�ries temporais e regimes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 108,
+    "name": "Atualiza��o Bayesiana",
+    "area": "BAYES",
+    "architecture_layer": "Modelos Bayesianos",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 109,
+    "name": "Bayesian smoothing",
+    "area": "BAYES",
+    "architecture_layer": "Modelos Bayesianos",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 110,
+    "name": "Probabilidades suavizadas",
+    "area": "BAYES",
+    "architecture_layer": "Modelos Bayesianos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 111,
+    "name": "Prior hist�rico",
+    "area": "BAYES",
+    "architecture_layer": "Modelos Bayesianos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 112,
+    "name": "Atualiza��o incremental do posterior",
+    "area": "BAYES",
+    "architecture_layer": "Modelos Bayesianos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 113,
+    "name": "Estados ocultos Bayesianos",
+    "area": "BAYES",
+    "architecture_layer": "Modelos Bayesianos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 114,
+    "name": "Compara��o Bayes versus frequ�ncia simples",
+    "area": "BAYES",
+    "architecture_layer": "Modelos Bayesianos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 115,
+    "name": "Bayes condicionado ao regime",
+    "area": "BAYES",
+    "architecture_layer": "Modelos Bayesianos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 116,
+    "name": "Monte Carlo",
+    "area": "SIMULA��O",
+    "architecture_layer": "Simula��o cl�ssica",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 117,
+    "name": "Monte Carlo com 10 mil simula��es",
+    "area": "SIMULA��O",
+    "architecture_layer": "Simula��o cl�ssica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 118,
+    "name": "Monte Carlo com 100 mil simula��es",
+    "area": "SIMULA��O",
+    "architecture_layer": "Simula��o cl�ssica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 119,
+    "name": "Monte Carlo com 1 milh�o de simula��es",
+    "area": "SIMULA��O",
+    "architecture_layer": "Simula��o cl�ssica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 120,
+    "name": "Simula��o uniforme",
+    "area": "SIMULA��O",
+    "architecture_layer": "Simula��o cl�ssica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 121,
+    "name": "Simula��o aleat�ria",
+    "area": "SIMULA��O",
+    "architecture_layer": "Simula��o cl�ssica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 122,
+    "name": "Simula��o temporal",
+    "area": "SIMULA��O",
+    "architecture_layer": "Simula��o cl�ssica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 123,
+    "name": "Simula��o baseada em propriedades f�sicas/estat�sticas",
+    "area": "SIMULA��O",
+    "architecture_layer": "Simula��o cl�ssica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 124,
+    "name": "Simula��o Bayesiana",
+    "area": "SIMULA��O",
+    "architecture_layer": "Simula��o cl�ssica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 125,
+    "name": "Compara��o modelo versus Monte Carlo",
+    "area": "SIMULA��O",
+    "architecture_layer": "Simula��o cl�ssica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 126,
+    "name": "Distribui��o esperada de acertos por puro acaso",
+    "area": "SIMULA��O",
+    "architecture_layer": "Simula��o cl�ssica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 127,
+    "name": "M�todo A - frequ�ncia",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 128,
+    "name": "M�todo A - paridade",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 129,
+    "name": "M�todo A - soma",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 130,
+    "name": "M�todo A - faixas",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 131,
+    "name": "M�todo A - baseline estat�stico estrutural",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 132,
+    "name": "M�todo B - coocorr�ncia",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 133,
+    "name": "M�todo B - pares",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 134,
+    "name": "M�todo B - trios",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 135,
+    "name": "M�todo B - quadras",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 136,
+    "name": "M�todo B - quinas",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 137,
+    "name": "M�todo B - senas",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 138,
+    "name": "M�todo B - subconjuntos",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 139,
+    "name": "M�todo C - gera��o estruturada de 50 combina��es",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 140,
+    "name": "M�todo C - n�cleos",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 141,
+    "name": "M�todo C - pesos",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 142,
+    "name": "M�todo C - diversifica��o das combina��es",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 143,
+    "name": "M�todo D previsto historicamente",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 144,
+    "name": "Reconstru��o da defini��o original do M�todo D",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 145,
+    "name": "Formaliza��o matem�tica do M�todo D",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 146,
+    "name": "Valida��o independente do M�todo D",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 147,
+    "name": "M�todo E - acumula��o temporal",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 148,
+    "name": "M�todo E - p�s-acumula��o",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 149,
+    "name": "M�todo E - compensa��o",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 150,
+    "name": "M�todo E - concentra��o",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 151,
+    "name": "M�todo E - dispers�o",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 152,
+    "name": "M�todo E - heur�stica temporal",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 153,
+    "name": "MES - m�todo conceitual",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 154,
+    "name": "MES A - dispers�o",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 155,
+    "name": "MES B - transi��o",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 156,
+    "name": "MES C - concentra��o",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 157,
+    "name": "Entropia aplicada ao MES",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 158,
+    "name": "IRP aplicado ao MES",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 159,
+    "name": "Vetor de aus�ncia aplicado ao MES",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 160,
+    "name": "Calibra��o dos thresholds do MES",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 161,
+    "name": "Teste temporal cego do MES",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 162,
+    "name": "Valida��o cient�fica independente do MES",
+    "area": "M�TODOS A-E E MES",
+    "architecture_layer": "M�todos legados A-E/MES",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 163,
+    "name": "NASA_PROTOCOL",
+    "area": "NASA PROTOCOL E SCIENCE STACK",
+    "architecture_layer": "Protocolo e baseline cient�fico",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 164,
+    "name": "Protocolo cient�fico rigoroso",
+    "area": "NASA PROTOCOL E SCIENCE STACK",
+    "architecture_layer": "Protocolo e baseline cient�fico",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 165,
+    "name": "Testes de aleatoriedade",
+    "area": "NASA PROTOCOL E SCIENCE STACK",
+    "architecture_layer": "Protocolo e baseline cient�fico",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 166,
+    "name": "Testes de permuta��o",
+    "area": "NASA PROTOCOL E SCIENCE STACK",
+    "architecture_layer": "Protocolo e baseline cient�fico",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 167,
+    "name": "Compara��o contra hip�tese nula",
+    "area": "NASA PROTOCOL E SCIENCE STACK",
+    "architecture_layer": "Protocolo e baseline cient�fico",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 168,
+    "name": "Refuta��o de padr�es aparentes",
+    "area": "NASA PROTOCOL E SCIENCE STACK",
+    "architecture_layer": "Protocolo e baseline cient�fico",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 169,
+    "name": "Controle de falso padr�o",
+    "area": "NASA PROTOCOL E SCIENCE STACK",
+    "architecture_layer": "Protocolo e baseline cient�fico",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 170,
+    "name": "Reprodutibilidade",
+    "area": "NASA PROTOCOL E SCIENCE STACK",
+    "architecture_layer": "Protocolo e baseline cient�fico",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 171,
+    "name": "Registro das condi��es experimentais",
+    "area": "NASA PROTOCOL E SCIENCE STACK",
+    "architecture_layer": "Protocolo e baseline cient�fico",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 172,
+    "name": "Seeds fixas",
+    "area": "NASA PROTOCOL E SCIENCE STACK",
+    "architecture_layer": "Protocolo e baseline cient�fico",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 173,
+    "name": "Experimentos repet�veis",
+    "area": "NASA PROTOCOL E SCIENCE STACK",
+    "architecture_layer": "Protocolo e baseline cient�fico",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 174,
+    "name": "SCIENCE_STACK",
+    "area": "NASA PROTOCOL E SCIENCE STACK",
+    "architecture_layer": "Protocolo e baseline cient�fico",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 175,
+    "name": "Normaliza��o",
+    "area": "NASA PROTOCOL E SCIENCE STACK",
+    "architecture_layer": "Protocolo e baseline cient�fico",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 176,
+    "name": "An�lise estat�stica",
+    "area": "NASA PROTOCOL E SCIENCE STACK",
+    "architecture_layer": "Protocolo e baseline cient�fico",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 177,
+    "name": "Entropia",
+    "area": "NASA PROTOCOL E SCIENCE STACK",
+    "architecture_layer": "Protocolo e baseline cient�fico",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 178,
+    "name": "Informa��o",
+    "area": "NASA PROTOCOL E SCIENCE STACK",
+    "architecture_layer": "Protocolo e baseline cient�fico",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 179,
+    "name": "Coocorr�ncia",
+    "area": "NASA PROTOCOL E SCIENCE STACK",
+    "architecture_layer": "Protocolo e baseline cient�fico",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 180,
+    "name": "Markov",
+    "area": "NASA PROTOCOL E SCIENCE STACK",
+    "architecture_layer": "Protocolo e baseline cient�fico",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 181,
+    "name": "Regimes",
+    "area": "NASA PROTOCOL E SCIENCE STACK",
+    "architecture_layer": "Protocolo e baseline cient�fico",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 182,
+    "name": "Bayes",
+    "area": "NASA PROTOCOL E SCIENCE STACK",
+    "architecture_layer": "Protocolo e baseline cient�fico",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 183,
+    "name": "Monte Carlo",
+    "area": "NASA PROTOCOL E SCIENCE STACK",
+    "architecture_layer": "Protocolo e baseline cient�fico",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 184,
+    "name": "Valida��o temporal",
+    "area": "NASA PROTOCOL E SCIENCE STACK",
+    "architecture_layer": "Protocolo e baseline cient�fico",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 185,
+    "name": "Compara��o contra baseline",
+    "area": "NASA PROTOCOL E SCIENCE STACK",
+    "architecture_layer": "Protocolo e baseline cient�fico",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 186,
+    "name": "Relat�rios cient�ficos",
+    "area": "NASA PROTOCOL E SCIENCE STACK",
+    "architecture_layer": "Protocolo e baseline cient�fico",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 187,
+    "name": "Modelo de frequ�ncia",
+    "area": "MODELOS",
+    "architecture_layer": "Fam�lias de modelos",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 188,
+    "name": "Modelo de frequ�ncia recente",
+    "area": "MODELOS",
+    "architecture_layer": "Fam�lias de modelos",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 189,
+    "name": "Modelo de rec�ncia",
+    "area": "MODELOS",
+    "architecture_layer": "Fam�lias de modelos",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 190,
+    "name": "Modelo de coocorr�ncia",
+    "area": "MODELOS",
+    "architecture_layer": "Fam�lias de modelos",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 191,
+    "name": "Modelo de pares",
+    "area": "MODELOS",
+    "architecture_layer": "Fam�lias de modelos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 192,
+    "name": "Modelo de trios",
+    "area": "MODELOS",
+    "architecture_layer": "Fam�lias de modelos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 193,
+    "name": "Modelo Markov",
+    "area": "MODELOS",
+    "architecture_layer": "Fam�lias de modelos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 194,
+    "name": "Modelo Markov de ordem superior",
+    "area": "MODELOS",
+    "architecture_layer": "Fam�lias de modelos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 195,
+    "name": "Modelo de entropia",
+    "area": "MODELOS",
+    "architecture_layer": "Fam�lias de modelos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 196,
+    "name": "Modelo de informa��o m�tua",
+    "area": "MODELOS",
+    "architecture_layer": "Fam�lias de modelos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 197,
+    "name": "Modelo Bayesiano",
+    "area": "MODELOS",
+    "architecture_layer": "Fam�lias de modelos",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 198,
+    "name": "Modelo de regime",
+    "area": "MODELOS",
+    "architecture_layer": "Fam�lias de modelos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 199,
+    "name": "Modelo de drift",
+    "area": "MODELOS",
+    "architecture_layer": "Fam�lias de modelos",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 200,
+    "name": "Modelo de decaimento temporal",
+    "area": "MODELOS",
+    "architecture_layer": "Fam�lias de modelos",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 201,
+    "name": "Modelo Monte Carlo",
+    "area": "MODELOS",
+    "architecture_layer": "Fam�lias de modelos",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 202,
+    "name": "Modelo evolutivo",
+    "area": "MODELOS",
+    "architecture_layer": "Fam�lias de modelos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 203,
+    "name": "Modelo calibrado",
+    "area": "MODELOS",
+    "architecture_layer": "Fam�lias de modelos",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 204,
+    "name": "Ensemble ponderado",
+    "area": "MODELOS",
+    "architecture_layer": "Fam�lias de modelos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 205,
+    "name": "Ensemble calibrado",
+    "area": "MODELOS",
+    "architecture_layer": "Fam�lias de modelos",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 206,
+    "name": "Ensemble din�mico",
+    "area": "MODELOS",
+    "architecture_layer": "Fam�lias de modelos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 207,
+    "name": "Pesos adaptativos",
+    "area": "MODELOS",
+    "architecture_layer": "Fam�lias de modelos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 208,
+    "name": "Normaliza��o de ranking",
+    "area": "MODELOS",
+    "architecture_layer": "Fam�lias de modelos",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 209,
+    "name": "Combina��o de modelos",
+    "area": "MODELOS",
+    "architecture_layer": "Fam�lias de modelos",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 210,
+    "name": "Sele��o din�mica de modelo",
+    "area": "MODELOS",
+    "architecture_layer": "Fam�lias de modelos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 211,
+    "name": "Machine Learning",
+    "area": "IA E DESCOBERTA",
+    "architecture_layer": "Descoberta e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 212,
+    "name": "AutoML",
+    "area": "IA E DESCOBERTA",
+    "architecture_layer": "Descoberta e otimiza��o",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 213,
+    "name": "Descoberta autom�tica de rela��es",
+    "area": "IA E DESCOBERTA",
+    "architecture_layer": "Descoberta e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 214,
+    "name": "Descoberta simb�lica",
+    "area": "IA E DESCOBERTA",
+    "architecture_layer": "Descoberta e otimiza��o",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 215,
+    "name": "Pesquisa autom�tica de novas estrat�gias",
+    "area": "IA E DESCOBERTA",
+    "architecture_layer": "Descoberta e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 216,
+    "name": "Gera��o de hip�teses",
+    "area": "IA E DESCOBERTA",
+    "architecture_layer": "Descoberta e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 217,
+    "name": "Teste autom�tico de hip�teses",
+    "area": "IA E DESCOBERTA",
+    "architecture_layer": "Descoberta e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 218,
+    "name": "Rejei��o autom�tica de hip�teses ruins",
+    "area": "IA E DESCOBERTA",
+    "architecture_layer": "Descoberta e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 219,
+    "name": "Pesquisa intensiva",
+    "area": "IA E DESCOBERTA",
+    "architecture_layer": "Descoberta e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 220,
+    "name": "Intensive Research",
+    "area": "IA E DESCOBERTA",
+    "architecture_layer": "Descoberta e otimiza��o",
+    "historical_status_2026_09_15": "IMPLEMENTADO"
+  },
+  {
+    "id": 221,
+    "name": "Strategy Synthesis",
+    "area": "IA E DESCOBERTA",
+    "architecture_layer": "Descoberta e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 222,
+    "name": "Best Method",
+    "area": "IA E DESCOBERTA",
+    "architecture_layer": "Descoberta e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 223,
+    "name": "Method Dominance",
+    "area": "IA E DESCOBERTA",
+    "architecture_layer": "Descoberta e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 224,
+    "name": "Methods Contract",
+    "area": "IA E DESCOBERTA",
+    "architecture_layer": "Descoberta e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 225,
+    "name": "AI Council",
+    "area": "IA E DESCOBERTA",
+    "architecture_layer": "Descoberta e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 226,
+    "name": "Comit� de modelos",
+    "area": "IA E DESCOBERTA",
+    "architecture_layer": "Descoberta e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 227,
+    "name": "Comit� de agentes",
+    "area": "IA E DESCOBERTA",
+    "architecture_layer": "Descoberta e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 228,
+    "name": "Aprendizado incremental",
+    "area": "IA E DESCOBERTA",
+    "architecture_layer": "Descoberta e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 229,
+    "name": "Evolu��o cont�nua",
+    "area": "IA E DESCOBERTA",
+    "architecture_layer": "Descoberta e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 230,
+    "name": "Continuous Evolution",
+    "area": "IA E DESCOBERTA",
+    "architecture_layer": "Descoberta e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 231,
+    "name": "Meta-m�todo",
+    "area": "IA E DESCOBERTA",
+    "architecture_layer": "Descoberta e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 232,
+    "name": "Champion switching",
+    "area": "IA E DESCOBERTA",
+    "architecture_layer": "Descoberta e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 233,
+    "name": "Troca autom�tica do m�todo campe�o",
+    "area": "IA E DESCOBERTA",
+    "architecture_layer": "Descoberta e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 234,
+    "name": "Detec��o de perda de desempenho do campe�o",
+    "area": "IA E DESCOBERTA",
+    "architecture_layer": "Descoberta e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 235,
+    "name": "Agente de frequ�ncia",
+    "area": "AGENTES CIENT�FICOS",
+    "architecture_layer": "Agentes e orquestra��o cient�fica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 236,
+    "name": "Agente de coocorr�ncia",
+    "area": "AGENTES CIENT�FICOS",
+    "architecture_layer": "Agentes e orquestra��o cient�fica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 237,
+    "name": "Agente de pares/trios",
+    "area": "AGENTES CIENT�FICOS",
+    "architecture_layer": "Agentes e orquestra��o cient�fica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 238,
+    "name": "Agente de regimes",
+    "area": "AGENTES CIENT�FICOS",
+    "architecture_layer": "Agentes e orquestra��o cient�fica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 239,
+    "name": "Agente Bayesiano",
+    "area": "AGENTES CIENT�FICOS",
+    "architecture_layer": "Agentes e orquestra��o cient�fica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 240,
+    "name": "Agente Markov",
+    "area": "AGENTES CIENT�FICOS",
+    "architecture_layer": "Agentes e orquestra��o cient�fica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 241,
+    "name": "Agente de entropia/diversidade",
+    "area": "AGENTES CIENT�FICOS",
+    "architecture_layer": "Agentes e orquestra��o cient�fica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 242,
+    "name": "Agente Monte Carlo",
+    "area": "AGENTES CIENT�FICOS",
+    "architecture_layer": "Agentes e orquestra��o cient�fica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 243,
+    "name": "Agente de baseline",
+    "area": "AGENTES CIENT�FICOS",
+    "architecture_layer": "Agentes e orquestra��o cient�fica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 244,
+    "name": "Agente de valida��o",
+    "area": "AGENTES CIENT�FICOS",
+    "architecture_layer": "Agentes e orquestra��o cient�fica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 245,
+    "name": "Agente de anti-overfitting",
+    "area": "AGENTES CIENT�FICOS",
+    "architecture_layer": "Agentes e orquestra��o cient�fica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 246,
+    "name": "Agente de anti-leakage",
+    "area": "AGENTES CIENT�FICOS",
+    "architecture_layer": "Agentes e orquestra��o cient�fica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 247,
+    "name": "Agente de leaderboard",
+    "area": "AGENTES CIENT�FICOS",
+    "architecture_layer": "Agentes e orquestra��o cient�fica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 248,
+    "name": "Agente de relat�rio",
+    "area": "AGENTES CIENT�FICOS",
+    "architecture_layer": "Agentes e orquestra��o cient�fica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 249,
+    "name": "Comit� cient�fico de agentes",
+    "area": "AGENTES CIENT�FICOS",
+    "architecture_layer": "Agentes e orquestra��o cient�fica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 250,
+    "name": "Confronto entre conclus�es dos agentes",
+    "area": "AGENTES CIENT�FICOS",
+    "architecture_layer": "Agentes e orquestra��o cient�fica",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 251,
+    "name": "agent_lottery_regime_classifier",
+    "area": "AGENTES CIENT�FICOS",
+    "architecture_layer": "Agentes e orquestra��o cient�fica",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 252,
+    "name": "agent_lottery_drift_detector",
+    "area": "AGENTES CIENT�FICOS",
+    "architecture_layer": "Agentes e orquestra��o cient�fica",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 253,
+    "name": "agent_lottery_band_balance_monitor",
+    "area": "AGENTES CIENT�FICOS",
+    "architecture_layer": "Agentes e orquestra��o cient�fica",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 254,
+    "name": "Backtest",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 255,
+    "name": "Walk-forward",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 256,
+    "name": "Treino at� X -> teste em X+1",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 257,
+    "name": "Blind temporal",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 258,
+    "name": "Holdout temporal intocado",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 259,
+    "name": "Out-of-sample / OOS",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 260,
+    "name": "Anti-leakage",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 261,
+    "name": "Anti-overfitting",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 262,
+    "name": "Detector de overfitting",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 263,
+    "name": "Selection bias",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 264,
+    "name": "Controle de vi�s de sele��o",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 265,
+    "name": "Baseline aleat�rio",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 266,
+    "name": "Baseline uniforme",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 267,
+    "name": "Baseline temporal",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 268,
+    "name": "Baseline f�sico/estat�stico",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 269,
+    "name": "Baseline Bayesiano",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 270,
+    "name": "Compara��o contra acaso",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 271,
+    "name": "Teste de permuta��o",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 272,
+    "name": "Signific�ncia estat�stica",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 273,
+    "name": "M�ltiplas compara��es",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 274,
+    "name": "Corre��o/cautela para m�ltiplos testes",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 275,
+    "name": "Teste de estabilidade",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 276,
+    "name": "Teste de degrada��o",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 277,
+    "name": "Teste por segmentos temporais",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 278,
+    "name": "Teste por diferentes �pocas",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 279,
+    "name": "Teste com m�ltiplas seeds",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 280,
+    "name": "Replica��o independente",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 281,
+    "name": "Reprodutibilidade",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 282,
+    "name": "Generaliza��o",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 283,
+    "name": "Scientific red team",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 284,
+    "name": "Tentativa deliberada de refutar o modelo",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 285,
+    "name": "Score de evid�ncia",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 286,
+    "name": "Score de robustez",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 287,
+    "name": "Score de generaliza��o",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 288,
+    "name": "Score de reprodutibilidade",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "FALTA"
+  },
+  {
+    "id": 289,
+    "name": "Promotion Gates",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 290,
+    "name": "Crit�rio autom�tico de promo��o",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 291,
+    "name": "Crit�rio autom�tico de rejei��o",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 292,
+    "name": "N�o promover modelo apenas por resultado hist�rico",
+    "area": "VALIDA��O CIENT�FICA",
+    "architecture_layer": "Valida��o e testes",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 293,
+    "name": "Distribui��o completa de acertos",
+    "area": "M�TRICAS DE ACERTO",
+    "architecture_layer": "M�tricas",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 294,
+    "name": "Lotof�cil 0 a 15 acertos",
+    "area": "M�TRICAS DE ACERTO",
+    "architecture_layer": "M�tricas",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 295,
+    "name": "Lotof�cil 11 acertos",
+    "area": "M�TRICAS DE ACERTO",
+    "architecture_layer": "M�tricas",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 296,
+    "name": "Lotof�cil 12 acertos",
+    "area": "M�TRICAS DE ACERTO",
+    "architecture_layer": "M�tricas",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 297,
+    "name": "Lotof�cil 13 acertos",
+    "area": "M�TRICAS DE ACERTO",
+    "architecture_layer": "M�tricas",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 298,
+    "name": "Lotof�cil 14 acertos",
+    "area": "M�TRICAS DE ACERTO",
+    "architecture_layer": "M�tricas",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 299,
+    "name": "Lotof�cil 15 acertos",
+    "area": "M�TRICAS DE ACERTO",
+    "architecture_layer": "M�tricas",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 300,
+    "name": "Mega-Sena 0 a 6 acertos",
+    "area": "M�TRICAS DE ACERTO",
+    "architecture_layer": "M�tricas",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 301,
+    "name": "Mega-Sena quadra",
+    "area": "M�TRICAS DE ACERTO",
+    "architecture_layer": "M�tricas",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 302,
+    "name": "Mega-Sena quina",
+    "area": "M�TRICAS DE ACERTO",
+    "architecture_layer": "M�tricas",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 303,
+    "name": "Mega-Sena sena",
+    "area": "M�TRICAS DE ACERTO",
+    "architecture_layer": "M�tricas",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 304,
+    "name": "M�dia de acertos",
+    "area": "M�TRICAS DE ACERTO",
+    "architecture_layer": "M�tricas",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 305,
+    "name": "Mediana de acertos",
+    "area": "M�TRICAS DE ACERTO",
+    "architecture_layer": "M�tricas",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 306,
+    "name": "Distribui��o de acertos versus acaso",
+    "area": "M�TRICAS DE ACERTO",
+    "architecture_layer": "M�tricas",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 307,
+    "name": "Probabilidade emp�rica de cada faixa",
+    "area": "M�TRICAS DE ACERTO",
+    "architecture_layer": "M�tricas",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 308,
+    "name": "Cobertura",
+    "area": "M�TRICAS DE ACERTO",
+    "architecture_layer": "M�tricas",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 309,
+    "name": "Diversidade",
+    "area": "M�TRICAS DE ACERTO",
+    "architecture_layer": "M�tricas",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 310,
+    "name": "Sobreposi��o",
+    "area": "M�TRICAS DE ACERTO",
+    "architecture_layer": "M�tricas",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 311,
+    "name": "Estabilidade",
+    "area": "M�TRICAS DE ACERTO",
+    "architecture_layer": "M�tricas",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 312,
+    "name": "Degrada��o",
+    "area": "M�TRICAS DE ACERTO",
+    "architecture_layer": "M�tricas",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 313,
+    "name": "Leaderboard dos modelos",
+    "area": "LEADERBOARD E OTIMIZA��O",
+    "architecture_layer": "Ranking e otimiza��o",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 314,
+    "name": "Ranking dos m�todos",
+    "area": "LEADERBOARD E OTIMIZA��O",
+    "architecture_layer": "Ranking e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 315,
+    "name": "Ranking por jogo",
+    "area": "LEADERBOARD E OTIMIZA��O",
+    "architecture_layer": "Ranking e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 316,
+    "name": "Ranking por janela temporal",
+    "area": "LEADERBOARD E OTIMIZA��O",
+    "architecture_layer": "Ranking e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 317,
+    "name": "Ranking OOS",
+    "area": "LEADERBOARD E OTIMIZA��O",
+    "architecture_layer": "Ranking e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 318,
+    "name": "Ranking por estabilidade",
+    "area": "LEADERBOARD E OTIMIZA��O",
+    "architecture_layer": "Ranking e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 319,
+    "name": "Ranking por signific�ncia",
+    "area": "LEADERBOARD E OTIMIZA��O",
+    "architecture_layer": "Ranking e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 320,
+    "name": "Ranking por robustez",
+    "area": "LEADERBOARD E OTIMIZA��O",
+    "architecture_layer": "Ranking e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 321,
+    "name": "Hist�rico de vers�es",
+    "area": "LEADERBOARD E OTIMIZA��O",
+    "architecture_layer": "Ranking e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 322,
+    "name": "Hist�rico de promo��o/rebaixamento",
+    "area": "LEADERBOARD E OTIMIZA��O",
+    "architecture_layer": "Ranking e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 323,
+    "name": "M�todo campe�o",
+    "area": "LEADERBOARD E OTIMIZA��O",
+    "architecture_layer": "Ranking e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 324,
+    "name": "M�todo desafiante",
+    "area": "LEADERBOARD E OTIMIZA��O",
+    "architecture_layer": "Ranking e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 325,
+    "name": "Troca autom�tica do campe�o quando degradar",
+    "area": "LEADERBOARD E OTIMIZA��O",
+    "architecture_layer": "Ranking e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 326,
+    "name": "Simulated Annealing",
+    "area": "LEADERBOARD E OTIMIZA��O",
+    "architecture_layer": "Ranking e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 327,
+    "name": "Otimiza��o combinat�ria",
+    "area": "LEADERBOARD E OTIMIZA��O",
+    "architecture_layer": "Ranking e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 328,
+    "name": "Busca evolutiva",
+    "area": "LEADERBOARD E OTIMIZA��O",
+    "architecture_layer": "Ranking e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 329,
+    "name": "Evolutive",
+    "area": "LEADERBOARD E OTIMIZA��O",
+    "architecture_layer": "Ranking e otimiza��o",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 330,
+    "name": "Sele��o evolutiva de combina��es",
+    "area": "LEADERBOARD E OTIMIZA��O",
+    "architecture_layer": "Ranking e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 331,
+    "name": "Otimiza��o de pesos",
+    "area": "LEADERBOARD E OTIMIZA��O",
+    "architecture_layer": "Ranking e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 332,
+    "name": "Otimiza��o din�mica de ensemble",
+    "area": "LEADERBOARD E OTIMIZA��O",
+    "architecture_layer": "Ranking e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 333,
+    "name": "Otimiza��o de cobertura",
+    "area": "LEADERBOARD E OTIMIZA��O",
+    "architecture_layer": "Ranking e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 334,
+    "name": "Otimiza��o de diversidade",
+    "area": "LEADERBOARD E OTIMIZA��O",
+    "architecture_layer": "Ranking e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 335,
+    "name": "Anti-overlap",
+    "area": "LEADERBOARD E OTIMIZA��O",
+    "architecture_layer": "Ranking e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 336,
+    "name": "Busca de novas estrat�gias",
+    "area": "LEADERBOARD E OTIMIZA��O",
+    "architecture_layer": "Ranking e otimiza��o",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 337,
+    "name": "Experiment Pipeline",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "IMPLEMENTADO"
+  },
+  {
+    "id": 338,
+    "name": "Research Pipeline",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 339,
+    "name": "Lottery Lab",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 340,
+    "name": "Lottery Research",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "IMPLEMENTADO"
+  },
+  {
+    "id": 341,
+    "name": "Lottery Production",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "IMPLEMENTADO"
+  },
+  {
+    "id": 342,
+    "name": "Runner",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "IMPLEMENTADO"
+  },
+  {
+    "id": 343,
+    "name": "Daily Runner",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "IMPLEMENTADO"
+  },
+  {
+    "id": 344,
+    "name": "Daily Efficiency",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "IMPLEMENTADO"
+  },
+  {
+    "id": 345,
+    "name": "Intensive Research",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "IMPLEMENTADO"
+  },
+  {
+    "id": 346,
+    "name": "Treinamento em est�gios",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 347,
+    "name": "Treinamento ass�ncrono",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 348,
+    "name": "Treinamento incremental",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 349,
+    "name": "Checkpoint",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 350,
+    "name": "Retomada ap�s interrup��o",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 351,
+    "name": "Job Queue",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "IMPLEMENTADO"
+  },
+  {
+    "id": 352,
+    "name": "Scheduler",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "IMPLEMENTADO"
+  },
+  {
+    "id": 353,
+    "name": "Cloud Train",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "IMPLEMENTADO"
+  },
+  {
+    "id": 354,
+    "name": "Cancelamento de treinamento",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 355,
+    "name": "Status de treinamento",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 356,
+    "name": "Train from storage",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 357,
+    "name": "Refinamento cont�nuo",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 358,
+    "name": "0001 infinite refinement",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 359,
+    "name": "Adaptive N",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 360,
+    "name": "Mem�ria dos experimentos",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 361,
+    "name": "Mem�ria longitudinal das estrat�gias",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 362,
+    "name": "Compara��o do m�todo novo contra o campe�o atual",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 363,
+    "name": "Aceitar mudan�a somente quando demonstrar melhora",
+    "area": "PIPELINE DE PESQUISA",
+    "architecture_layer": "Pipeline experimental",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 364,
+    "name": "Nunca afirmar capacidade de prever sorteio sem evid�ncia",
+    "area": "SEGURAN�A CIENT�FICA",
+    "architecture_layer": "Guardrails cient�ficos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 365,
+    "name": "Separar correla��o de causalidade",
+    "area": "SEGURAN�A CIENT�FICA",
+    "architecture_layer": "Guardrails cient�ficos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 366,
+    "name": "Separar padr�o aparente de padr�o reproduz�vel",
+    "area": "SEGURAN�A CIENT�FICA",
+    "architecture_layer": "Guardrails cient�ficos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 367,
+    "name": "N�o usar futuro durante treinamento",
+    "area": "SEGURAN�A CIENT�FICA",
+    "architecture_layer": "Guardrails cient�ficos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 368,
+    "name": "Evitar vazamento temporal",
+    "area": "SEGURAN�A CIENT�FICA",
+    "architecture_layer": "Guardrails cient�ficos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 369,
+    "name": "Evitar otimiza��o sobre o conjunto de teste",
+    "area": "SEGURAN�A CIENT�FICA",
+    "architecture_layer": "Guardrails cient�ficos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 370,
+    "name": "Evitar cherry-picking",
+    "area": "SEGURAN�A CIENT�FICA",
+    "architecture_layer": "Guardrails cient�ficos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 371,
+    "name": "Evitar promo��o por um �nico resultado",
+    "area": "SEGURAN�A CIENT�FICA",
+    "architecture_layer": "Guardrails cient�ficos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 372,
+    "name": "Registrar falhas e resultados negativos",
+    "area": "SEGURAN�A CIENT�FICA",
+    "architecture_layer": "Guardrails cient�ficos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 373,
+    "name": "NO_EDGE_DETECTED como resultado cient�fico v�lido",
+    "area": "SEGURAN�A CIENT�FICA",
+    "architecture_layer": "Guardrails cient�ficos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 374,
+    "name": "Candidate Edge antes de Edge",
+    "area": "SEGURAN�A CIENT�FICA",
+    "architecture_layer": "Guardrails cient�ficos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 375,
+    "name": "Replica��o independente antes de aceitar vantagem",
+    "area": "SEGURAN�A CIENT�FICA",
+    "architecture_layer": "Guardrails cient�ficos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 376,
+    "name": "Controle de vers�es",
+    "area": "SEGURAN�A CIENT�FICA",
+    "architecture_layer": "Guardrails cient�ficos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 377,
+    "name": "Hashes das evid�ncias",
+    "area": "SEGURAN�A CIENT�FICA",
+    "architecture_layer": "Guardrails cient�ficos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 378,
+    "name": "Auditoria de cada experimento",
+    "area": "SEGURAN�A CIENT�FICA",
+    "architecture_layer": "Guardrails cient�ficos",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 379,
+    "name": "API Lottery",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "EXISTE"
+  },
+  {
+    "id": 380,
+    "name": "Lottery Lab API",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "EXISTE"
+  },
+  {
+    "id": 381,
+    "name": "Lottery Production API",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 382,
+    "name": "Lottery Research API",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 383,
+    "name": "Routes Lab",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "IMPLEMENTADO"
+  },
+  {
+    "id": 384,
+    "name": "Routes Prod",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "IMPLEMENTADO"
+  },
+  {
+    "id": 385,
+    "name": "Routes Research",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "IMPLEMENTADO"
+  },
+  {
+    "id": 386,
+    "name": "Routes Leaderboard",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "IMPLEMENTADO"
+  },
+  {
+    "id": 387,
+    "name": "Routes Mega Cloud",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "IMPLEMENTADO"
+  },
+  {
+    "id": 388,
+    "name": "Routes Palpites",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "IMPLEMENTADO"
+  },
+  {
+    "id": 389,
+    "name": "Routes Smoke",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "IMPLEMENTADO"
+  },
+  {
+    "id": 390,
+    "name": "POST /mind/lab/lottery/evolutive",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "TESTADO"
+  },
+  {
+    "id": 391,
+    "name": "Train endpoint",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "EXISTE"
+  },
+  {
+    "id": 392,
+    "name": "Train status",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 393,
+    "name": "Train cancel",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 394,
+    "name": "Train from storage",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 395,
+    "name": "0001 start",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 396,
+    "name": "0001 status",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 397,
+    "name": "0001 cancel",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 398,
+    "name": "Health endpoint",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "EXISTE"
+  },
+  {
+    "id": 399,
+    "name": "Leaderboard endpoint",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "EXISTE"
+  },
+  {
+    "id": 400,
+    "name": "Daily endpoint",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 401,
+    "name": "Publica��o de resultados",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 402,
+    "name": "Gate privado/autentica��o",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 403,
+    "name": "Telemetria",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "IMPLEMENTADO"
+  },
+  {
+    "id": 404,
+    "name": "Observabilidade",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "EXISTE"
+  },
+  {
+    "id": 405,
+    "name": "err_id",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "EXISTE"
+  },
+  {
+    "id": 406,
+    "name": "Real State",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "IMPLEMENTADO"
+  },
+  {
+    "id": 407,
+    "name": "Cache",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 408,
+    "name": "Persist�ncia",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 409,
+    "name": "Runtime em nuvem",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 410,
+    "name": "Cloud Train",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "IMPLEMENTADO"
+  },
+  {
+    "id": 411,
+    "name": "Worker em nuvem",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 412,
+    "name": "Fila em nuvem",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 413,
+    "name": "Scheduler/Cron",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 414,
+    "name": "Persist�ncia externa",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 415,
+    "name": "Storage/bucket",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 416,
+    "name": "Supabase previsto historicamente",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 417,
+    "name": "Render previsto/usado historicamente",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 418,
+    "name": "Escala sob demanda",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 419,
+    "name": "Custo m�nimo quando parado",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 420,
+    "name": "Checkpoint persistente",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 421,
+    "name": "Recupera��o de execu��o interrompida",
+    "area": "API, RUNTIME E NUVEM",
+    "architecture_layer": "API e runtime",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 422,
+    "name": "Ingerir concurso novo",
+    "area": "AUTOMA��O E MEM�RIA",
+    "architecture_layer": "Automa��o e ledger",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 423,
+    "name": "Atualizar mem�ria",
+    "area": "AUTOMA��O E MEM�RIA",
+    "architecture_layer": "Automa��o e ledger",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 424,
+    "name": "Recalcular somente o necess�rio",
+    "area": "AUTOMA��O E MEM�RIA",
+    "architecture_layer": "Automa��o e ledger",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 425,
+    "name": "Executar modelos",
+    "area": "AUTOMA��O E MEM�RIA",
+    "architecture_layer": "Automa��o e ledger",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 426,
+    "name": "Executar backtests",
+    "area": "AUTOMA��O E MEM�RIA",
+    "architecture_layer": "Automa��o e ledger",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 427,
+    "name": "Atualizar leaderboard",
+    "area": "AUTOMA��O E MEM�RIA",
+    "architecture_layer": "Automa��o e ledger",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 428,
+    "name": "Detectar degrada��o",
+    "area": "AUTOMA��O E MEM�RIA",
+    "architecture_layer": "Automa��o e ledger",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 429,
+    "name": "Rebaixar modelo degradado",
+    "area": "AUTOMA��O E MEM�RIA",
+    "architecture_layer": "Automa��o e ledger",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 430,
+    "name": "Testar novos modelos",
+    "area": "AUTOMA��O E MEM�RIA",
+    "architecture_layer": "Automa��o e ledger",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 431,
+    "name": "Comparar desafiante contra campe�o",
+    "area": "AUTOMA��O E MEM�RIA",
+    "architecture_layer": "Automa��o e ledger",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 432,
+    "name": "Promover somente ap�s gates",
+    "area": "AUTOMA��O E MEM�RIA",
+    "architecture_layer": "Automa��o e ledger",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 433,
+    "name": "Gerar combina��es",
+    "area": "AUTOMA��O E MEM�RIA",
+    "architecture_layer": "Automa��o e ledger",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 434,
+    "name": "Registrar decis�o",
+    "area": "AUTOMA��O E MEM�RIA",
+    "architecture_layer": "Automa��o e ledger",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 435,
+    "name": "Gerar relat�rio",
+    "area": "AUTOMA��O E MEM�RIA",
+    "architecture_layer": "Automa��o e ledger",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 436,
+    "name": "Publicar resultado permitido",
+    "area": "AUTOMA��O E MEM�RIA",
+    "architecture_layer": "Automa��o e ledger",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 437,
+    "name": "Executar ciclo diariamente",
+    "area": "AUTOMA��O E MEM�RIA",
+    "architecture_layer": "Automa��o e ledger",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 438,
+    "name": "Aprender continuamente sem destruir conhecimento validado",
+    "area": "AUTOMA��O E MEM�RIA",
+    "architecture_layer": "Automa��o e ledger",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 439,
+    "name": "Relat�rio de cada experimento",
+    "area": "RELAT�RIOS E AUDITORIA",
+    "architecture_layer": "Relat�rios e auditoria",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 440,
+    "name": "Relat�rio cient�fico",
+    "area": "RELAT�RIOS E AUDITORIA",
+    "architecture_layer": "Relat�rios e auditoria",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 441,
+    "name": "Leaderboard hist�rico",
+    "area": "RELAT�RIOS E AUDITORIA",
+    "architecture_layer": "Relat�rios e auditoria",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 442,
+    "name": "Dataset utilizado",
+    "area": "RELAT�RIOS E AUDITORIA",
+    "architecture_layer": "Relat�rios e auditoria",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 443,
+    "name": "Hash do dataset",
+    "area": "RELAT�RIOS E AUDITORIA",
+    "architecture_layer": "Relat�rios e auditoria",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 444,
+    "name": "C�digo/modelo utilizado",
+    "area": "RELAT�RIOS E AUDITORIA",
+    "architecture_layer": "Relat�rios e auditoria",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 445,
+    "name": "Hash do modelo",
+    "area": "RELAT�RIOS E AUDITORIA",
+    "architecture_layer": "Relat�rios e auditoria",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 446,
+    "name": "Par�metros",
+    "area": "RELAT�RIOS E AUDITORIA",
+    "architecture_layer": "Relat�rios e auditoria",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 447,
+    "name": "Seed",
+    "area": "RELAT�RIOS E AUDITORIA",
+    "architecture_layer": "Relat�rios e auditoria",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 448,
+    "name": "Per�odo de treino",
+    "area": "RELAT�RIOS E AUDITORIA",
+    "architecture_layer": "Relat�rios e auditoria",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 449,
+    "name": "Per�odo de teste",
+    "area": "RELAT�RIOS E AUDITORIA",
+    "architecture_layer": "Relat�rios e auditoria",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 450,
+    "name": "Resultado OOS",
+    "area": "RELAT�RIOS E AUDITORIA",
+    "architecture_layer": "Relat�rios e auditoria",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 451,
+    "name": "Resultado baseline",
+    "area": "RELAT�RIOS E AUDITORIA",
+    "architecture_layer": "Relat�rios e auditoria",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 452,
+    "name": "Signific�ncia",
+    "area": "RELAT�RIOS E AUDITORIA",
+    "architecture_layer": "Relat�rios e auditoria",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 453,
+    "name": "Estabilidade",
+    "area": "RELAT�RIOS E AUDITORIA",
+    "architecture_layer": "Relat�rios e auditoria",
+    "historical_status_2026_09_15": "VALIDADO OOS"
+  },
+  {
+    "id": 454,
+    "name": "Degrada��o",
+    "area": "RELAT�RIOS E AUDITORIA",
+    "architecture_layer": "Relat�rios e auditoria",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 455,
+    "name": "Distribui��o de acertos",
+    "area": "RELAT�RIOS E AUDITORIA",
+    "architecture_layer": "Relat�rios e auditoria",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 456,
+    "name": "Decis�o de promo��o/rejei��o",
+    "area": "RELAT�RIOS E AUDITORIA",
+    "architecture_layer": "Relat�rios e auditoria",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 457,
+    "name": "Motivo da decis�o",
+    "area": "RELAT�RIOS E AUDITORIA",
+    "architecture_layer": "Relat�rios e auditoria",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 458,
+    "name": "Registro de resultados negativos",
+    "area": "RELAT�RIOS E AUDITORIA",
+    "architecture_layer": "Relat�rios e auditoria",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 459,
+    "name": "Registro das hip�teses refutadas",
+    "area": "RELAT�RIOS E AUDITORIA",
+    "architecture_layer": "Relat�rios e auditoria",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 460,
+    "name": "Reprodu��o completa do experimento",
+    "area": "RELAT�RIOS E AUDITORIA",
+    "architecture_layer": "Relat�rios e auditoria",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 461,
+    "name": "N�o tentar prever o futuro por declara��o",
+    "area": "OBJETIVO FINAL DE PESQUISA",
+    "architecture_layer": "Objetivo e governan�a",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 462,
+    "name": "Estudar cientificamente o processo aleat�rio",
+    "area": "OBJETIVO FINAL DE PESQUISA",
+    "architecture_layer": "Objetivo e governan�a",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 463,
+    "name": "Procurar estruturas estat�sticas mensur�veis",
+    "area": "OBJETIVO FINAL DE PESQUISA",
+    "architecture_layer": "Objetivo e governan�a",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 464,
+    "name": "Descobrir se existe qualquer desvio explor�vel",
+    "area": "OBJETIVO FINAL DE PESQUISA",
+    "architecture_layer": "Objetivo e governan�a",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 465,
+    "name": "Comparar toda descoberta contra o acaso",
+    "area": "OBJETIVO FINAL DE PESQUISA",
+    "architecture_layer": "Objetivo e governan�a",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 466,
+    "name": "Descartar falsos padr�es",
+    "area": "OBJETIVO FINAL DE PESQUISA",
+    "architecture_layer": "Objetivo e governan�a",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 467,
+    "name": "Manter somente resultados reproduz�veis",
+    "area": "OBJETIVO FINAL DE PESQUISA",
+    "architecture_layer": "Objetivo e governan�a",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 468,
+    "name": "Desenvolver novos modelos continuamente",
+    "area": "OBJETIVO FINAL DE PESQUISA",
+    "architecture_layer": "Objetivo e governan�a",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 469,
+    "name": "Testar modelo novo antes de incorpor�-lo",
+    "area": "OBJETIVO FINAL DE PESQUISA",
+    "architecture_layer": "Objetivo e governan�a",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 470,
+    "name": "Aprender com resultados positivos e negativos",
+    "area": "OBJETIVO FINAL DE PESQUISA",
+    "architecture_layer": "Objetivo e governan�a",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 471,
+    "name": "Construir mem�ria cient�fica longitudinal",
+    "area": "OBJETIVO FINAL DE PESQUISA",
+    "architecture_layer": "Objetivo e governan�a",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 472,
+    "name": "Usar camada superior para controlar erros",
+    "area": "OBJETIVO FINAL DE PESQUISA",
+    "architecture_layer": "Objetivo e governan�a",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 473,
+    "name": "Usar camada superior para selecionar estrat�gias",
+    "area": "OBJETIVO FINAL DE PESQUISA",
+    "architecture_layer": "Objetivo e governan�a",
+    "historical_status_2026_09_15": "PLANEJADO"
+  },
+  {
+    "id": 474,
+    "name": "Transformar a LOTERIA em laborat�rio cient�fico aut�nomo",
+    "area": "OBJETIVO FINAL DE PESQUISA",
+    "architecture_layer": "Objetivo e governan�a",
+    "historical_status_2026_09_15": "PLANEJADO"
+  }
+]

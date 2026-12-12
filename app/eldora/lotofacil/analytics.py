@@ -1,0 +1,385 @@
+"""Deterministic, descriptive analytics for historical lottery draws.
+
+This module reports properties of the supplied dataset only. It does not
+forecast draws, recommend tickets, or establish that any observed structure
+will persist.
+"""
+from __future__ import annotations
+
+from collections import Counter
+from itertools import combinations
+from math import comb, log2
+from statistics import fmean, median, pstdev
+from typing import Any, Iterable, Sequence
+
+from .domain import DrawRecord, GameSpec, normalize_numbers, validate_records
+
+
+DEFAULT_WINDOWS: tuple[int, ...] = (50, 100, 250)
+
+
+def _validate_spec(spec: GameSpec) -> None:
+    if spec.pool_size < 1:
+        raise ValueError("game_pool_size_must_be_positive")
+    if spec.draw_size < 1 or spec.draw_size > spec.pool_size:
+        raise ValueError("game_draw_size_must_be_between_one_and_pool_size")
+
+
+def _binary_entropy(probability: float) -> float:
+    if probability <= 0.0 or probability >= 1.0:
+        return 0.0
+    return -probability * log2(probability) - (1.0 - probability) * log2(1.0 - probability)
+
+
+def _distribution(values: Iterable[int]) -> list[dict[str, int | float]]:
+    counts = Counter(values)
+    total = sum(counts.values())
+    return [
+        {"value": value, "count": count, "fraction": count / total}
+        for value, count in sorted(counts.items())
+    ]
+
+
+def _consecutive_runs(numbers: Sequence[int]) -> list[int]:
+    """Return lengths of maximal runs containing at least two consecutive numbers."""
+    if not numbers:
+        return []
+
+    runs: list[int] = []
+    run_length = 1
+    previous = numbers[0]
+    for number in numbers[1:]:
+        if number == previous + 1:
+            run_length += 1
+        else:
+            if run_length > 1:
+                runs.append(run_length)
+            run_length = 1
+        previous = number
+    if run_length > 1:
+        runs.append(run_length)
+    return runs
+
+
+def _composition_rollup(
+    records: Sequence[DrawRecord], normalized_draws: Sequence[tuple[int, ...]]
+) -> dict[str, Any]:
+    draw_count = len(records)
+    sums = [sum(draw) for draw in normalized_draws]
+    odd_counts = [sum(number % 2 for number in draw) for draw in normalized_draws]
+    even_counts = [len(draw) - odd for draw, odd in zip(normalized_draws, odd_counts)]
+    adjacent_pair_counts = [
+        sum(right == left + 1 for left, right in zip(draw, draw[1:]))
+        for draw in normalized_draws
+    ]
+    run_lengths = [_consecutive_runs(draw) for draw in normalized_draws]
+
+    parity_rows = [
+        {
+            "contest_id": str(record.contest_id),
+            "odd_count": odd,
+            "even_count": even,
+        }
+        for record, odd, even in zip(records, odd_counts, even_counts)
+    ]
+    sum_rows = [
+        {"contest_id": str(record.contest_id), "sum": value}
+        for record, value in zip(records, sums)
+    ]
+    consecutive_rows = [
+        {
+            "contest_id": str(record.contest_id),
+            "adjacent_pair_count": adjacent,
+            "run_lengths": runs,
+            "longest_run": max(runs, default=1),
+        }
+        for record, adjacent, runs in zip(records, adjacent_pair_counts, run_lengths)
+    ]
+
+    return {
+        "parity_per_draw": parity_rows,
+        "parity_distribution": [
+            {
+                "odd_count": row["odd_count"],
+                "even_count": row["even_count"],
+                "draw_count": sum(
+                    other["odd_count"] == row["odd_count"]
+                    and other["even_count"] == row["even_count"]
+                    for other in parity_rows
+                ),
+            }
+            for row in sorted(
+                { (x["odd_count"], x["even_count"]): x for x in parity_rows }.values(),
+                key=lambda x: (x["odd_count"], x["even_count"]),
+            )
+        ],
+        "sum_per_draw": sum_rows,
+        "sum_distribution": _distribution(sums),
+        "sum_summary": {
+            "minimum": min(sums),
+            "maximum": max(sums),
+            "mean": fmean(sums),
+            "median": median(sums),
+            "population_standard_deviation": pstdev(sums),
+        },
+        "consecutive_numbers_per_draw": consecutive_rows,
+        "consecutive_adjacent_pair_distribution": _distribution(adjacent_pair_counts),
+        "consecutive_run_length_distribution": _distribution(
+            length for runs in run_lengths for length in runs
+        ),
+        "draw_count": draw_count,
+    }
+
+
+def _window_summary(
+    spec: GameSpec,
+    records: Sequence[DrawRecord],
+    normalized_draws: Sequence[tuple[int, ...]],
+) -> dict[str, Any]:
+    draw_count = len(records)
+    number_counts = [0] * (spec.pool_size + 1)
+    for draw in normalized_draws:
+        for number in draw:
+            number_counts[number] += 1
+
+    sums = [sum(draw) for draw in normalized_draws]
+    odd_counts = [sum(number % 2 for number in draw) for draw in normalized_draws]
+    adjacent_counts = [
+        sum(right == left + 1 for left, right in zip(draw, draw[1:]))
+        for draw in normalized_draws
+    ]
+    total_picks = draw_count * spec.draw_size
+    return {
+        "draw_count": draw_count,
+        "first_contest_id": str(records[0].contest_id),
+        "last_contest_id": str(records[-1].contest_id),
+        "first_draw_date": str(records[0].draw_date),
+        "last_draw_date": str(records[-1].draw_date),
+        "number_frequency": [
+            {
+                "number": number,
+                "absolute": number_counts[number],
+                "relative_per_draw": number_counts[number] / draw_count,
+            }
+            for number in range(1, spec.pool_size + 1)
+        ],
+        "sum_summary": {
+            "minimum": min(sums),
+            "maximum": max(sums),
+            "mean": fmean(sums),
+            "median": median(sums),
+        },
+        "mean_odd_count": fmean(odd_counts),
+        "mean_even_count": spec.draw_size - fmean(odd_counts),
+        "consecutive_adjacent_pair_distribution": _distribution(adjacent_counts),
+        "empirical_marginal_entropy_bits": sum(
+            _binary_entropy(number_counts[number] / draw_count)
+            for number in range(1, spec.pool_size + 1)
+        )
+        / spec.pool_size,
+        "frequency_distribution_entropy_bits": -sum(
+            (number_counts[number] / total_picks)
+            * log2(number_counts[number] / total_picks)
+            for number in range(1, spec.pool_size + 1)
+            if number_counts[number] > 0
+        ),
+    }
+
+
+def analyze_dataset(
+    spec: GameSpec,
+    records: Iterable[DrawRecord],
+    windows: Sequence[int] = DEFAULT_WINDOWS,
+) -> dict[str, Any]:
+    """Return reproducible descriptive statistics for a validated draw history.
+
+    ``windows`` lists trailing contest counts to summarize. A requested window
+    is marked unavailable when the dataset contains fewer contests. A full
+    history summary is always returned. Output is descriptive and non-predictive.
+    """
+    _validate_spec(spec)
+    record_list = list(records)
+    validation = validate_records(spec, record_list)
+
+    requested_windows = list(windows)
+    if any(isinstance(width, bool) or not isinstance(width, int) or width < 1 for width in requested_windows):
+        raise ValueError("window_sizes_must_be_positive_integers")
+    if len(requested_windows) != len(set(requested_windows)):
+        raise ValueError("window_sizes_must_be_unique")
+
+    normalized_draws = [normalize_numbers(spec, record.numbers) for record in record_list]
+    draw_count = len(record_list)
+    number_counts = [0] * (spec.pool_size + 1)
+    last_seen: list[int | None] = [None] * (spec.pool_size + 1)
+    pair_counts: Counter[tuple[int, int]] = Counter()
+    for draw_index, draw in enumerate(normalized_draws):
+        for number in draw:
+            number_counts[number] += 1
+            last_seen[number] = draw_index
+        pair_counts.update(combinations(draw, 2))
+
+    frequency = [
+        {
+            "number": number,
+            "absolute": number_counts[number],
+            "relative_per_draw": number_counts[number] / draw_count,
+        }
+        for number in range(1, spec.pool_size + 1)
+    ]
+    delays = [
+        {
+            "number": number,
+            "draws_since_last_seen": (
+                None if last_seen[number] is None else draw_count - 1 - last_seen[number]
+            ),
+            "seen_in_history": last_seen[number] is not None,
+        }
+        for number in range(1, spec.pool_size + 1)
+    ]
+
+    total_pairs = comb(spec.pool_size, 2) if spec.pool_size >= 2 else 0
+    expected_pair_probability = (
+        comb(spec.draw_size, 2) / total_pairs if total_pairs else 0.0
+    )
+    expected_pair_count = draw_count * expected_pair_probability
+    pair_rows = [
+        {
+            "numbers": [left, right],
+            "observed_count": pair_counts[(left, right)],
+            "expected_count_under_uniform_draws": expected_pair_count,
+            "observed_minus_expected": pair_counts[(left, right)] - expected_pair_count,
+        }
+        for left, right in combinations(range(1, spec.pool_size + 1), 2)
+    ]
+
+    entropy_by_number = [
+        {
+            "number": number,
+            "hit_probability_in_observed_history": number_counts[number] / draw_count,
+            "binary_entropy_bits": _binary_entropy(number_counts[number] / draw_count),
+        }
+        for number in range(1, spec.pool_size + 1)
+    ]
+    total_picks = draw_count * spec.draw_size
+    frequency_entropy = -sum(
+        (number_counts[number] / total_picks) * log2(number_counts[number] / total_picks)
+        for number in range(1, spec.pool_size + 1)
+        if number_counts[number] > 0
+    )
+
+    overlap_rows: list[dict[str, Any]] = []
+    state_counts = {
+        "present_to_present": 0,
+        "present_to_absent": 0,
+        "absent_to_present": 0,
+        "absent_to_absent": 0,
+    }
+    for index in range(1, draw_count):
+        previous = set(normalized_draws[index - 1])
+        current = set(normalized_draws[index])
+        shared = len(previous & current)
+        overlap_rows.append(
+            {
+                "from_contest_id": str(record_list[index - 1].contest_id),
+                "to_contest_id": str(record_list[index].contest_id),
+                "shared_number_count": shared,
+                "new_number_count": len(current - previous),
+                "removed_number_count": len(previous - current),
+            }
+        )
+        for number in range(1, spec.pool_size + 1):
+            was_present = number in previous
+            is_present = number in current
+            if was_present and is_present:
+                state_counts["present_to_present"] += 1
+            elif was_present:
+                state_counts["present_to_absent"] += 1
+            elif is_present:
+                state_counts["absent_to_present"] += 1
+            else:
+                state_counts["absent_to_absent"] += 1
+
+    windows_result: dict[str, Any] = {}
+    for width in requested_windows:
+        key = f"last_{width}"
+        if draw_count < width:
+            windows_result[key] = {
+                "available": False,
+                "requested_draw_count": width,
+                "available_draw_count": draw_count,
+                "reason": "not_enough_contests",
+            }
+            continue
+        windows_result[key] = {
+            "available": True,
+            **_window_summary(
+                spec,
+                record_list[-width:],
+                normalized_draws[-width:],
+            ),
+        }
+
+    return {
+        "status": "DESCRIPTIVE_ONLY_NON_PREDICTIVE",
+        "predictive_claim": False,
+        "game": spec.key,
+        "dataset": {
+            "draw_count": draw_count,
+            "numbers_per_draw": spec.draw_size,
+            "number_range": [1, spec.pool_size],
+            "first_contest_id": str(record_list[0].contest_id),
+            "last_contest_id": str(record_list[-1].contest_id),
+            "first_draw_date": str(record_list[0].draw_date),
+            "last_draw_date": str(record_list[-1].draw_date),
+            "validation": validation,
+        },
+        "frequency": {
+            "by_number": frequency,
+            "distribution_of_absolute_counts": _distribution(
+                number_counts[1:]
+            ),
+        },
+        "current_delays": delays,
+        "composition": _composition_rollup(record_list, normalized_draws),
+        "cooccurrence_pairs": {
+            "pair_count": total_pairs,
+            "observed_and_expected": pair_rows,
+            "expected_inclusion_probability_per_pair_under_uniform_sampling": expected_pair_probability,
+            "expected_count_per_pair_under_uniform_sampling": expected_pair_count,
+            "observed_pair_count_distribution": _distribution(
+                pair_counts[(left, right)]
+                for left, right in combinations(range(1, spec.pool_size + 1), 2)
+            ),
+        },
+        "marginal_entropy": {
+            "per_number_binary_entropy_bits": entropy_by_number,
+            "mean_binary_entropy_bits": fmean(
+                item["binary_entropy_bits"] for item in entropy_by_number
+            ),
+            "frequency_distribution_entropy_bits": frequency_entropy,
+            "maximum_frequency_distribution_entropy_bits": log2(spec.pool_size),
+        },
+        "transitions": {
+            "transition_count": len(overlap_rows),
+            "overlap_per_transition": overlap_rows,
+            "overlap_distribution": _distribution(
+                row["shared_number_count"] for row in overlap_rows
+            ),
+            "mean_shared_numbers": (
+                fmean(row["shared_number_count"] for row in overlap_rows)
+                if overlap_rows
+                else None
+            ),
+            "expected_shared_numbers_under_independent_uniform_draws": (
+                spec.draw_size * spec.draw_size / spec.pool_size
+            ),
+            "presence_state_transition_counts": state_counts,
+        },
+        "windows": {
+            "full_history": {
+                "available": True,
+                **_window_summary(spec, record_list, normalized_draws),
+            },
+            **windows_result,
+        },
+    }
