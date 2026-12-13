@@ -6,10 +6,10 @@
 
 ## Resultado
 
-- 24 testes funcionais passaram com fixtures sinteticas.
-- 93 dos 474 requisitos tem ligacao direta a testes tecnicos; os hashes do codigo estao no JSON.
-- 97 requisitos tem caminho de codigo: 93 cobertos por testes sinteticos e 4 sem teste ligado; 9 estao parciais; 368 nao foram implementados nesta fundacao.
-- Foram exercitados ingestao/validacao JSON e CSV, estatistica descritiva, entropias temporais (permutacao, aproximada e amostral), coocorrencias de pares a senas, odds combinatorias, bateria Monte Carlo, walk-forward, seis baselines, ledger e persistencia SQLite.
+- 25 testes funcionais passaram com fixtures sinteticas.
+- 97 dos 474 requisitos tem ligacao direta a testes tecnicos; os hashes do codigo estao no JSON.
+- 101 requisitos tem caminho de codigo: 97 cobertos por testes sinteticos e 4 sem teste ligado; 9 estao parciais; 364 nao foram implementados nesta fundacao.
+- Foram exercitados ingestao/validacao JSON e CSV, estatistica descritiva, entropias temporais, informacao mutua/conjunta/transferencia, coocorrencias de pares a senas, odds combinatorias, bateria Monte Carlo, walk-forward, seis baselines, ledger e persistencia SQLite.
 
 ## Limites
 
@@ -22,5 +22,5 @@ O R4 permanece evidencia historica exploratoria. Os datasets brutos nao estavam 
 1. Revalidar os arquivos oficiais contra hashes e contagens documentados.
 2. Executar bateria e walk-forward com esses arquivos, mantendo o resultado exploratorio.
 3. Reservar dados intocados para confirmacao e buscar replicacao independente.
-4. Implementar e testar os 368 requisitos ausentes e fechar os 9 parciais; manter bloqueados itens sem formula, dados ou infraestrutura suficientes.
+4. Implementar e testar os 364 requisitos ausentes e fechar os 9 parciais; manter bloqueados itens sem formula, dados ou infraestrutura suficientes.
 

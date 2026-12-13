@@ -24,6 +24,7 @@ O arquivo deve ser JSON/CSV local, conter concurso, data e dezenas em campos nom
 - Validacao fail-closed de jogos, resultados, ordem temporal, IDs e lacunas; hash SHA-256 e manifesto do dataset.
 - Frequencias, atrasos, pares, paridade, soma, sequencias, entropia, transicoes e janelas.
 - Entropia de permutacao, aproximada e amostral em serie univariada, com regra de empate, dimensao, tolerancia, distancia e casos indefinidos registrados.
+- Informacao mutua, informacao conjunta e transferencia de informacao com estimador plug-in, lag e limitacoes explicitas de amostra.
 - Seis baselines: uniforme, frequencia historica, recencia exponencial, coocorrencia gulosa, frequencia suavizada Beta-Binomial e transicao Markov de presenca de primeira ordem.
 - Odds exatas por distribuicao hipergeometrica; combinacoes observadas de pares a senas; bateria Monte Carlo com correcao BH.
 - Walk-forward cronologico com informacao passada, baseline uniforme nos mesmos concursos, histograma de acertos e testes exploratorios.
@@ -32,7 +33,7 @@ O arquivo deve ser JSON/CSV local, conter concurso, data e dezenas em campos nom
 
 ## Estado e limites
 
-O catalogo tem 474 requisitos. Nesta versao, 97 tem caminho de codigo, 93 estao ligados a testes sinteticos, 9 sao parciais e 368 nao foram implementados nesta fundacao. Nenhum requisito esta cientificamente validado ou pronto para producao. Todos os estados `certified` cientifico/producao permanecem falsos.
+O catalogo tem 474 requisitos. Nesta versao, 101 tem caminho de codigo, 97 estao ligados a testes sinteticos, 9 sao parciais e 364 nao foram implementados nesta fundacao. Nenhum requisito esta cientificamente validado ou pronto para producao. Todos os estados `certified` cientifico/producao permanecem falsos.
 
 Os modelos Bayesiano e Markov sao baselines exploratorios marginais; nao provam previsibilidade. Nao ha ingestao oficial automatica, API, scheduler, workers, agentes autonomos, Champion/Challenger, modelo HMM/regime confirmatorio, ledger WORM assinado, interface cloud ou backend quantico. Metodos dos dossies sem formula e contrato completos falham fechados.
 

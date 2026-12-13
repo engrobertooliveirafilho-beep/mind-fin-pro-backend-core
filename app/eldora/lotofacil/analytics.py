@@ -635,3 +635,79 @@ def temporal_complexity_summary(
         "interpretation": "descriptive_series_complexity_not_a_randomness_test_or_predictive_edge",
     }
 
+
+def _categorical_entropy_bits(values: Sequence[Any]) -> float:
+    if not values:
+        raise ValueError("categorical_series_required")
+    counts = Counter(values)
+    size = len(values)
+    return -sum((count / size) * log2(count / size) for count in counts.values())
+
+
+def mutual_information_bits(left: Sequence[Any], right: Sequence[Any]) -> float:
+    """Plug-in mutual information I(left; right), in bits, without correction."""
+    if not left or not right or len(left) != len(right):
+        raise ValueError("aligned_nonempty_series_required")
+    h_left = _categorical_entropy_bits(left)
+    h_right = _categorical_entropy_bits(right)
+    joint = list(zip(left, right))
+    return max(0.0, h_left + h_right - _categorical_entropy_bits(joint))
+
+
+def conditional_mutual_information_bits(
+    left: Sequence[Any], right: Sequence[Any], condition: Sequence[Any]
+) -> float:
+    """Plug-in conditional mutual information I(left; right | condition), bits."""
+    if not left or len(left) != len(right) or len(left) != len(condition):
+        raise ValueError("aligned_nonempty_series_required")
+    groups: dict[Any, list[int]] = {}
+    for index, category in enumerate(condition):
+        groups.setdefault(category, []).append(index)
+    size = len(left)
+    result = 0.0
+    for indices in groups.values():
+        weight = len(indices) / size
+        l_values = [left[index] for index in indices]
+        r_values = [right[index] for index in indices]
+        lr_values = list(zip(l_values, r_values))
+        result += weight * (
+            _categorical_entropy_bits(l_values)
+            + _categorical_entropy_bits(r_values)
+            - _categorical_entropy_bits(lr_values)
+        )
+    return max(0.0, result)
+
+
+def information_theory_summary(
+    source: Sequence[Any], target: Sequence[Any], *, lag: int = 1
+) -> dict[str, Any]:
+    """Report joint information, lagged MI, and transfer entropy in bits.
+
+    Transfer entropy is the plug-in estimate ``I(source_t; target_(t+lag) |
+    target_t)`` for one-step conditioning. No finite-sample bias correction,
+    null simulation, or inferential claim is made.
+    """
+    if not source or not target or len(source) != len(target):
+        raise ValueError("aligned_nonempty_series_required")
+    if isinstance(lag, bool) or not isinstance(lag, int) or lag < 1:
+        raise ValueError("lag_must_be_a_positive_integer")
+    if len(source) <= lag:
+        raise ValueError("series_must_exceed_lag")
+    source_past = source[:-lag]
+    target_future = target[lag:]
+    target_past = target[:-lag]
+    mi = mutual_information_bits(source_past, target_future)
+    joint_entropy = _categorical_entropy_bits(list(zip(source_past, target_future)))
+    return {
+        "sample_count": len(source_past),
+        "lag": lag,
+        "joint_entropy_bits": joint_entropy,
+        "mutual_information_bits": mi,
+        "transfer_entropy_bits": conditional_mutual_information_bits(
+            source_past, target_future, target_past
+        ),
+        "estimator": "empirical_plugin_no_bias_correction",
+        "status": "DESCRIPTIVE_EXPLORATORY_ONLY",
+        "interpretation": "not_a_significance_test_or_predictive_edge",
+    }
+

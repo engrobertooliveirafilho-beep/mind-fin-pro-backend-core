@@ -205,6 +205,26 @@ class AnalysisAndModelCertification(unittest.TestCase):
         with self.assertRaises(ValueError):
             analytics.temporal_complexity_summary([1.0, float("nan"), 2.0])
 
+    def test_information_theory_estimators_are_aligned_and_exploratory(self) -> None:
+        balanced = [0, 0, 1, 1]
+        self.assertEqual(analytics.mutual_information_bits(balanced, balanced), 1.0)
+        independent = [0, 0, 1, 1]
+        independent_y = [0, 1, 0, 1]
+        self.assertEqual(analytics.mutual_information_bits(independent, independent_y), 0.0)
+        self.assertEqual(
+            analytics.conditional_mutual_information_bits(balanced, balanced, balanced),
+            0.0,
+        )
+        report = analytics.information_theory_summary(
+            [0, 1, 0, 1, 1, 0], [0, 0, 1, 0, 1, 0], lag=1
+        )
+        self.assertEqual(report["sample_count"], 5)
+        self.assertGreaterEqual(report["joint_entropy_bits"], report["mutual_information_bits"])
+        self.assertGreaterEqual(report["transfer_entropy_bits"], 0.0)
+        self.assertEqual(report["status"], "DESCRIPTIVE_EXPLORATORY_ONLY")
+        with self.assertRaises(ValueError):
+            analytics.information_theory_summary([0, 1], [1], lag=1)
+
     def test_portfolio_optimizer_selects_unique_candidates_and_disclaims_edge(self) -> None:
         spec = domain.resolve_game("LOTOFACIL")
         candidates = [row.numbers for row in lotofacil_records(4)]
