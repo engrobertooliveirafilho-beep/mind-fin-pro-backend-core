@@ -7,13 +7,16 @@ from typing import Any
 from .analytics import analyze_dataset
 from .agents import HypothesisProposal, validate_proposal
 from .capabilities import capability_statuses
+from .combinatorics import cooccurrence_by_order
 from .datasets import load_dataset
 from .evaluation import benjamini_hochberg, evaluate_walk_forward
+from .hypotheses import run_uniform_null_battery
 from .ledger import append_event
 from .models import model_registry
 from .portfolio import greedy_diverse_portfolio
 from .protocol import ExperimentProtocol
 from .quantum import quantum_status
+from .storage import EldoraStore
 
 
 class EldoraResearchEngine:
@@ -49,16 +52,56 @@ class EldoraResearchEngine:
         spec = resolve_game(game)
         return greedy_diverse_portfolio(spec, candidates, ticket_count, objective=objective)
 
-    def describe_dataset(self, path: str | Path, game: str, source_url: str | None = None) -> dict[str, Any]:
+    def cooccurrence(self, path: str | Path, game: str, order: int, top_k: int = 100) -> dict[str, object]:
+        snapshot = load_dataset(path, game=game)
+        return cooccurrence_by_order(snapshot.spec, snapshot.records, order, top_k=top_k)
+
+    def persist_dataset(self, path: str | Path, game: str, store_path: str | Path, source_url: str | None = None):
+        snapshot = load_dataset(path, game=game, source_url=source_url)
+        storage = EldoraStore(store_path).store_dataset(snapshot)
+        return {"dataset": snapshot.to_dict(), "storage": storage, "run_state": "DATASET_VERSION_PERSISTED_BY_SHA256"}
+
+    def test_hypotheses(
+        self, path: str | Path, game: str, *, simulations: int = 100, seed: int = 20261213,
+        ledger_path: str | Path | None = None, storage_path: str | Path | None = None,
+    ) -> dict[str, object]:
+        snapshot = load_dataset(path, game=game)
+        result = run_uniform_null_battery(snapshot.spec, snapshot.records, simulations=simulations, seed=seed)
+        result["dataset"] = snapshot.to_dict()
+        if ledger_path is not None:
+            result["ledger_event"] = append_event(
+                ledger_path,
+                "exploratory_uniform_null_battery",
+                {
+                    "game": snapshot.spec.key,
+                    "dataset_sha256": snapshot.sha256,
+                    "simulations": simulations,
+                    "seed": seed,
+                    "hypotheses": result["family"],
+                    "result_state": result["result_state"],
+                },
+            )
+        if storage_path is not None:
+            store = EldoraStore(storage_path)
+            store.store_dataset(snapshot)
+            result["storage_event"] = store.store_experiment(result, dataset_sha256=snapshot.sha256)
+        return result
+
+    def describe_dataset(self, path: str | Path, game: str, source_url: str | None = None, storage_path: str | Path | None = None) -> dict[str, Any]:
         snapshot = load_dataset(path, game=game, source_url=source_url)
         analysis = analyze_dataset(snapshot.spec, snapshot.records)
-        return {
+        result = {
             "run_state": "DESCRIPTIVE_ONLY",
             "dataset": snapshot.to_dict(),
             "analysis": analysis,
             "scientific_edge_proven": False,
             "production_prediction_enabled": False,
         }
+        if storage_path is not None:
+            store = EldoraStore(storage_path)
+            store.store_dataset(snapshot)
+            result["storage_event"] = store.store_experiment(result, dataset_sha256=snapshot.sha256)
+        return result
 
     def compare_baselines(
         self,
@@ -70,6 +113,7 @@ class EldoraResearchEngine:
         seed: int = 20261212,
         source_url: str | None = None,
         ledger_path: str | Path | None = None,
+        storage_path: str | Path | None = None,
     ) -> dict[str, Any]:
         snapshot = load_dataset(path, game=game, source_url=source_url)
         predictors = model_registry(snapshot.spec, random_seed=seed)
@@ -138,4 +182,8 @@ class EldoraResearchEngine:
                 "model_names": list(predictors),
             })
             result["ledger_event"] = event
+        if storage_path is not None:
+            store = EldoraStore(storage_path)
+            store.store_dataset(snapshot)
+            result["storage_event"] = store.store_experiment(result, dataset_sha256=snapshot.sha256)
         return result

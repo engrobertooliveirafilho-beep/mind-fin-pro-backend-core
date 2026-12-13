@@ -3,25 +3,115 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Any
+import hashlib
 import json
 
 
 CATALOG_PATH = Path(__file__).with_name("capabilities_474.json")
+CERTIFICATE_PATH = Path(__file__).with_name("certification_evidence.json")
 
 # These IDs have code paths in this experimental foundation. This is not a
 # certification list; every item remains uncertified until its gate evidence
 # is attached to a project-specific execution.
 IMPLEMENTED_EXPERIMENTAL = frozenset({
-    1, 2, 11, 12, 13, 14, 15, 20, 24,
-    27, 28, 29, 30, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44,
-    51, 52, 54, 57, 58, 77, 116, 117, 118, 120, 121, 125, 126,
+    1, 2, 11, 12, 13, 14, 15, 16, 17, 20, 22, 23, 24,
+    27, 28, 29, 30, 31, 32, 34, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46,
+    50, 51, 52, 54, 55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 72, 73, 74, 75, 76,
+    77, 93, 94, 116, 117, 118, 120, 121, 125, 126, 165, 167, 168, 169, 170, 171, 172, 173,
     254, 255, 256, 260, 265, 266, 270, 271, 281, 293, 294, 300, 304, 306, 307,
 })
 
 PARTIAL_EXPERIMENTAL = frozenset({
-    9, 10, 16, 22, 23, 31, 32, 45, 46, 53, 55, 59, 60, 61, 62, 63, 65, 66,
-    91, 93, 119, 259, 273, 274, 279,
+    9, 10, 43, 53, 91, 119, 259, 273, 274, 279,
 })
+
+# Direct test-to-requirement links. These certify exercised software behavior
+# on synthetic fixtures only; they do not certify official datasets, science,
+# production readiness, or a predictive edge.
+TECHNICAL_TEST_EVIDENCE = {
+    1: "DomainCertification.test_validates_both_supported_game_rules",
+    2: "DomainCertification.test_validates_both_supported_game_rules",
+    11: "DomainCertification.test_validates_sequence_range_duplicates_normalization_and_gaps",
+    12: "DomainCertification.test_validates_sequence_range_duplicates_normalization_and_gaps",
+    13: "DomainCertification.test_validates_sequence_range_duplicates_normalization_and_gaps",
+    14: "DatasetCertification.test_csv_ingestion_and_duplicate_contest_rejection",
+    15: "DatasetCertification.test_json_ingestion_validation_and_sha256",
+    16: "DatasetCertification.test_sqlite_persists_content_addressed_dataset_and_experiment_history",
+    17: "DatasetCertification.test_sqlite_persists_content_addressed_dataset_and_experiment_history",
+    22: "DatasetCertification.test_sqlite_persists_content_addressed_dataset_and_experiment_history",
+    23: "DatasetCertification.test_sqlite_persists_content_addressed_dataset_and_experiment_history",
+    20: "DomainCertification.test_validates_sequence_range_duplicates_normalization_and_gaps",
+    27: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    28: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    29: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    30: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    31: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    32: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    34: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    35: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    36: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    37: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    38: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    39: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    40: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    41: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    42: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    44: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    45: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    46: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    50: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    51: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    54: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    55: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    57: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    58: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    59: "AnalysisAndModelCertification.test_general_cooccurrence_counter_supports_pairs_through_senas",
+    60: "AnalysisAndModelCertification.test_general_cooccurrence_counter_supports_pairs_through_senas",
+    61: "AnalysisAndModelCertification.test_general_cooccurrence_counter_supports_pairs_through_senas",
+    62: "AnalysisAndModelCertification.test_general_cooccurrence_counter_supports_pairs_through_senas",
+    63: "AnalysisAndModelCertification.test_general_cooccurrence_counter_supports_pairs_through_senas",
+    64: "AnalysisAndModelCertification.test_general_cooccurrence_counter_supports_pairs_through_senas",
+    65: "AnalysisAndModelCertification.test_general_cooccurrence_counter_supports_pairs_through_senas",
+    66: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    67: "AnalysisAndModelCertification.test_general_cooccurrence_counter_supports_pairs_through_senas",
+    68: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    72: "AnalysisAndModelCertification.test_portfolio_optimizer_selects_unique_candidates_and_disclaims_edge",
+    73: "AnalysisAndModelCertification.test_portfolio_optimizer_selects_unique_candidates_and_disclaims_edge",
+    74: "AnalysisAndModelCertification.test_portfolio_optimizer_selects_unique_candidates_and_disclaims_edge",
+    75: "AnalysisAndModelCertification.test_portfolio_optimizer_selects_unique_candidates_and_disclaims_edge",
+    76: "AnalysisAndModelCertification.test_portfolio_optimizer_selects_unique_candidates_and_disclaims_edge",
+    77: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    93: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    94: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    116: "EvaluationAndGovernanceCertification.test_marginal_monte_carlo_is_reproducible_and_exploratory",
+    120: "AnalysisAndModelCertification.test_all_registered_baselines_return_valid_tickets",
+    121: "AnalysisAndModelCertification.test_all_registered_baselines_return_valid_tickets",
+    125: "EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram",
+    126: "AnalysisAndModelCertification.test_exact_uniform_hit_odds_match_combinatorial_rules",
+    165: "EvaluationAndGovernanceCertification.test_joint_null_battery_is_reproducible_adjusts_family_and_fails_closed",
+    167: "EvaluationAndGovernanceCertification.test_joint_null_battery_is_reproducible_adjusts_family_and_fails_closed",
+    168: "EvaluationAndGovernanceCertification.test_joint_null_battery_is_reproducible_adjusts_family_and_fails_closed",
+    169: "EvaluationAndGovernanceCertification.test_joint_null_battery_is_reproducible_adjusts_family_and_fails_closed",
+    170: "EvaluationAndGovernanceCertification.test_joint_null_battery_is_reproducible_adjusts_family_and_fails_closed",
+    171: "EvaluationAndGovernanceCertification.test_joint_null_battery_is_reproducible_adjusts_family_and_fails_closed",
+    172: "EvaluationAndGovernanceCertification.test_joint_null_battery_is_reproducible_adjusts_family_and_fails_closed",
+    173: "EvaluationAndGovernanceCertification.test_joint_null_battery_is_reproducible_adjusts_family_and_fails_closed",
+    254: "EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram",
+    255: "EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram",
+    256: "EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram",
+    260: "EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram",
+    265: "EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram",
+    266: "EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram",
+    270: "EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram",
+    271: "EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram",
+    281: "EvaluationAndGovernanceCertification.test_bh_adjustment_is_monotone_and_protocol_hash_is_stable",
+    293: "EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram",
+    294: "EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram",
+    300: "EvaluationAndGovernanceCertification.test_megasena_hit_distribution_has_bins_zero_through_six",
+    304: "EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram",
+    306: "EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram",
+    307: "EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram",
+}
 
 
 def load_catalog(path: str | Path = CATALOG_PATH) -> list[dict[str, Any]]:
@@ -35,13 +125,39 @@ def load_catalog(path: str | Path = CATALOG_PATH) -> list[dict[str, Any]]:
     return rows
 
 
+def _technical_certificate_is_current() -> bool:
+    try:
+        certificate = json.loads(CERTIFICATE_PATH.read_text(encoding="utf-8"))
+        if certificate.get("state") != "PASS_SYNTHETIC_TECHNICAL_CONTRACTS":
+            return False
+        recorded = certificate.get("source_sha256")
+        if not isinstance(recorded, dict) or not recorded:
+            return False
+        package_root = Path(__file__).parent
+        for relative, expected in recorded.items():
+            source = (package_root / relative).resolve(strict=True)
+            if package_root.resolve() not in source.parents and source != package_root.resolve():
+                return False
+            actual = hashlib.sha256(source.read_bytes()).hexdigest()
+            if actual != expected:
+                return False
+        return True
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        return False
+
+
 def capability_statuses(path: str | Path = CATALOG_PATH) -> dict[str, object]:
     rows = load_catalog(path)
+    certificate_current = _technical_certificate_is_current()
     result = []
     for row in rows:
         requirement_id = int(row["id"])
         if requirement_id in IMPLEMENTED_EXPERIMENTAL:
-            state = "EXPERIMENTAL_IMPLEMENTED_UNVALIDATED"
+            state = (
+                "TECHNICAL_TESTED_SYNTHETIC_SCIENCE_UNVALIDATED"
+                if certificate_current and requirement_id in TECHNICAL_TEST_EVIDENCE
+                else "EXPERIMENTAL_IMPLEMENTED_UNVALIDATED"
+            )
         elif requirement_id in PARTIAL_EXPERIMENTAL:
             state = "PARTIAL_EXPERIMENTAL_UNVALIDATED"
         else:
@@ -49,6 +165,15 @@ def capability_statuses(path: str | Path = CATALOG_PATH) -> dict[str, object]:
         result.append({
             **row,
             "current_code_state": state,
+            "technical_test_state": (
+                "PASS_SYNTHETIC_CONTRACT"
+                if certificate_current and requirement_id in TECHNICAL_TEST_EVIDENCE
+                else "MAPPED_NOT_RUN_OR_CERTIFICATE_STALE"
+                if requirement_id in TECHNICAL_TEST_EVIDENCE
+                else "NO_ID_SPECIFIC_TECHNICAL_CERTIFICATE"
+            ),
+            "technical_test_reference": TECHNICAL_TEST_EVIDENCE.get(requirement_id),
+            "scientific_or_production_certified": False,
             "certified": False,
             "historical_dossier_status_is_not_current_proof": True,
         })
@@ -57,5 +182,8 @@ def capability_statuses(path: str | Path = CATALOG_PATH) -> dict[str, object]:
         "requirement_count": 474,
         "implementation_state": "EXPERIMENTAL_FOUNDATION_ONLY",
         "scientific_edge_proven": False,
+        "technical_tested_requirement_count": len(TECHNICAL_TEST_EVIDENCE),
+        "technical_certificate_current": certificate_current,
+        "technical_certificate_scope": "synthetic_fixture_software_contracts_only",
         "items": result,
     }

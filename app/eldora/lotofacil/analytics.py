@@ -13,6 +13,7 @@ from statistics import fmean, median, pstdev
 from typing import Any, Iterable, Sequence
 
 from .domain import DrawRecord, GameSpec, normalize_numbers, validate_records
+from .combinatorics import cooccurrence_by_order
 
 
 DEFAULT_WINDOWS: tuple[int, ...] = (50, 100, 250)
@@ -209,6 +210,7 @@ def analyze_dataset(
 
     normalized_draws = [normalize_numbers(spec, record.numbers) for record in record_list]
     draw_count = len(record_list)
+    total_picks = draw_count * spec.draw_size
     number_counts = [0] * (spec.pool_size + 1)
     last_seen: list[int | None] = [None] * (spec.pool_size + 1)
     pair_counts: Counter[tuple[int, int]] = Counter()
@@ -252,6 +254,33 @@ def analyze_dataset(
         for left, right in combinations(range(1, spec.pool_size + 1), 2)
     ]
 
+    ranked_frequencies = sorted(
+        frequency,
+        key=lambda row: (-int(row["absolute"]), int(row["number"])),
+    )
+    counts_only = [number_counts[number] for number in range(1, spec.pool_size + 1)]
+    count_mean = fmean(counts_only)
+    count_range_width = max(counts_only) - min(counts_only)
+    hhi = sum((count / total_picks) ** 2 for count in counts_only)
+    gini_numerator = sum(
+        abs(left - right)
+        for left in counts_only
+        for right in counts_only
+    )
+    gini = gini_numerator / (2 * spec.pool_size * sum(counts_only)) if sum(counts_only) else 0.0
+
+    number_ranges = []
+    for start in range(1, spec.pool_size + 1, 10):
+        end = min(start + 9, spec.pool_size)
+        observed = sum(number_counts[start : end + 1])
+        number_ranges.append({
+            "range": [start, end],
+            "number_count": end - start + 1,
+            "observed_picks": observed,
+            "expected_picks_if_uniform": total_picks * (end - start + 1) / spec.pool_size,
+            "mean_picks_per_number": observed / (end - start + 1),
+        })
+
     entropy_by_number = [
         {
             "number": number,
@@ -260,7 +289,6 @@ def analyze_dataset(
         }
         for number in range(1, spec.pool_size + 1)
     ]
-    total_picks = draw_count * spec.draw_size
     frequency_entropy = -sum(
         (number_counts[number] / total_picks) * log2(number_counts[number] / total_picks)
         for number in range(1, spec.pool_size + 1)
@@ -273,6 +301,15 @@ def analyze_dataset(
         "present_to_absent": 0,
         "absent_to_present": 0,
         "absent_to_absent": 0,
+    }
+    per_number_transitions = {
+        number: {
+            "present_to_present": 0,
+            "present_to_absent": 0,
+            "absent_to_present": 0,
+            "absent_to_absent": 0,
+        }
+        for number in range(1, spec.pool_size + 1)
     }
     for index in range(1, draw_count):
         previous = set(normalized_draws[index - 1])
@@ -292,14 +329,42 @@ def analyze_dataset(
             is_present = number in current
             if was_present and is_present:
                 state_counts["present_to_present"] += 1
+                per_number_transitions[number]["present_to_present"] += 1
             elif was_present:
                 state_counts["present_to_absent"] += 1
+                per_number_transitions[number]["present_to_absent"] += 1
             elif is_present:
                 state_counts["absent_to_present"] += 1
+                per_number_transitions[number]["absent_to_present"] += 1
             else:
                 state_counts["absent_to_absent"] += 1
+                per_number_transitions[number]["absent_to_absent"] += 1
+
+    transition_matrix = []
+    for number, counts in per_number_transitions.items():
+        row: dict[str, Any] = {"number": number, "counts": counts, "probabilities": {}}
+        for source, _ in (
+            ("present", "present_to_present"),
+            ("absent", "absent_to_present"),
+        ):
+            destination_keys = (
+                ("present_to_present", "present_to_absent")
+                if source == "present"
+                else ("absent_to_present", "absent_to_absent")
+            )
+            denominator = sum(counts[key] for key in destination_keys)
+            row["probabilities"][source] = (
+                {
+                    "present": counts[destination_keys[0]] / denominator,
+                    "absent": counts[destination_keys[1]] / denominator,
+                }
+                if denominator
+                else None
+            )
+        transition_matrix.append(row)
 
     windows_result: dict[str, Any] = {}
+    window_comparisons: dict[str, Any] = {}
     for width in requested_windows:
         key = f"last_{width}"
         if draw_count < width:
@@ -318,6 +383,54 @@ def analyze_dataset(
                 normalized_draws[-width:],
             ),
         }
+        compare_key = f"adjacent_{width}_draw_windows"
+        if draw_count < 2 * width:
+            window_comparisons[compare_key] = {
+                "available": False,
+                "required_draw_count": 2 * width,
+                "available_draw_count": draw_count,
+            }
+        else:
+            prior_draws = normalized_draws[-2 * width : -width]
+            recent_draws = normalized_draws[-width:]
+            prior_counts = [0] * (spec.pool_size + 1)
+            recent_counts = [0] * (spec.pool_size + 1)
+            for draw in prior_draws:
+                for number in draw:
+                    prior_counts[number] += 1
+            for draw in recent_draws:
+                for number in draw:
+                    recent_counts[number] += 1
+            prior_rates = [prior_counts[number] / width for number in range(1, spec.pool_size + 1)]
+            recent_rates = [recent_counts[number] / width for number in range(1, spec.pool_size + 1)]
+            window_comparisons[compare_key] = {
+                "available": True,
+                "prior_contest_range": [str(record_list[-2 * width].contest_id), str(record_list[-width - 1].contest_id)],
+                "recent_contest_range": [str(record_list[-width].contest_id), str(record_list[-1].contest_id)],
+                "total_variation_distance_of_marginal_inclusion_rates": (
+                    0.5 * sum(abs(a - b) for a, b in zip(prior_rates, recent_rates))
+                ),
+                "mean_absolute_inclusion_rate_change": (
+                    sum(abs(a - b) for a, b in zip(prior_rates, recent_rates)) / spec.pool_size
+                ),
+                "interpretation": "exploratory_window_comparison_not_a_confirmed_regime_change",
+            }
+
+    higher_order_cooccurrence = {
+        str(order): cooccurrence_by_order(spec, record_list, order, top_k=25)
+        for order in range(2, min(3, spec.draw_size) + 1)
+    }
+    weighted_pair_degree = [
+        {
+            "number": number,
+            "weighted_degree": sum(
+                pair_counts[tuple(sorted((number, other)))]
+                for other in range(1, spec.pool_size + 1)
+                if other != number
+            ),
+        }
+        for number in range(1, spec.pool_size + 1)
+    ]
 
     return {
         "status": "DESCRIPTIVE_ONLY_NON_PREDICTIVE",
@@ -338,6 +451,20 @@ def analyze_dataset(
             "distribution_of_absolute_counts": _distribution(
                 number_counts[1:]
             ),
+            "hot_numbers_descriptive_top_10": ranked_frequencies[:10],
+            "cold_numbers_descriptive_bottom_10": sorted(
+                frequency, key=lambda row: (int(row["absolute"]), int(row["number"]))
+            )[:10],
+            "concentration_and_dispersion": {
+                "count_mean": count_mean,
+                "count_standard_deviation_population": pstdev(counts_only),
+                "count_range_width": count_range_width,
+                "hhi_of_pick_shares": hhi,
+                "gini_of_frequency_counts": gini,
+                "interpretation": "descriptive_only_not_future_probability",
+            },
+            "by_numeric_range_width_10": number_ranges,
+            "network_weighted_pair_degree": weighted_pair_degree,
         },
         "current_delays": delays,
         "composition": _composition_rollup(record_list, normalized_draws),
@@ -351,6 +478,7 @@ def analyze_dataset(
                 for left, right in combinations(range(1, spec.pool_size + 1), 2)
             ),
         },
+        "cooccurrence_by_order": higher_order_cooccurrence,
         "marginal_entropy": {
             "per_number_binary_entropy_bits": entropy_by_number,
             "mean_binary_entropy_bits": fmean(
@@ -374,6 +502,8 @@ def analyze_dataset(
                 spec.draw_size * spec.draw_size / spec.pool_size
             ),
             "presence_state_transition_counts": state_counts,
+            "per_number_presence_transition_matrix": transition_matrix,
+            "transition_scope": "descriptive_first_order_presence_counts_not_a_validated_predictor",
         },
         "windows": {
             "full_history": {
@@ -382,4 +512,5 @@ def analyze_dataset(
             },
             **windows_result,
         },
+        "adjacent_window_comparisons": window_comparisons,
     }

@@ -13,6 +13,7 @@ from statistics import mean
 from typing import Callable, Sequence
 
 from .domain import DrawRecord, GameSpec, normalize_numbers, validate_records
+from .probability import exact_hit_distribution
 
 
 Predictor = Callable[[tuple[DrawRecord, ...]], Sequence[object]]
@@ -213,6 +214,7 @@ def evaluate_walk_forward(
             ],
             "replicate_mean_hits": baseline_replicate_means,
         },
+        "theoretical_uniform_reference": exact_hit_distribution(spec),
         "paired_comparison": {
             "mean_difference_hits_model_minus_baseline": paired_mean_difference,
             "paired_difference_by_contest": paired_differences,

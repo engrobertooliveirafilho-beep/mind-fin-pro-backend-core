@@ -13,6 +13,7 @@ from .evaluation import benjamini_hochberg, evaluate_walk_forward
 from .models import model_registry
 from .portfolio import greedy_diverse_portfolio
 from .quantum import quantum_status
+from .probability import exact_hit_distribution
 from .research_engine import EldoraResearchEngine
 from .scientific_core import (
     dataset_sha256,
@@ -42,9 +43,16 @@ class EldoralotofacilService:
                 "temporal_walk_forward",
                 "matched_hit_distribution",
                 "bh_multiplicity_adjustment_within_run",
+                "exact_uniform_hit_probabilities",
+                "higher_order_cooccurrence",
+                "uniform_null_hypothesis_battery",
                 "append_only_hash_chained_local_ledger",
                 "candidate_portfolio_diversification",
                 "474_requirement_traceability",
+                "exact_uniform_hit_probabilities",
+                "higher_order_cooccurrence",
+                "uniform_null_hypothesis_battery",
+                "sqlite_content_addressed_dataset_versions",
             ],
         }
 
@@ -63,6 +71,9 @@ class EldoralotofacilService:
 
     def describe_local_dataset(self, path: str | Path, game: str, source_url: str | None = None):
         return self._engine.describe_dataset(path, game, source_url=source_url)
+
+    def persist_dataset(self, path: str | Path, game: str, store_path: str | Path, source_url: str | None = None):
+        return self._engine.persist_dataset(path, game, store_path, source_url=source_url)
 
     def test_uniform_frequency(self, game: str, draws: Iterable[Iterable[object]], simulations: int = 1000, seed: int = 20261212):
         return uniform_frequency_null_test(game, draws, simulations=simulations, seed=seed)
@@ -84,3 +95,12 @@ class EldoralotofacilService:
 
     def quantum(self):
         return quantum_status()
+
+    def theoretical_uniform_odds(self, game: str):
+        return exact_hit_distribution(resolve_game(game))
+
+    def test_hypotheses(self, path: str | Path, game: str, simulations: int = 100, seed: int = 20261213, ledger_path: str | Path | None = None, storage_path: str | Path | None = None):
+        return self._engine.test_hypotheses(path, game, simulations=simulations, seed=seed, ledger_path=ledger_path, storage_path=storage_path)
+
+    def cooccurrence(self, path: str | Path, game: str, order: int, top_k: int = 100):
+        return self._engine.cooccurrence(path, game, order, top_k=top_k)
