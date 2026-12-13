@@ -238,6 +238,19 @@ class AnalysisAndModelCertification(unittest.TestCase):
         with self.assertRaises(ValueError):
             analytics.information_theory_summary([0, 1], [1], lag=1)
 
+    def test_mean_change_point_uses_max_statistic_permutation_and_budget(self) -> None:
+        series = [0.0] * 20 + [1.0] * 20
+        result = analytics.permutation_mean_change_point(
+            series, simulations=500, seed=742, min_segment=5,
+        )
+        self.assertEqual(result["change_point_index_zero_based"], 20)
+        self.assertEqual(result["absolute_mean_difference"], 1.0)
+        self.assertEqual(result["split_scan_multiplicity"], "controlled_by_permuting_the_max_statistic")
+        self.assertLess(result["permutation_p_value"], 0.05)
+        self.assertFalse(result["scientific_edge_proven"])
+        with self.assertRaises(ValueError):
+            analytics.permutation_mean_change_point(series, simulations=500, seed=742, max_operations=10)
+
     def test_portfolio_optimizer_selects_unique_candidates_and_disclaims_edge(self) -> None:
         spec = domain.resolve_game("LOTOFACIL")
         candidates = [row.numbers for row in lotofacil_records(4)]

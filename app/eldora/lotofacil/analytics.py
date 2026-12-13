@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections import Counter
 from itertools import combinations
 from math import comb, factorial, isfinite, log2
+from random import Random
 from statistics import fmean, median, pstdev
 from typing import Any, Iterable, Sequence
 
@@ -709,5 +710,92 @@ def information_theory_summary(
         "estimator": "empirical_plugin_no_bias_correction",
         "status": "DESCRIPTIVE_EXPLORATORY_ONLY",
         "interpretation": "not_a_significance_test_or_predictive_edge",
+    }
+
+
+def permutation_mean_change_point(
+    values: Sequence[float],
+    *,
+    simulations: int = 1000,
+    seed: int = 20261213,
+    min_segment: int = 5,
+    max_operations: int = 50_000_000,
+) -> dict[str, Any]:
+    """Test for one unknown mean shift using a max-statistic permutation test.
+
+    The statistic is the largest absolute difference between adjacent segment
+    means over all admissible split points. Permuting the full series and
+    recalculating that maximum accounts for the scan over split locations.
+    Validity assumes exchangeable observations under the null; serially
+    dependent series need a different null generator. Results are exploratory.
+    """
+    if not values:
+        raise ValueError("series_required")
+    series = [float(value) for value in values]
+    if any(not isfinite(value) for value in series):
+        raise ValueError("series_values_must_be_finite")
+    if isinstance(simulations, bool) or not isinstance(simulations, int) or simulations < 100:
+        raise ValueError("simulations_must_be_integer_at_least_100")
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise ValueError("seed_must_be_integer")
+    if isinstance(min_segment, bool) or not isinstance(min_segment, int) or min_segment < 2:
+        raise ValueError("min_segment_must_be_integer_at_least_two")
+    if isinstance(max_operations, bool) or not isinstance(max_operations, int) or max_operations < 1:
+        raise ValueError("max_operations_must_be_positive_integer")
+    n = len(series)
+    if n < 2 * min_segment:
+        raise ValueError("series_too_short_for_two_minimum_segments")
+    operation_estimate = n * simulations
+    if operation_estimate > max_operations:
+        raise ValueError("change_point_operation_budget_exceeded")
+
+    def scan(sequence: Sequence[float]) -> tuple[int, float, float, float]:
+        prefix = [0.0]
+        for value in sequence:
+            prefix.append(prefix[-1] + value)
+        best_split = min_segment
+        best_delta = -1.0
+        best_left = best_right = 0.0
+        for split in range(min_segment, n - min_segment + 1):
+            left_mean = prefix[split] / split
+            right_mean = (prefix[n] - prefix[split]) / (n - split)
+            delta = abs(left_mean - right_mean)
+            if delta > best_delta:
+                best_split, best_delta = split, delta
+                best_left, best_right = left_mean, right_mean
+        return best_split, best_delta, best_left, best_right
+
+    observed_split, observed_statistic, left_mean, right_mean = scan(series)
+    rng = Random(seed)
+    exceedances = 0
+    for _ in range(simulations):
+        shuffled = list(series)
+        rng.shuffle(shuffled)
+        _, simulated_statistic, _, _ = scan(shuffled)
+        exceedances += simulated_statistic >= observed_statistic
+    p_value = (exceedances + 1) / (simulations + 1)
+    return {
+        "series_length": n,
+        "minimum_segment_length": min_segment,
+        "change_point_index_zero_based": observed_split,
+        "mean_before": left_mean,
+        "mean_after": right_mean,
+        "absolute_mean_difference": observed_statistic,
+        "test_statistic": "maximum_absolute_adjacent_segment_mean_difference",
+        "null_model": "exchangeable_observations_under_no_mean_change",
+        "split_scan_multiplicity": "controlled_by_permuting_the_max_statistic",
+        "permutation_p_value": p_value,
+        "monte_carlo_standard_error": (p_value * (1.0 - p_value) / (simulations + 1)) ** 0.5,
+        "simulations": simulations,
+        "seed": seed,
+        "operation_estimate": operation_estimate,
+        "result_state": "EXPLORATORY_ONLY",
+        "scientific_edge_proven": False,
+        "limitations": [
+            "assumes_exchangeable_observations_under_the_null",
+            "one_mean_shift_statistic_only",
+            "multiple_series_and_metrics_require_external_family_correction",
+            "does_not_establish_predictability_or_causality",
+        ],
     }
 
