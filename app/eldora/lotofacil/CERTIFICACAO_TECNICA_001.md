@@ -6,10 +6,10 @@
 
 ## Resultado
 
-- 28 testes funcionais passaram com fixtures sinteticas.
-- 116 dos 474 requisitos tem ligacao direta a testes tecnicos; os hashes do codigo estao no JSON.
-- 120 requisitos tem caminho de codigo: 116 cobertos por testes sinteticos e 4 sem teste ligado; 9 estao parciais; 345 nao foram implementados nesta fundacao.
-- Foram exercitados ingestao/validacao JSON e CSV, estatistica descritiva, metricas de acerto, entropias e informacao, simulacao de entropia sob o sorteio uniforme, detector de ponto de mudanca, posterior Bayesiano incremental, odds exatas para bilhetes simples e expandidos, Monte Carlo, walk-forward, seis baselines, leaderboard sem promocao, ledger e SQLite.
+- 29 testes funcionais passaram com fixtures sinteticas.
+- 120 dos 474 requisitos tem ligacao direta a testes tecnicos; os hashes do codigo estao no JSON.
+- 124 requisitos tem caminho de codigo: 120 cobertos por testes sinteticos e 4 sem teste ligado; 9 estao parciais; 341 nao foram implementados nesta fundacao.
+- Foram exercitados ingestao/validacao JSON e CSV, estatistica descritiva, estabilidade/degradacao por janelas, metricas de acerto, entropias e informacao, simulacao de entropia, detector de ponto de mudanca, posterior Bayesiano incremental, odds simples/expandidas, Monte Carlo, walk-forward, seis baselines, leaderboard sem promocao, ledger e SQLite.
 
 ## Limites
 
@@ -22,5 +22,5 @@ O R4 permanece evidencia historica exploratoria. Os datasets brutos nao estavam 
 1. Revalidar os arquivos oficiais contra hashes e contagens documentados.
 2. Executar bateria e walk-forward com esses arquivos, mantendo o resultado exploratorio.
 3. Reservar dados intocados para confirmacao e buscar replicacao independente.
-4. Implementar e testar os 345 requisitos ausentes e fechar os 9 parciais; manter bloqueados itens sem formula, dados ou infraestrutura suficientes.
+4. Implementar e testar os 341 requisitos ausentes e fechar os 9 parciais; manter bloqueados itens sem formula, dados ou infraestrutura suficientes.
 

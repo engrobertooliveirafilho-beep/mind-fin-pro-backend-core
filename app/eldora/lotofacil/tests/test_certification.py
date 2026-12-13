@@ -344,9 +344,31 @@ class EvaluationAndGovernanceCertification(unittest.TestCase):
         self.assertEqual(set(histogram), {str(i) for i in range(16)})
         self.assertAlmostEqual(sum(result["model"]["hit_distribution"]["proportions"].values()), 1.0)
         self.assertFalse(result["edge_proven"])
+        self.assertFalse(result["temporal_stability"]["available"])
         self.assertFalse(result["confirmatory_holdout_selected"])
         self.assertAlmostEqual(result["uniform_ticket_baseline"]["mean_hits"], 9.0, delta=0.3)
         self.assertIn("p_value_two_sided", result["paired_comparison"]["permutation_test"])
+
+    def test_walk_forward_temporal_stability_reports_short_and_long_windows(self) -> None:
+        spec = domain.resolve_game("LOTOFACIL")
+        records = tuple(
+            domain.DrawRecord(
+                str(index + 1),
+                f"2026-01-{index + 1:02d}",
+                tuple(sorted(((index + offset) % 25) + 1 for offset in range(15))),
+            )
+            for index in range(16)
+        )
+        result = evaluation.evaluate_walk_forward(
+            spec, records, lambda history: history[-1].numbers,
+            initial_train_size=3, baseline_replicates=100, seed=881,
+        )
+        report = result["temporal_stability"]
+        self.assertTrue(report["available"])
+        self.assertGreaterEqual(report["window_count"], 2)
+        self.assertEqual(sum(row["draw_count"] for row in report["windows"]), 13)
+        self.assertTrue(0.0 <= report["positive_window_fraction"] <= 1.0)
+        self.assertIsNotNone(report["last_minus_first_window_difference_change"])
 
     def test_megasena_hit_distribution_has_bins_zero_through_six(self) -> None:
         spec = domain.resolve_game("MEGA_SENA")

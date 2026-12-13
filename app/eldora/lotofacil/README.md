@@ -31,13 +31,14 @@ O arquivo deve ser JSON/CSV local, conter concurso, data e dezenas em campos nom
 - Atualizacao incremental do posterior Beta-Binomial, com verificacao contra o resultado em lote.
 - Odds exatas por distribuicao hipergeometrica para apostas simples e selecoes com dezenas adicionais; combinacoes observadas de pares a senas; bateria Monte Carlo com correcao BH.
 - Walk-forward cronologico com informacao passada, baseline uniforme nos mesmos concursos, histograma de acertos e testes exploratorios.
+- Resumo por janelas de desempenho, estabilidade e degradacao no walk-forward, sem escolha automatica de campeao.
 - Protocolo congelado por hash, relatorio JSON atomico, ledger JSONL com hash encadeado e persistencia SQLite local por SHA-256.
 - Leaderboard exploratorio com regra de ordenacao explicita, correcao BH no conjunto corrente e nenhum modelo promovido automaticamente.
 - Certificador tecnico repetivel com hashes do codigo e vinculo entre requisitos e testes. Certifica somente contratos de software em fixtures sinteticas.
 
 ## Estado e limites
 
-O catalogo tem 474 requisitos. Nesta versao, 120 tem caminho de codigo, 116 estao ligados a testes sinteticos, 9 sao parciais e 345 nao foram implementados nesta fundacao. Nenhum requisito esta cientificamente validado ou pronto para producao. Todos os estados `certified` cientifico/producao permanecem falsos.
+O catalogo tem 474 requisitos. Nesta versao, 124 tem caminho de codigo, 120 estao ligados a testes sinteticos, 9 sao parciais e 341 nao foram implementados nesta fundacao. Nenhum requisito esta cientificamente validado ou pronto para producao. Todos os estados `certified` cientifico/producao permanecem falsos.
 
 Os modelos Bayesiano e Markov sao baselines exploratorios marginais; nao provam previsibilidade. Nao ha ingestao oficial automatica, API, scheduler, workers, agentes autonomos, Champion/Challenger, modelo HMM/regime confirmatorio, ledger WORM assinado, interface cloud ou backend quantico. Metodos dos dossies sem formula e contrato completos falham fechados.
 

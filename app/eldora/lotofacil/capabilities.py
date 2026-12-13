@@ -15,11 +15,11 @@ CERTIFICATE_PATH = Path(__file__).with_name("certification_evidence.json")
 # is attached to a project-specific execution.
 IMPLEMENTED_EXPERIMENTAL = frozenset({
     1, 2, 11, 12, 13, 14, 15, 16, 17, 20, 22, 23, 24,
-    27, 28, 29, 30, 31, 32, 34, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46,
+    27, 28, 29, 30, 31, 32, 34, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 56,
     50, 51, 52, 54, 55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 72, 73, 74, 75, 76,
-    77, 78, 79, 80, 81, 83, 84, 85, 86, 90, 91, 93, 94, 100, 102, 108, 109, 110, 111, 112, 114, 116, 117, 118, 120, 121, 122, 123, 125, 126,
+    77, 78, 79, 80, 81, 83, 84, 85, 86, 90, 91, 93, 94, 100, 102, 104, 108, 109, 110, 111, 112, 114, 116, 117, 118, 120, 121, 122, 123, 125, 126,
     165, 167, 168, 169, 170, 171, 172, 173, 193, 197,
-    313, 314, 319,
+    311, 312, 313, 314, 319,
     254, 255, 256, 260, 265, 266, 270, 271, 281, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307,
 })
 
@@ -64,6 +64,7 @@ TECHNICAL_TEST_EVIDENCE = {
     50: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
     51: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
     54: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    56: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
     55: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
     57: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
     58: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
@@ -97,6 +98,7 @@ TECHNICAL_TEST_EVIDENCE = {
     94: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
     100: "AnalysisAndModelCertification.test_mean_change_point_uses_max_statistic_permutation_and_budget",
     102: "AnalysisAndModelCertification.test_mean_change_point_uses_max_statistic_permutation_and_budget",
+    104: "EvaluationAndGovernanceCertification.test_walk_forward_temporal_stability_reports_short_and_long_windows",
     108: "AnalysisAndModelCertification.test_bayesian_and_markov_baselines_are_smoothed_and_valid",
     109: "AnalysisAndModelCertification.test_bayesian_and_markov_baselines_are_smoothed_and_valid",
     110: "AnalysisAndModelCertification.test_bayesian_and_markov_baselines_are_smoothed_and_valid",
@@ -144,6 +146,8 @@ TECHNICAL_TEST_EVIDENCE = {
     305: "EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram",
     306: "EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram",
     307: "EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram",
+    311: "EvaluationAndGovernanceCertification.test_walk_forward_temporal_stability_reports_short_and_long_windows",
+    312: "EvaluationAndGovernanceCertification.test_walk_forward_temporal_stability_reports_short_and_long_windows",
     313: "EvaluationAndGovernanceCertification.test_end_to_end_model_comparison_freezes_protocol_and_stores_result",
     314: "EvaluationAndGovernanceCertification.test_end_to_end_model_comparison_freezes_protocol_and_stores_result",
     319: "EvaluationAndGovernanceCertification.test_end_to_end_model_comparison_freezes_protocol_and_stores_result",

@@ -44,6 +44,51 @@ def _sample_sd(values: Sequence[float]) -> float:
     return sqrt(sum((value - center) ** 2 for value in values) / (len(values) - 1))
 
 
+def _temporal_stability_summary(
+    model_hits: Sequence[int],
+    baseline_means: Sequence[float],
+    test_records: Sequence[DrawRecord],
+    *,
+    target_window_draws: int = 5,
+) -> dict[str, object]:
+    if not model_hits or len(model_hits) != len(baseline_means) or len(model_hits) != len(test_records):
+        raise ValueError("aligned_nonempty_temporal_series_required")
+    if isinstance(target_window_draws, bool) or not isinstance(target_window_draws, int) or target_window_draws < 1:
+        raise ValueError("target_window_draws_must_be_positive_integer")
+    n = len(model_hits)
+    window_count = max(1, min(4, n // target_window_draws))
+    windows = []
+    deltas = []
+    for index in range(window_count):
+        start = index * n // window_count
+        end = (index + 1) * n // window_count
+        model_mean = _mean(model_hits[start:end])
+        baseline_mean = _mean(baseline_means[start:end])
+        delta = model_mean - baseline_mean
+        deltas.append(delta)
+        windows.append({
+            "window_index": index + 1,
+            "test_positions_zero_based": [start, end],
+            "first_contest_id": test_records[start].contest_id,
+            "last_contest_id": test_records[end - 1].contest_id,
+            "draw_count": end - start,
+            "model_mean_hits": model_mean,
+            "matched_uniform_baseline_mean_hits": baseline_mean,
+            "mean_difference_model_minus_baseline": delta,
+        })
+    return {
+        "available": window_count >= 2,
+        "window_count": window_count,
+        "minimum_target_draws_per_window": target_window_draws,
+        "windows": windows,
+        "mean_window_difference": _mean(deltas),
+        "sample_sd_of_window_differences": _sample_sd(deltas),
+        "positive_window_fraction": sum(delta > 0 for delta in deltas) / len(deltas),
+        "last_minus_first_window_difference_change": deltas[-1] - deltas[0] if len(deltas) >= 2 else None,
+        "interpretation": "descriptive_stability_and_degradation_only_not_a_promotion_gate",
+    }
+
+
 def _paired_sign_flip_test(
     paired_differences: Sequence[float], *, seed: int, replicates: int
 ) -> dict[str, object]:
@@ -228,6 +273,9 @@ def evaluate_walk_forward(
             "monte_carlo_replicates": baseline_replicates,
             "permutation_test": permutation,
         },
+        "temporal_stability": _temporal_stability_summary(
+            model_hits, baseline_per_contest_means, test_records,
+        ),
         "interpretation": (
             "Exploratory walk-forward comparison only. These results do not prove an edge; "
             "independent confirmation requires a separately frozen protocol and untouched data."

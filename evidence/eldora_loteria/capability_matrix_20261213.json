@@ -1,4 +1,4 @@
-Warning: truncated output (original token count: 65298)
+Warning: truncated output (original token count: 65398)
 Total output lines: 6174
 
 {
@@ -724,14 +724,14 @@ Total output lines: 6174
       "architecture_layer": "Estat�stica descritiva",
       "area": "AN�LISE ESTAT�STICA FUNDAMENTAL",
       "certified": false,
-      "current_code_state": "NOT_IMPLEMENTED_IN_FOUNDATION",
+      "current_code_state": "TECHNICAL_TESTED_SYNTHETIC_SCIENCE_UNVALIDATED",
       "historical_dossier_status_is_not_current_proof": true,
       "historical_status_2026_09_15": "PLANEJADO",
       "id": 56,
       "name": "Mudan�a de comportamento ao longo do tempo",
       "scientific_or_production_certified": false,
-      "technical_test_reference": null,
-      "technical_test_state": "NO_ID_SPECIFIC_TECHNICAL_CERTIFICATE"
+      "technical_test_reference": "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+      "technical_test_state": "PASS_SYNTHETIC_CONTRACT"
     },
     {
       "architecture_layer": "Combinat�ria e coocorr�ncia",
@@ -1326,8 +1326,7 @@ Total output lines: 6174
       "historical_dossier_status_is_not_current_proof": true,
       "historical_status_2026_09_15": "PLANEJADO",
       "id": 102,
-      "name": "Change-point detection",
-      "scientific_or_production_certified": fal…35298 tokens truncated…not_current_proof": true,
+      "…35398 tokens truncated…not_current_proof": true,
       "historical_status_2026_09_15": "PLANEJADO",
       "id": 361,
       "name": "Mem�ria longitudinal das estrat�gias",
@@ -2809,6 +2808,6 @@ Total output lines: 6174
   "scientific_edge_proven": false,
   "technical_certificate_current": true,
   "technical_certificate_scope": "synthetic_fixture_software_contracts_only",
-  "technical_tested_requirement_count": 116
+  "technical_tested_requirement_count": 120
 }
 
