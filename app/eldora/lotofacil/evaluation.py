@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections import Counter
 from math import isfinite, sqrt
 from random import Random
-from statistics import mean
+from statistics import mean, median
 from typing import Callable, Sequence
 
 from .domain import DrawRecord, GameSpec, normalize_numbers, validate_records
@@ -193,6 +193,7 @@ def evaluate_walk_forward(
         },
         "model": {
             "mean_hits": model_mean,
+            "median_hits": median(model_hits),
             "hit_distribution": _hit_distribution(model_hits, spec.draw_size),
             "per_contest": model_rows,
         },
@@ -202,6 +203,7 @@ def evaluate_walk_forward(
             "replicates": baseline_replicates,
             "rng": "random.Random.sample_without_replacement",
             "mean_hits": baseline_mean,
+            "median_hits": median(baseline_all_hits),
             "replicate_mean_sd": _sample_sd(baseline_replicate_means),
             "hit_distribution": _hit_distribution(baseline_all_hits, spec.draw_size),
             "mean_hits_by_contest": [
@@ -262,3 +264,4 @@ def benjamini_hochberg(p_values: Sequence[float]) -> list[float]:
         running_min = min(running_min, candidate, 1.0)
         adjusted[original_index] = running_min
     return adjusted
+

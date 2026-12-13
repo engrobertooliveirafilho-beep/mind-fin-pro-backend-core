@@ -190,6 +190,19 @@ class AnalysisAndModelCertification(unittest.TestCase):
         with self.assertRaises(ValueError):
             models.bayesian_smoothed_frequency(spec, 0)
 
+    def test_bayesian_posterior_updates_incrementally_and_matches_batch(self) -> None:
+        spec = domain.resolve_game("LOTOFACIL")
+        history = lotofacil_records(6)
+        accumulator = models.BetaBinomialInclusionAccumulator(spec, prior_strength=20)
+        for draw in history:
+            accumulator.observe_draw(draw.numbers)
+        self.assertEqual(accumulator.draws_observed, len(history))
+        self.assertEqual(accumulator.posterior(), models.beta_binomial_inclusion_posterior(spec, history, 20))
+        before = accumulator.posterior()
+        with self.assertRaises(ValueError):
+            accumulator.observe_draw([1, 1] + list(range(2, 15)))
+        self.assertEqual(accumulator.posterior(), before)
+
     def test_temporal_complexity_metrics_are_defined_and_fail_closed(self) -> None:
         series = [7, 11, 9, 14, 8, 12, 10, 15, 6, 13, 9, 16, 8, 12, 7, 14]
         report = analytics.temporal_complexity_summary(series, embedding_dimension=3, delay=1, tolerance_fraction=1.0)
@@ -277,6 +290,8 @@ class EvaluationAndGovernanceCertification(unittest.TestCase):
         self.assertEqual(observed_history_lengths, [3, 4, 5])
         self.assertEqual(result["test_draws"], 3)
         self.assertEqual(result["model"]["mean_hits"], 14.0)
+        self.assertEqual(result["model"]["median_hits"], 14)
+        self.assertIn("median_hits", result["uniform_ticket_baseline"])
         histogram = result["model"]["hit_distribution"]["counts"]
         self.assertEqual(sum(histogram.values()), 3)
         self.assertEqual(set(histogram), {str(i) for i in range(16)})

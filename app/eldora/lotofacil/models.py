@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Sequence
+from dataclasses import dataclass, field
 from math import isfinite
 from random import Random
 from typing import Callable
@@ -98,27 +99,63 @@ def beta_binomial_inclusion_posterior(
         raise ValueError("prior_strength_must_be_a_positive_finite_number")
     if not history:
         raise ValueError("history_required")
-    prior_mean = spec.draw_size / spec.pool_size
-    alpha_prior = prior_mean * float(prior_strength)
-    beta_prior = (1.0 - prior_mean) * float(prior_strength)
-    counts = Counter(number for row in history for number in row.numbers)
-    trials = len(history)
-    result = []
-    for number in range(1, spec.pool_size + 1):
-        alpha = alpha_prior + counts[number]
-        beta = beta_prior + trials - counts[number]
-        total = alpha + beta
-        result.append({
-            "number": number,
-            "observed_inclusions": counts[number],
-            "draws_observed": trials,
-            "posterior_alpha": alpha,
-            "posterior_beta": beta,
-            "posterior_mean_inclusion_probability": alpha / total,
-            "posterior_variance": alpha * beta / (total * total * (total + 1.0)),
-            "prior_mean_inclusion_probability": prior_mean,
-        })
-    return result
+    accumulator = BetaBinomialInclusionAccumulator(spec, prior_strength)
+    for draw in history:
+        accumulator.observe_draw(draw.numbers)
+    return accumulator.posterior()
+
+
+@dataclass
+class BetaBinomialInclusionAccumulator:
+    """Incremental marginal Beta-Binomial state for fixed-size draw inclusion.
+
+    The model approximates each number's inclusion as a Bernoulli process.
+    Its marginals are dependent because each lottery draw has fixed size; this
+    accumulator is a ranking baseline, not a joint ticket distribution.
+    """
+    spec: GameSpec
+    prior_strength: float = 20.0
+    draws_observed: int = 0
+    successes: list[int] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        _validate_prior_strength(self.prior_strength)
+        if isinstance(self.draws_observed, bool) or not isinstance(self.draws_observed, int) or self.draws_observed < 0:
+            raise ValueError("draws_observed_must_be_nonnegative_integer")
+        if not self.successes:
+            self.successes = [0] * (self.spec.pool_size + 1)
+        if len(self.successes) != self.spec.pool_size + 1 or any(
+            isinstance(value, bool) or not isinstance(value, int) or value < 0 or value > self.draws_observed
+            for value in self.successes
+        ):
+            raise ValueError("success_counts_incompatible_with_game_or_draw_count")
+
+    def observe_draw(self, numbers: Sequence[object]) -> None:
+        normalized = normalize_numbers(self.spec, numbers)
+        for number in normalized:
+            self.successes[number] += 1
+        self.draws_observed += 1
+
+    def posterior(self) -> list[dict[str, float | int]]:
+        prior_mean = self.spec.draw_size / self.spec.pool_size
+        alpha_prior = prior_mean * float(self.prior_strength)
+        beta_prior = (1.0 - prior_mean) * float(self.prior_strength)
+        result = []
+        for number in range(1, self.spec.pool_size + 1):
+            alpha = alpha_prior + self.successes[number]
+            beta = beta_prior + self.draws_observed - self.successes[number]
+            total = alpha + beta
+            result.append({
+                "number": number,
+                "observed_inclusions": self.successes[number],
+                "draws_observed": self.draws_observed,
+                "posterior_alpha": alpha,
+                "posterior_beta": beta,
+                "posterior_mean_inclusion_probability": alpha / total,
+                "posterior_variance": alpha * beta / (total * total * (total + 1.0)),
+                "prior_mean_inclusion_probability": prior_mean,
+            })
+        return result
 
 
 def _validate_prior_strength(prior_strength: float) -> None:
