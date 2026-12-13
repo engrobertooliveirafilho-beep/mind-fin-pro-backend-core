@@ -190,6 +190,21 @@ class AnalysisAndModelCertification(unittest.TestCase):
         with self.assertRaises(ValueError):
             models.bayesian_smoothed_frequency(spec, 0)
 
+    def test_temporal_complexity_metrics_are_defined_and_fail_closed(self) -> None:
+        series = [7, 11, 9, 14, 8, 12, 10, 15, 6, 13, 9, 16, 8, 12, 7, 14]
+        report = analytics.temporal_complexity_summary(series, embedding_dimension=3, delay=1, tolerance_fraction=1.0)
+        self.assertTrue(report["permutation_entropy"]["available"])
+        self.assertTrue(0.0 <= report["permutation_entropy"]["normalized_0_to_1"] <= 1.0)
+        self.assertTrue(report["approximate_entropy"]["available"])
+        self.assertTrue(report["sample_entropy"]["available"])
+        self.assertEqual(report["status"], "DESCRIPTIVE_ONLY_NON_PREDICTIVE")
+        constant = analytics.temporal_complexity_summary([4.0] * 12)
+        self.assertEqual(constant["permutation_entropy"]["normalized_0_to_1"], 0.0)
+        self.assertTrue(constant["sample_entropy"]["available"])
+        self.assertEqual(constant["sample_entropy"]["bits"], 0.0)
+        with self.assertRaises(ValueError):
+            analytics.temporal_complexity_summary([1.0, float("nan"), 2.0])
+
     def test_portfolio_optimizer_selects_unique_candidates_and_disclaims_edge(self) -> None:
         spec = domain.resolve_game("LOTOFACIL")
         candidates = [row.numbers for row in lotofacil_records(4)]

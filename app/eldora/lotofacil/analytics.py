@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections import Counter
 from itertools import combinations
-from math import comb, log2
+from math import comb, factorial, isfinite, log2
 from statistics import fmean, median, pstdev
 from typing import Any, Iterable, Sequence
 
@@ -514,3 +514,124 @@ def analyze_dataset(
         },
         "adjacent_window_comparisons": window_comparisons,
     }
+
+
+def temporal_complexity_summary(
+    values: Sequence[float],
+    *,
+    embedding_dimension: int = 3,
+    delay: int = 1,
+    tolerance_fraction: float = 0.2,
+) -> dict[str, Any]:
+    """Compute descriptive ordinal, approximate, and sample entropy.
+
+    The input is a univariate time series (for lottery data, draw sums are a
+    common choice). Ties in ordinal patterns are broken by earlier position.
+    Approximate and sample entropy use the Chebyshev distance and a tolerance
+    equal to ``tolerance_fraction * population_std``. Estimates are descriptive
+    and are not randomness tests or evidence of predictive structure.
+    """
+    if isinstance(embedding_dimension, bool) or not isinstance(embedding_dimension, int) or embedding_dimension < 2:
+        raise ValueError("embedding_dimension_must_be_integer_at_least_two")
+    if isinstance(delay, bool) or not isinstance(delay, int) or delay < 1:
+        raise ValueError("delay_must_be_positive_integer")
+    if isinstance(tolerance_fraction, bool) or not isinstance(tolerance_fraction, (int, float)) or not isfinite(tolerance_fraction) or tolerance_fraction <= 0:
+        raise ValueError("tolerance_fraction_must_be_positive_finite")
+    series = [float(value) for value in values]
+    if any(not isfinite(value) for value in series):
+        raise ValueError("series_values_must_be_finite")
+    if not series:
+        raise ValueError("series_required")
+
+    dimension = embedding_dimension
+    ordinal_count = len(series) - (dimension - 1) * delay
+    permutation_entropy = None
+    tie_window_count = 0
+    if ordinal_count > 0:
+        patterns: Counter[tuple[int, ...]] = Counter()
+        for start in range(ordinal_count):
+            indices = tuple(start + offset * delay for offset in range(dimension))
+            pattern_values = [series[index] for index in indices]
+            if len(set(pattern_values)) < dimension:
+                tie_window_count += 1
+            pattern = tuple(sorted(range(dimension), key=lambda i: (pattern_values[i], i)))
+            patterns[pattern] += 1
+        total = sum(patterns.values())
+        raw_entropy = -sum((count / total) * log2(count / total) for count in patterns.values())
+        permutation_entropy = raw_entropy / log2(factorial(dimension))
+
+    standard_deviation = pstdev(series) if len(series) > 1 else 0.0
+    tolerance = float(tolerance_fraction) * standard_deviation
+
+    def matching_pairs(order: int) -> tuple[int, int]:
+        # Use identical start positions for m and m+1 templates: every m
+        # template in the denominator must have an observed next value.
+        count = len(series) - dimension
+        if count < 1:
+            return 0, 0
+        templates = [series[index:index + order] for index in range(count)]
+        matches = 0
+        comparisons = 0
+        for left in range(count):
+            for right in range(left + 1, count):
+                comparisons += 1
+                if max(abs(a - b) for a, b in zip(templates[left], templates[right])) <= tolerance:
+                    matches += 1
+        return matches, comparisons
+
+    approximate_entropy = None
+    if len(series) >= dimension + 1:
+        def phi(order: int) -> float:
+            count = len(series) - order + 1
+            templates = [series[index:index + order] for index in range(count)]
+            logs = []
+            for template in templates:
+                matches = sum(
+                    max(abs(a - b) for a, b in zip(template, other)) <= tolerance
+                    for other in templates
+                )
+                logs.append(log2(matches / count))
+            return fmean(logs)
+        approximate_entropy = phi(dimension) - phi(dimension + 1)
+
+    sample_entropy = None
+    matches_m, comparisons_m = matching_pairs(dimension)
+    matches_next, comparisons_next = matching_pairs(dimension + 1)
+    if matches_m > 0 and matches_next > 0:
+        sample_entropy = -log2(matches_next / matches_m)
+
+    return {
+        "status": "DESCRIPTIVE_ONLY_NON_PREDICTIVE",
+        "series_length": len(series),
+        "method": {
+            "embedding_dimension": dimension,
+            "delay": delay,
+            "tie_rule": "stable_earlier_position_first",
+            "distance": "chebyshev",
+            "tolerance_fraction_of_population_standard_deviation": float(tolerance_fraction),
+            "tolerance": tolerance,
+            "sample_entropy_excludes_self_matches": True,
+        },
+        "permutation_entropy": {
+            "available": permutation_entropy is not None,
+            "normalized_0_to_1": permutation_entropy,
+            "ordinal_windows": max(ordinal_count, 0),
+            "windows_with_ties": tie_window_count,
+        },
+        "approximate_entropy": {
+            "available": approximate_entropy is not None,
+            "bits": approximate_entropy,
+            "undefined_reason": None if approximate_entropy is not None else "series_too_short",
+        },
+        "sample_entropy": {
+            "available": sample_entropy is not None,
+            "bits": sample_entropy,
+            "matching_template_pairs_m": matches_m,
+            "template_pairs_m": comparisons_m,
+            "matching_template_pairs_m_plus_1": matches_next,
+            "template_pairs_m_plus_1": comparisons_next,
+            "undefined_reason": None if sample_entropy is not None else "no_matching_template_pairs",
+        },
+        "interpretation": "descriptive_series_complexity_not_a_randomness_test_or_predictive_edge",
+    }
+

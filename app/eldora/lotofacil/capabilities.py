@@ -17,7 +17,7 @@ IMPLEMENTED_EXPERIMENTAL = frozenset({
     1, 2, 11, 12, 13, 14, 15, 16, 17, 20, 22, 23, 24,
     27, 28, 29, 30, 31, 32, 34, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46,
     50, 51, 52, 54, 55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 72, 73, 74, 75, 76,
-    77, 91, 93, 94, 108, 109, 110, 111, 114, 116, 117, 118, 120, 121, 125, 126,
+    77, 78, 79, 80, 91, 93, 94, 108, 109, 110, 111, 114, 116, 117, 118, 120, 121, 125, 126,
     165, 167, 168, 169, 170, 171, 172, 173, 193, 197,
     254, 255, 256, 260, 265, 266, 270, 271, 281, 293, 294, 300, 304, 306, 307,
 })
@@ -82,6 +82,9 @@ TECHNICAL_TEST_EVIDENCE = {
     75: "AnalysisAndModelCertification.test_portfolio_optimizer_selects_unique_candidates_and_disclaims_edge",
     76: "AnalysisAndModelCertification.test_portfolio_optimizer_selects_unique_candidates_and_disclaims_edge",
     77: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    78: "AnalysisAndModelCertification.test_temporal_complexity_metrics_are_defined_and_fail_closed",
+    79: "AnalysisAndModelCertification.test_temporal_complexity_metrics_are_defined_and_fail_closed",
+    80: "AnalysisAndModelCertification.test_temporal_complexity_metrics_are_defined_and_fail_closed",
     91: "AnalysisAndModelCertification.test_bayesian_and_markov_baselines_are_smoothed_and_valid",
     93: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
     94: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
