@@ -251,6 +251,21 @@ class AnalysisAndModelCertification(unittest.TestCase):
         with self.assertRaises(ValueError):
             analytics.permutation_mean_change_point(series, simulations=500, seed=742, max_operations=10)
 
+    def test_permutation_entropy_is_compared_with_legal_uniform_histories(self) -> None:
+        spec = domain.resolve_game("LOTOFACIL")
+        history = lotofacil_records(6)
+        result = analytics.permutation_entropy_uniform_null_test(spec, history, simulations=200, seed=991)
+        repeated = analytics.permutation_entropy_uniform_null_test(spec, history, simulations=200, seed=991)
+        self.assertEqual(result, repeated)
+        self.assertEqual(result["null_model"], "independent_uniform_legal_draws_without_replacement_within_contest")
+        self.assertEqual(result["draw_count"], 6)
+        self.assertGreaterEqual(result["two_sided_monte_carlo_p_value"], 0.0)
+        self.assertLessEqual(result["two_sided_monte_carlo_p_value"], 1.0)
+        self.assertEqual(result["result_state"], "EXPLORATORY_ONLY")
+        self.assertFalse(result["scientific_edge_proven"])
+        with self.assertRaises(ValueError):
+            analytics.permutation_entropy_uniform_null_test(spec, history, simulations=200, seed=991, max_operations=10)
+
     def test_portfolio_optimizer_selects_unique_candidates_and_disclaims_edge(self) -> None:
         spec = domain.resolve_game("LOTOFACIL")
         candidates = [row.numbers for row in lotofacil_records(4)]

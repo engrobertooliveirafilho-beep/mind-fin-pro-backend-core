@@ -546,20 +546,7 @@ def temporal_complexity_summary(
 
     dimension = embedding_dimension
     ordinal_count = len(series) - (dimension - 1) * delay
-    permutation_entropy = None
-    tie_window_count = 0
-    if ordinal_count > 0:
-        patterns: Counter[tuple[int, ...]] = Counter()
-        for start in range(ordinal_count):
-            indices = tuple(start + offset * delay for offset in range(dimension))
-            pattern_values = [series[index] for index in indices]
-            if len(set(pattern_values)) < dimension:
-                tie_window_count += 1
-            pattern = tuple(sorted(range(dimension), key=lambda i: (pattern_values[i], i)))
-            patterns[pattern] += 1
-        total = sum(patterns.values())
-        raw_entropy = -sum((count / total) * log2(count / total) for count in patterns.values())
-        permutation_entropy = raw_entropy / log2(factorial(dimension))
+    permutation_entropy, tie_window_count, _ = _normalized_permutation_entropy(series, dimension, delay)
 
     standard_deviation = pstdev(series) if len(series) > 1 else 0.0
     tolerance = float(tolerance_fraction) * standard_deviation
@@ -643,6 +630,107 @@ def _categorical_entropy_bits(values: Sequence[Any]) -> float:
     counts = Counter(values)
     size = len(values)
     return -sum((count / size) * log2(count / size) for count in counts.values())
+
+
+def _normalized_permutation_entropy(
+    series: Sequence[float], dimension: int, delay: int
+) -> tuple[float | None, int, int]:
+    ordinal_count = len(series) - (dimension - 1) * delay
+    if ordinal_count <= 0:
+        return None, 0, max(ordinal_count, 0)
+    patterns: Counter[tuple[int, ...]] = Counter()
+    tie_window_count = 0
+    for start in range(ordinal_count):
+        indices = tuple(start + offset * delay for offset in range(dimension))
+        values = [series[index] for index in indices]
+        if len(set(values)) < dimension:
+            tie_window_count += 1
+        pattern = tuple(sorted(range(dimension), key=lambda i: (values[i], i)))
+        patterns[pattern] += 1
+    total = sum(patterns.values())
+    entropy = -sum((count / total) * log2(count / total) for count in patterns.values())
+    return entropy / log2(factorial(dimension)), tie_window_count, ordinal_count
+
+
+def permutation_entropy_uniform_null_test(
+    spec: GameSpec,
+    records: Sequence[DrawRecord],
+    *,
+    simulations: int = 100,
+    seed: int = 20261213,
+    embedding_dimension: int = 3,
+    delay: int = 1,
+    max_operations: int = 50_000_000,
+) -> dict[str, Any]:
+    """Compare draw-sum permutation entropy with simulated legal lottery histories.
+
+    Each null history has the same number of contests and uses the supplied
+    game's without-replacement draw size. This tests temporal order in the
+    draw-sum series; it does not test every possible pattern or establish edge.
+    """
+    ordered = tuple(records)
+    validation = validate_records(spec, ordered)
+    if not validation.get("valid"):
+        raise ValueError("records_must_be_valid")
+    if isinstance(simulations, bool) or not isinstance(simulations, int) or simulations < 100:
+        raise ValueError("simulations_must_be_integer_at_least_100")
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise ValueError("seed_must_be_integer")
+    if isinstance(embedding_dimension, bool) or not isinstance(embedding_dimension, int) or embedding_dimension < 2:
+        raise ValueError("embedding_dimension_must_be_integer_at_least_two")
+    if isinstance(delay, bool) or not isinstance(delay, int) or delay < 1:
+        raise ValueError("delay_must_be_positive_integer")
+    if len(ordered) - (embedding_dimension - 1) * delay <= 0:
+        raise ValueError("series_too_short_for_permutation_entropy")
+    operation_estimate = simulations * len(ordered) * spec.draw_size
+    if operation_estimate > max_operations:
+        raise ValueError("entropy_simulation_operation_budget_exceeded")
+
+    observed_sums = [sum(normalize_numbers(spec, row.numbers)) for row in ordered]
+    observed_entropy, tie_windows, ordinal_windows = _normalized_permutation_entropy(
+        observed_sums, embedding_dimension, delay
+    )
+    if observed_entropy is None:
+        raise ValueError("observed_permutation_entropy_unavailable")
+    rng = Random(seed)
+    population = range(1, spec.pool_size + 1)
+    simulated_entropies = []
+    for _ in range(simulations):
+        simulated_sums = [sum(rng.sample(population, spec.draw_size)) for _ in ordered]
+        entropy, _, _ = _normalized_permutation_entropy(simulated_sums, embedding_dimension, delay)
+        if entropy is None:
+            raise RuntimeError("simulated_permutation_entropy_unavailable")
+        simulated_entropies.append(entropy)
+    lower_exceedances = sum(value <= observed_entropy for value in simulated_entropies)
+    upper_exceedances = sum(value >= observed_entropy for value in simulated_entropies)
+    lower_p = (lower_exceedances + 1) / (simulations + 1)
+    upper_p = (upper_exceedances + 1) / (simulations + 1)
+    two_sided_p = min(1.0, 2.0 * min(lower_p, upper_p))
+    return {
+        "game": spec.key,
+        "series": "sum_of_drawn_numbers",
+        "draw_count": len(ordered),
+        "observed_normalized_permutation_entropy": observed_entropy,
+        "tie_windows": tie_windows,
+        "ordinal_windows": ordinal_windows,
+        "null_model": "independent_uniform_legal_draws_without_replacement_within_contest",
+        "null_entropy_mean": fmean(simulated_entropies),
+        "null_entropy_population_sd": pstdev(simulated_entropies),
+        "null_entropy_min": min(simulated_entropies),
+        "null_entropy_max": max(simulated_entropies),
+        "lower_tail_p_value": lower_p,
+        "upper_tail_p_value": upper_p,
+        "two_sided_monte_carlo_p_value": two_sided_p,
+        "monte_carlo_standard_error": (two_sided_p * (1.0 - two_sided_p) / (simulations + 1)) ** 0.5,
+        "simulations": simulations,
+        "seed": seed,
+        "embedding_dimension": embedding_dimension,
+        "delay": delay,
+        "operation_estimate": operation_estimate,
+        "result_state": "EXPLORATORY_ONLY",
+        "scientific_edge_proven": False,
+        "interpretation": "compares_one_predeclared_temporal_statistic_with_simulated_null; no prediction claim",
+    }
 
 
 def mutual_information_bits(left: Sequence[Any], right: Sequence[Any]) -> float:

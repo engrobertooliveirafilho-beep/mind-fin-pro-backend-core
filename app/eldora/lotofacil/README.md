@@ -26,6 +26,7 @@ O arquivo deve ser JSON/CSV local, conter concurso, data e dezenas em campos nom
 - Entropia de permutacao, aproximada e amostral em serie univariada, com regra de empate, dimensao, tolerancia, distancia e casos indefinidos registrados.
 - Informacao mutua, informacao conjunta e transferencia de informacao com estimador plug-in, lag e limitacoes explicitas de amostra.
 - Detector exploratorio de um ponto de mudanca na media por permutacao do maior contraste, com controle da busca do ponto de corte, semente e orcamento.
+- Teste de entropia de permutacao observado contra sequencias completas simuladas pelas regras uniformes dos jogos.
 - Seis baselines: uniforme, frequencia historica, recencia exponencial, coocorrencia gulosa, frequencia suavizada Beta-Binomial e transicao Markov de presenca de primeira ordem.
 - Atualizacao incremental do posterior Beta-Binomial, com verificacao contra o resultado em lote.
 - Odds exatas por distribuicao hipergeometrica; combinacoes observadas de pares a senas; bateria Monte Carlo com correcao BH.
@@ -36,7 +37,7 @@ O arquivo deve ser JSON/CSV local, conter concurso, data e dezenas em campos nom
 
 ## Estado e limites
 
-O catalogo tem 474 requisitos. Nesta versao, 117 tem caminho de codigo, 113 estao ligados a testes sinteticos, 9 sao parciais e 348 nao foram implementados nesta fundacao. Nenhum requisito esta cientificamente validado ou pronto para producao. Todos os estados `certified` cientifico/producao permanecem falsos.
+O catalogo tem 474 requisitos. Nesta versao, 120 tem caminho de codigo, 116 estao ligados a testes sinteticos, 9 sao parciais e 345 nao foram implementados nesta fundacao. Nenhum requisito esta cientificamente validado ou pronto para producao. Todos os estados `certified` cientifico/producao permanecem falsos.
 
 Os modelos Bayesiano e Markov sao baselines exploratorios marginais; nao provam previsibilidade. Nao ha ingestao oficial automatica, API, scheduler, workers, agentes autonomos, Champion/Challenger, modelo HMM/regime confirmatorio, ledger WORM assinado, interface cloud ou backend quantico. Metodos dos dossies sem formula e contrato completos falham fechados.
 
