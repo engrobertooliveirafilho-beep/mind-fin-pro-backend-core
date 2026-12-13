@@ -298,6 +298,25 @@ class AnalysisAndModelCertification(unittest.TestCase):
         self.assertEqual(mega["full_match_denominator"], 50_063_860)
         self.assertEqual(lotofacil["expected_hits_exact"]["value"], 9.0)
         self.assertAlmostEqual(mega["expected_hits_exact"]["value"], 0.6)
+        expanded = probability.exact_hit_distribution(domain.resolve_game("LOTOFACIL"), ticket_size=16)
+        self.assertEqual(expanded["ticket_size"], 16)
+        self.assertEqual(sum(probability.Fraction(row["numerator"], row["denominator"]) for row in expanded["distribution"]), probability.Fraction(1, 1))
+        self.assertTrue(all(row["numerator"] == 0 for row in expanded["distribution"][:6]))
+        self.assertAlmostEqual(expanded["expected_hits_exact"]["value"], 9.6)
+        self.assertEqual(expanded["probability_of_full_match_exact"], {
+            "numerator": probability.Fraction(16, 3_268_760).numerator,
+            "denominator": probability.Fraction(16, 3_268_760).denominator,
+        })
+        self.assertEqual(
+            probability.Fraction(expanded["distribution"][-1]["numerator"], expanded["distribution"][-1]["denominator"]),
+            probability.Fraction(16, 3_268_760),
+        )
+        with self.assertRaises(ValueError):
+            probability.exact_hit_distribution(domain.resolve_game("LOTOFACIL"), ticket_size=14)
+        cli_output = io.StringIO()
+        with contextlib.redirect_stdout(cli_output):
+            self.assertEqual(main(["--mode", "odds", "--game", "LOTOFACIL", "--ticket-size", "16"]), 0)
+        self.assertEqual(json.loads(cli_output.getvalue())["ticket_size"], 16)
         self.assertEqual(probability.probability_at_least(domain.resolve_game("LOTOFACIL"), 0), 1.0)
         self.assertEqual(probability.probability_at_least(domain.resolve_game("LOTOFACIL"), 1), 1.0)
 

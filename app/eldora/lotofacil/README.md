@@ -29,7 +29,7 @@ O arquivo deve ser JSON/CSV local, conter concurso, data e dezenas em campos nom
 - Teste de entropia de permutacao observado contra sequencias completas simuladas pelas regras uniformes dos jogos.
 - Seis baselines: uniforme, frequencia historica, recencia exponencial, coocorrencia gulosa, frequencia suavizada Beta-Binomial e transicao Markov de presenca de primeira ordem.
 - Atualizacao incremental do posterior Beta-Binomial, com verificacao contra o resultado em lote.
-- Odds exatas por distribuicao hipergeometrica; combinacoes observadas de pares a senas; bateria Monte Carlo com correcao BH.
+- Odds exatas por distribuicao hipergeometrica para apostas simples e selecoes com dezenas adicionais; combinacoes observadas de pares a senas; bateria Monte Carlo com correcao BH.
 - Walk-forward cronologico com informacao passada, baseline uniforme nos mesmos concursos, histograma de acertos e testes exploratorios.
 - Protocolo congelado por hash, relatorio JSON atomico, ledger JSONL com hash encadeado e persistencia SQLite local por SHA-256.
 - Leaderboard exploratorio com regra de ordenacao explicita, correcao BH no conjunto corrente e nenhum modelo promovido automaticamente.

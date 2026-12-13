@@ -30,6 +30,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--objective", choices=("number_coverage", "pair_coverage"), default="pair_coverage")
     parser.add_argument("--order", type=int, help="Subset size for cooccurrence mode, from 2 through draw size")
     parser.add_argument("--top-k", type=int, default=100, help="Number of observed subsets to report")
+    parser.add_argument("--ticket-size", type=int, help="Number of selections for the exact odds calculation; defaults to the draw size")
     parser.add_argument("--output", help="Optional JSON report path; otherwise writes JSON to stdout")
     args = parser.parse_args(argv)
     engine = EldoraResearchEngine()
@@ -43,7 +44,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.mode == "odds":
             if not args.game:
                 parser.error("--game is required for odds")
-            result = exact_hit_distribution(resolve_game(args.game))
+            result = exact_hit_distribution(resolve_game(args.game), ticket_size=args.ticket_size)
         elif args.mode == "certify":
             result = run_technical_certification(args.output)
         elif args.mode == "hypotheses":
@@ -99,3 +100,4 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

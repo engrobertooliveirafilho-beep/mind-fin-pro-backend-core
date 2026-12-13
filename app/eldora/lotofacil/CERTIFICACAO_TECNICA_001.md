@@ -9,7 +9,7 @@
 - 28 testes funcionais passaram com fixtures sinteticas.
 - 116 dos 474 requisitos tem ligacao direta a testes tecnicos; os hashes do codigo estao no JSON.
 - 120 requisitos tem caminho de codigo: 116 cobertos por testes sinteticos e 4 sem teste ligado; 9 estao parciais; 345 nao foram implementados nesta fundacao.
-- Foram exercitados ingestao/validacao JSON e CSV, estatistica descritiva, metricas de acerto, entropias e informacao, simulacao de entropia sob o sorteio uniforme, detector de ponto de mudanca, posterior Bayesiano incremental, odds, Monte Carlo, walk-forward, seis baselines, leaderboard sem promocao, ledger e SQLite.
+- Foram exercitados ingestao/validacao JSON e CSV, estatistica descritiva, metricas de acerto, entropias e informacao, simulacao de entropia sob o sorteio uniforme, detector de ponto de mudanca, posterior Bayesiano incremental, odds exatas para bilhetes simples e expandidos, Monte Carlo, walk-forward, seis baselines, leaderboard sem promocao, ledger e SQLite.
 
 ## Limites
 
