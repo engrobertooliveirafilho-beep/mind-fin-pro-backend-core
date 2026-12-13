@@ -17,12 +17,13 @@ IMPLEMENTED_EXPERIMENTAL = frozenset({
     1, 2, 11, 12, 13, 14, 15, 16, 17, 20, 22, 23, 24,
     27, 28, 29, 30, 31, 32, 34, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46,
     50, 51, 52, 54, 55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 72, 73, 74, 75, 76,
-    77, 93, 94, 116, 117, 118, 120, 121, 125, 126, 165, 167, 168, 169, 170, 171, 172, 173,
+    77, 91, 93, 94, 108, 109, 110, 111, 114, 116, 117, 118, 120, 121, 125, 126,
+    165, 167, 168, 169, 170, 171, 172, 173, 193, 197,
     254, 255, 256, 260, 265, 266, 270, 271, 281, 293, 294, 300, 304, 306, 307,
 })
 
 PARTIAL_EXPERIMENTAL = frozenset({
-    9, 10, 43, 53, 91, 119, 259, 273, 274, 279,
+    9, 10, 43, 53, 119, 259, 273, 274, 279,
 })
 
 # Direct test-to-requirement links. These certify exercised software behavior
@@ -81,8 +82,14 @@ TECHNICAL_TEST_EVIDENCE = {
     75: "AnalysisAndModelCertification.test_portfolio_optimizer_selects_unique_candidates_and_disclaims_edge",
     76: "AnalysisAndModelCertification.test_portfolio_optimizer_selects_unique_candidates_and_disclaims_edge",
     77: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    91: "AnalysisAndModelCertification.test_bayesian_and_markov_baselines_are_smoothed_and_valid",
     93: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
     94: "AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes",
+    108: "AnalysisAndModelCertification.test_bayesian_and_markov_baselines_are_smoothed_and_valid",
+    109: "AnalysisAndModelCertification.test_bayesian_and_markov_baselines_are_smoothed_and_valid",
+    110: "AnalysisAndModelCertification.test_bayesian_and_markov_baselines_are_smoothed_and_valid",
+    111: "AnalysisAndModelCertification.test_bayesian_and_markov_baselines_are_smoothed_and_valid",
+    114: "EvaluationAndGovernanceCertification.test_end_to_end_model_comparison_freezes_protocol_and_stores_result",
     116: "EvaluationAndGovernanceCertification.test_marginal_monte_carlo_is_reproducible_and_exploratory",
     120: "AnalysisAndModelCertification.test_all_registered_baselines_return_valid_tickets",
     121: "AnalysisAndModelCertification.test_all_registered_baselines_return_valid_tickets",
@@ -96,6 +103,8 @@ TECHNICAL_TEST_EVIDENCE = {
     171: "EvaluationAndGovernanceCertification.test_joint_null_battery_is_reproducible_adjusts_family_and_fails_closed",
     172: "EvaluationAndGovernanceCertification.test_joint_null_battery_is_reproducible_adjusts_family_and_fails_closed",
     173: "EvaluationAndGovernanceCertification.test_joint_null_battery_is_reproducible_adjusts_family_and_fails_closed",
+    193: "AnalysisAndModelCertification.test_bayesian_and_markov_baselines_are_smoothed_and_valid",
+    197: "AnalysisAndModelCertification.test_bayesian_and_markov_baselines_are_smoothed_and_valid",
     254: "EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram",
     255: "EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram",
     256: "EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram",
@@ -187,3 +196,4 @@ def capability_statuses(path: str | Path = CATALOG_PATH) -> dict[str, object]:
         "technical_certificate_scope": "synthetic_fixture_software_contracts_only",
         "items": result,
     }
+

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Sequence
+from math import isfinite
 from random import Random
 from typing import Callable
 
@@ -81,6 +82,120 @@ def cooccurrence_greedy(spec: GameSpec, pair_weight: float = 0.25) -> Predictor:
     return predict
 
 
+def beta_binomial_inclusion_posterior(
+    spec: GameSpec,
+    history: Sequence[DrawRecord],
+    prior_strength: float = 20.0,
+) -> list[dict[str, float | int]]:
+    """Estimate each number's marginal inclusion probability with a Beta prior.
+
+    The prior mean is the game's uniform inclusion rate. This is a marginal
+    approximation: per-number posteriors are dependent because each draw has
+    a fixed number of selections. It is therefore a ranking baseline, not a
+    joint probability distribution over tickets.
+    """
+    if isinstance(prior_strength, bool) or not isinstance(prior_strength, (int, float)) or not isfinite(prior_strength) or prior_strength <= 0:
+        raise ValueError("prior_strength_must_be_a_positive_finite_number")
+    if not history:
+        raise ValueError("history_required")
+    prior_mean = spec.draw_size / spec.pool_size
+    alpha_prior = prior_mean * float(prior_strength)
+    beta_prior = (1.0 - prior_mean) * float(prior_strength)
+    counts = Counter(number for row in history for number in row.numbers)
+    trials = len(history)
+    result = []
+    for number in range(1, spec.pool_size + 1):
+        alpha = alpha_prior + counts[number]
+        beta = beta_prior + trials - counts[number]
+        total = alpha + beta
+        result.append({
+            "number": number,
+            "observed_inclusions": counts[number],
+            "draws_observed": trials,
+            "posterior_alpha": alpha,
+            "posterior_beta": beta,
+            "posterior_mean_inclusion_probability": alpha / total,
+            "posterior_variance": alpha * beta / (total * total * (total + 1.0)),
+            "prior_mean_inclusion_probability": prior_mean,
+        })
+    return result
+
+
+def _validate_prior_strength(prior_strength: float) -> None:
+    if isinstance(prior_strength, bool) or not isinstance(prior_strength, (int, float)) or not isfinite(prior_strength) or prior_strength <= 0:
+        raise ValueError("prior_strength_must_be_a_positive_finite_number")
+
+
+def bayesian_smoothed_frequency(spec: GameSpec, prior_strength: float = 20.0) -> Predictor:
+    """Rank numbers by Beta-Binomial posterior mean under a uniform prior."""
+    _validate_prior_strength(prior_strength)
+    def predict(history: Sequence[DrawRecord]) -> tuple[int, ...]:
+        rows = beta_binomial_inclusion_posterior(spec, history, prior_strength)
+        ranked = sorted(rows, key=lambda row: (-float(row["posterior_mean_inclusion_probability"]), int(row["number"])))
+        return tuple(sorted(int(row["number"]) for row in ranked[:spec.draw_size]))
+    return predict
+
+
+def markov_presence_probabilities(
+    spec: GameSpec,
+    history: Sequence[DrawRecord],
+    prior_strength: float = 20.0,
+) -> list[dict[str, float | int | bool]]:
+    """Estimate next-draw inclusion conditional on each number's last state.
+
+    This is a first-order binary-presence Markov baseline with Beta smoothing.
+    It uses only adjacent transitions inside the supplied history; it is not a
+    hidden-state or regime model.
+    """
+    _validate_prior_strength(prior_strength)
+    if not history:
+        raise ValueError("history_required")
+    prior_mean = spec.draw_size / spec.pool_size
+    alpha_prior = prior_mean * float(prior_strength)
+    beta_prior = (1.0 - prior_mean) * float(prior_strength)
+    present_successes = [0] * (spec.pool_size + 1)
+    present_trials = [0] * (spec.pool_size + 1)
+    absent_successes = [0] * (spec.pool_size + 1)
+    absent_trials = [0] * (spec.pool_size + 1)
+    for previous, current in zip(history, history[1:]):
+        previous_set = set(previous.numbers)
+        current_set = set(current.numbers)
+        for number in range(1, spec.pool_size + 1):
+            if number in previous_set:
+                present_trials[number] += 1
+                present_successes[number] += number in current_set
+            else:
+                absent_trials[number] += 1
+                absent_successes[number] += number in current_set
+    last_set = set(history[-1].numbers)
+    result = []
+    for number in range(1, spec.pool_size + 1):
+        was_present = number in last_set
+        trials = present_trials[number] if was_present else absent_trials[number]
+        successes = present_successes[number] if was_present else absent_successes[number]
+        alpha = alpha_prior + successes
+        beta = beta_prior + trials - successes
+        result.append({
+            "number": number,
+            "last_state_present": was_present,
+            "transition_trials_for_last_state": trials,
+            "transition_successes": successes,
+            "posterior_next_inclusion_probability": alpha / (alpha + beta),
+            "prior_mean_inclusion_probability": prior_mean,
+        })
+    return result
+
+
+def markov_presence_one_step(spec: GameSpec, prior_strength: float = 20.0) -> Predictor:
+    """Rank numbers by smoothed P(present next | present/absent now)."""
+    _validate_prior_strength(prior_strength)
+    def predict(history: Sequence[DrawRecord]) -> tuple[int, ...]:
+        rows = markov_presence_probabilities(spec, history, prior_strength)
+        ranked = sorted(rows, key=lambda row: (-float(row["posterior_next_inclusion_probability"]), int(row["number"])))
+        return tuple(sorted(int(row["number"]) for row in ranked[:spec.draw_size]))
+    return predict
+
+
 def model_registry(spec: GameSpec, *, random_seed: int = 20261212) -> dict[str, Predictor]:
     """Return explicit implemented baselines; unspecified historical methods are omitted."""
     return {
@@ -90,6 +205,8 @@ def model_registry(spec: GameSpec, *, random_seed: int = 20261212) -> dict[str, 
         "historical_frequency": historical_frequency(spec),
         "recency_weighted_100": recency_weighted(spec, half_life_draws=100),
         "cooccurrence_greedy_025": cooccurrence_greedy(spec, pair_weight=0.25),
+        "bayesian_smoothed_frequency_beta20": bayesian_smoothed_frequency(spec, prior_strength=20.0),
+        "markov_presence_beta20": markov_presence_one_step(spec, prior_strength=20.0),
     }
 
 
@@ -100,3 +217,4 @@ def validate_prediction(spec: GameSpec, values: Sequence[object]) -> tuple[int, 
 def unavailable_historical_method(name: str) -> None:
     """Fail closed when a dossier names a method without a complete formula/contract."""
     raise NotImplementedError(f"method_definition_not_certified:{name}")
+

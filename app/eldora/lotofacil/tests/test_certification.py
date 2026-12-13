@@ -172,6 +172,24 @@ class AnalysisAndModelCertification(unittest.TestCase):
         second = models.random_uniform(spec, seed=87)
         self.assertEqual(first(history), second(history))
 
+    def test_bayesian_and_markov_baselines_are_smoothed_and_valid(self) -> None:
+        spec = domain.resolve_game("LOTOFACIL")
+        history = lotofacil_records(6)
+        posterior = models.beta_binomial_inclusion_posterior(spec, history, prior_strength=20)
+        self.assertEqual(len(posterior), 25)
+        self.assertLess(posterior[0]["posterior_mean_inclusion_probability"], posterior[5]["posterior_mean_inclusion_probability"])
+        self.assertGreater(posterior[0]["posterior_variance"], 0.0)
+        transitions = models.markov_presence_probabilities(spec, history, prior_strength=20)
+        self.assertEqual(len(transitions), 25)
+        self.assertTrue(all(0.0 <= row["posterior_next_inclusion_probability"] <= 1.0 for row in transitions))
+        for predictor in (
+            models.bayesian_smoothed_frequency(spec, 20),
+            models.markov_presence_one_step(spec, 20),
+        ):
+            self.assertEqual(len(domain.normalize_numbers(spec, predictor(history))), 15)
+        with self.assertRaises(ValueError):
+            models.bayesian_smoothed_frequency(spec, 0)
+
     def test_portfolio_optimizer_selects_unique_candidates_and_disclaims_edge(self) -> None:
         spec = domain.resolve_game("LOTOFACIL")
         candidates = [row.numbers for row in lotofacil_records(4)]
@@ -332,8 +350,8 @@ class EvaluationAndGovernanceCertification(unittest.TestCase):
                 seed=33, ledger_path=root / "runs.jsonl", storage_path=root / "research.sqlite",
             )
             self.assertEqual(result["run_state"], "EXPLORATORY_ONLY")
-            self.assertEqual(len(result["protocols_frozen_before_scoring"]), 4)
-            self.assertEqual(len(result["model_results"]), 4)
+            self.assertEqual(len(result["protocols_frozen_before_scoring"]), 6)
+            self.assertEqual(len(result["model_results"]), 6)
             self.assertTrue(all(not row["confirmatory_holdout_selected"] for row in result["model_results"]))
             self.assertEqual(ledger.verify_ledger(root / "runs.jsonl")["events"], 1)
             self.assertEqual(len(storage.EldoraStore(root / "research.sqlite").list_experiments()), 1)
@@ -369,3 +387,4 @@ class CapabilityBoundaryCertification(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

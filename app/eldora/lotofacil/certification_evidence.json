@@ -1,5 +1,5 @@
 {
-  "created_at_utc": "2026-12-13T01:11:21.414088+00:00",
+  "created_at_utc": "2026-12-13T01:20:47.423881+00:00",
   "limitations": {
     "all_474_capabilities_certified": false,
     "independent_replication_complete": false,
@@ -18,7 +18,7 @@
     "__main__.py": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
     "agents.py": "c9b7c9f82049745d63e5afe382fe05ea1f33268fb64dc764faba264ceac43060",
     "analytics.py": "cf037e566b4dc04ce4163f09491fa640be33f18fc694e156f1197e7f43fb59b9",
-    "capabilities.py": "d41f7ba014fb803e4965902b476044177841aa2b582ae8ccd6fb54ca0d5cbb72",
+    "capabilities.py": "31ce481bd83e84a897b23fe66ce8fa04c13ac16e6f9ef3ad28314367c997117f",
     "capabilities_474.json": "485b0bb356e8fc168d3b635d0dcd73b65e8c159cf9edc6a6cafc104401340740",
     "certification.py": "d2899fcef74292bae6e23b6f07efef606782c4d23c4db2163d6c00cb6b1b34c2",
     "cli.py": "f1b7d09ba2d49d520b3131ca0b7cf1b22845a1d3dfa7ece844d8776d38cf4f77",
@@ -28,7 +28,7 @@
     "evaluation.py": "31558bb07606e8398ac50f7a39ee4860787d3802b1d5480172f4c8f56a564726",
     "hypotheses.py": "c4f06ea9f206747ae6cf568c98b22a69434be5ce56dda9d5191aa1e962ed738f",
     "ledger.py": "1f5ef5c1e3a1a6de91930ce3670cca726e2d3f22f279288949ed06751c2a6990",
-    "models.py": "7be96126873811f9c3a21ce1d7b932552af9c10fc26d9e9eb297128c09df9c51",
+    "models.py": "fb472ae5045f275d63339c3815c6a8d22bb080b231486ab803d3e8caabbb5c9a",
     "portfolio.py": "1faa83d1bba163d3d40f5c145a1e9f6598d951860bd73f8df6a977e865939095",
     "probability.py": "ee0e5c20876940073266ee9c672ea3c36fa310784df32eb17de5b8e651a595d2",
     "protocol.py": "f795562038ba1dd9fad397f90cc889aa0411ce56170bc210807a4d21b87bb98e",
@@ -38,10 +38,10 @@
     "scientific_core.py": "af59c16bc67f59375531a6bd874678fca2f5de1a0d25032ff1c62a63a3ccbc2d",
     "service.py": "782286df294a79d17262956173dc27fe9d7ae1a71ca9a61a12f255a20904c0de",
     "storage.py": "4ea3442de3ed79b8964b8cbdb3685422a57cbe4f7450f4eb4fc96f569961ff7c",
-    "tests/test_certification.py": "920c46ab512c77a69e6cfd49d51aa62222e33d7976f070007d06f3f1f2d7df25"
+    "tests/test_certification.py": "ecbf64effb376929f294b85886d4323732d04d15a543eb0f62cf24e89b719a10"
   },
   "state": "PASS_SYNTHETIC_TECHNICAL_CONTRACTS",
-  "technical_tested_requirement_count": 82,
+  "technical_tested_requirement_count": 90,
   "technical_tested_requirement_ids": [
     1,
     2,
@@ -95,8 +95,14 @@
     75,
     76,
     77,
+    91,
     93,
     94,
+    108,
+    109,
+    110,
+    111,
+    114,
     116,
     120,
     121,
@@ -110,6 +116,8 @@
     171,
     172,
     173,
+    193,
+    197,
     254,
     255,
     256,
@@ -127,6 +135,7 @@
     307
   ],
   "test_command": "python -m unittest discover -s <package>/tests -p test_certification.py -v",
-  "test_output": "test_all_registered_baselines_return_valid_tickets (test_certification.AnalysisAndModelCertification.test_all_registered_baselines_return_valid_tickets) ... ok\ntest_descriptive_statistics_have_expected_shapes (test_certification.AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes) ... ok\ntest_exact_uniform_hit_odds_match_combinatorial_rules (test_certification.AnalysisAndModelCertification.test_exact_uniform_hit_odds_match_combinatorial_rules) ... ok\ntest_general_cooccurrence_counter_supports_pairs_through_senas (test_certification.AnalysisAndModelCertification.test_general_cooccurrence_counter_supports_pairs_through_senas) ... ok\ntest_portfolio_optimizer_selects_unique_candidates_and_disclaims_edge (test_certification.AnalysisAndModelCertification.test_portfolio_optimizer_selects_unique_candidates_and_disclaims_edge) ... ok\ntest_catalog_has_all_requirements_but_does_not_claim_edge (test_certification.CapabilityBoundaryCertification.test_catalog_has_all_requirements_but_does_not_claim_edge) ... ok\ntest_quantum_is_explicitly_disabled_and_cli_health_runs (test_certification.CapabilityBoundaryCertification.test_quantum_is_explicitly_disabled_and_cli_health_runs) ... ok\ntest_csv_ingestion_and_duplicate_contest_rejection (test_certification.DatasetCertification.test_csv_ingestion_and_duplicate_contest_rejection) ... ok\ntest_json_ingestion_validation_and_sha256 (test_certification.DatasetCertification.test_json_ingestion_validation_and_sha256) ... ok\ntest_sqlite_persists_content_addressed_dataset_and_experiment_history (test_certification.DatasetCertification.test_sqlite_persists_content_addressed_dataset_and_experiment_history) ... ok\ntest_blocks_powerball_without_certified_rules (test_certification.DomainCertification.test_blocks_powerball_without_certified_rules) ... ok\ntest_validates_both_supported_game_rules (test_certification.DomainCertification.test_validates_both_supported_game_rules) ... ok\ntest_validates_sequence_range_duplicates_normalization_and_gaps (test_certification.DomainCertification.test_validates_sequence_range_duplicates_normalization_and_gaps) ... ok\ntest_bh_adjustment_is_monotone_and_protocol_hash_is_stable (test_certification.EvaluationAndGovernanceCertification.test_bh_adjustment_is_monotone_and_protocol_hash_is_stable) ... ok\ntest_end_to_end_hypothesis_run_loads_data_and_appends_ledger (test_certification.EvaluationAndGovernanceCertification.test_end_to_end_hypothesis_run_loads_data_and_appends_ledger) ... ok\ntest_end_to_end_model_comparison_freezes_protocol_and_stores_result (test_certification.EvaluationAndGovernanceCertification.test_end_to_end_model_comparison_freezes_protocol_and_stores_result) ... ok\ntest_hash_chain_detects_tampering (test_certification.EvaluationAndGovernanceCertification.test_hash_chain_detects_tampering) ... ok\ntest_hypothesis_proposals_are_contract_only (test_certification.EvaluationAndGovernanceCertification.test_hypothesis_proposals_are_contract_only) ... ok\ntest_joint_null_battery_is_reproducible_adjusts_family_and_fails_closed (test_certification.EvaluationAndGovernanceCertification.test_joint_null_battery_is_reproducible_adjusts_family_and_fails_closed) ... ok\ntest_marginal_monte_carlo_is_reproducible_and_exploratory (test_certification.EvaluationAndGovernanceCertification.test_marginal_monte_carlo_is_reproducible_and_exploratory) ... ok\ntest_megasena_hit_distribution_has_bins_zero_through_six (test_certification.EvaluationAndGovernanceCertification.test_megasena_hit_distribution_has_bins_zero_through_six) ... ok\ntest_walk_forward_only_exposes_past_and_emits_full_hit_histogram (test_certification.EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram) ... ok\n\n----------------------------------------------------------------------\nRan 22 tests in 0.550s\n\nOK\n",
-  "tests_run": 22
+  "test_output": "test_all_registered_baselines_return_valid_tickets (test_certification.AnalysisAndModelCertification.test_all_registered_baselines_return_valid_tickets) ... ok\ntest_bayesian_and_markov_baselines_are_smoothed_and_valid (test_certification.AnalysisAndModelCertification.test_bayesian_and_markov_baselines_are_smoothed_and_valid) ... ok\ntest_descriptive_statistics_have_expected_shapes (test_certification.AnalysisAndModelCertification.test_descriptive_statistics_have_expected_shapes) ... ok\ntest_exact_uniform_hit_odds_match_combinatorial_rules (test_certification.AnalysisAndModelCertification.test_exact_uniform_hit_odds_match_combinatorial_rules) ... ok\ntest_general_cooccurrence_counter_supports_pairs_through_senas (test_certification.AnalysisAndModelCertification.test_general_cooccurrence_counter_supports_pairs_through_senas) ... ok\ntest_portfolio_optimizer_selects_unique_candidates_and_disclaims_edge (test_certification.AnalysisAndModelCertification.test_portfolio_optimizer_selects_unique_candidates_and_disclaims_edge) ... ok\ntest_catalog_has_all_requirements_but_does_not_claim_edge (test_certification.CapabilityBoundaryCertification.test_catalog_has_all_requirements_but_does_not_claim_edge) ... ok\ntest_quantum_is_explicitly_disabled_and_cli_health_runs (test_certification.CapabilityBoundaryCertification.test_quantum_is_explicitly_disabled_and_cli_health_runs) ... ok\ntest_csv_ingestion_and_duplicate_contest_rejection (test_certification.DatasetCertification.test_csv_ingestion_and_duplicate_contest_rejection) ... ok\ntest_json_ingestion_validation_and_sha256 (test_certification.DatasetCertification.test_json_ingestion_validation_and_sha256) ... ok\ntest_sqlite_persists_content_addressed_dataset_and_experiment_history (test_certification.DatasetCertification.test_sqlite_persists_content_addressed_dataset_and_experiment_history) ... ok\ntest_blocks_powerball_without_certified_rules (test_certification.DomainCertification.test_blocks_powerball_without_certified_rules) ... ok\ntest_validates_both_supported_game_rules (test_certification.DomainCertification.test_validates_both_supported_game_rules) ... ok\ntest_validates_sequence_range_duplicates_normalization_and_gaps (test_certification.DomainCertification.test_validates_sequence_range_duplicates_normalization_and_gaps) ... ok\ntest_bh_adjustment_is_monotone_and_protocol_hash_is_stable (test_certification.EvaluationAndGovernanceCertification.test_bh_adjustment_is_monotone_and_protocol_hash_is_stable) ... ok\ntest_end_to_end_hypothesis_run_loads_data_and_appends_ledger (test_certification.EvaluationAndGovernanceCertification.test_end_to_end_hypothesis_run_loads_data_and_appends_ledger) ... ok\ntest_end_to_end_model_comparison_freezes_protocol_and_stores_result (test_certification.EvaluationAndGovernanceCertification.test_end_to_end_model_comparison_freezes_protocol_and_stores_result) ... ok\ntest_hash_chain_detects_tampering (test_certification.EvaluationAndGovernanceCertification.test_hash_chain_detects_tampering) ... ok\ntest_hypothesis_proposals_are_contract_only (test_certification.EvaluationAndGovernanceCertification.test_hypothesis_proposals_are_contract_only) ... ok\ntest_joint_null_battery_is_reproducible_adjusts_family_and_fails_closed (test_certification.EvaluationAndGovernanceCertification.test_joint_null_battery_is_reproducible_adjusts_family_and_fails_closed) ... ok\ntest_marginal_monte_carlo_is_reproducible_and_exploratory (test_certification.EvaluationAndGovernanceCertification.test_marginal_monte_carlo_is_reproducible_and_exploratory) ... ok\ntest_megasena_hit_distribution_has_bins_zero_through_six (test_certification.EvaluationAndGovernanceCertification.test_megasena_hit_distribution_has_bins_zero_through_six) ... ok\ntest_walk_forward_only_exposes_past_and_emits_full_hit_histogram (test_certification.EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram) ... ok\n\n----------------------------------------------------------------------\nRan 23 tests in 0.542s\n\nOK\n",
+  "tests_run": 23
 }
+
