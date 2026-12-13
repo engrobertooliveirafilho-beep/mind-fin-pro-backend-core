@@ -151,6 +151,22 @@ class EldoraResearchEngine:
         for result, q in zip(results, q_values):
             result["bh_q_value_within_this_run"] = q
             result["interpretation"] = "EXPLORATORY_ONLY; this family does not include undisclosed prior experiments"
+        leaderboard = sorted(
+            results,
+            key=lambda row: (-float(row["model"]["mean_hits"]), str(row["model_name"])),
+        )
+        leaderboard_rows = [
+            {
+                "rank_by_exploratory_mean_hits": rank,
+                "model_name": row["model_name"],
+                "mean_hits": row["model"]["mean_hits"],
+                "median_hits": row["model"]["median_hits"],
+                "monte_carlo_p_value_one_sided": row["paired_comparison"]["monte_carlo_p_value_one_sided"],
+                "bh_q_value_within_this_run": row["bh_q_value_within_this_run"],
+                "result_state": "EXPLORATORY_ONLY_NOT_CHAMPION_PROMOTION",
+            }
+            for rank, row in enumerate(leaderboard, start=1)
+        ]
         result = {
             "schema_version": "eldora-research-run/1",
             "run_state": "EXPLORATORY_ONLY",
@@ -159,6 +175,12 @@ class EldoraResearchEngine:
             "analysis": analyze_dataset(snapshot.spec, snapshot.records),
             "protocols_frozen_before_scoring": protocols,
             "model_results": results,
+            "leaderboard": {
+                "ordering_rule": "descending_mean_hits_then_model_name_ascending",
+                "status": "EXPLORATORY_ONLY_NO_CHAMPION_SELECTED",
+                "promoted_model": None,
+                "rows": leaderboard_rows,
+            },
             "multiplicity": {
                 "method": "Benjamini-Hochberg",
                 "family_size": len(results),
@@ -187,3 +209,4 @@ class EldoraResearchEngine:
             store.store_dataset(snapshot)
             result["storage_event"] = store.store_experiment(result, dataset_sha256=snapshot.sha256)
         return result
+

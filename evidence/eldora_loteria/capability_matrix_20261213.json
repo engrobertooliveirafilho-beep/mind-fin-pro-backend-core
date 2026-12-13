@@ -1,4 +1,4 @@
-Warning: truncated output (original token count: 65098)
+Warning: truncated output (original token count: 65177)
 Total output lines: 6174
 
 {
@@ -1333,7 +1333,7 @@ Total output lines: 6174
     },
     {
       "architecture_layer": "S�ries temporais e regimes",
-      "area": "PROCESSOS…35098 tokens truncated…not_current_proof": true,
+      "area": "PROCESSOS…35177 tokens truncated…not_current_proof": true,
       "historical_status_2026_09_15": "PLANEJADO",
       "id": 361,
       "name": "Mem�ria longitudinal das estrat�gias",
@@ -2815,6 +2815,6 @@ Total output lines: 6174
   "scientific_edge_proven": false,
   "technical_certificate_current": true,
   "technical_certificate_scope": "synthetic_fixture_software_contracts_only",
-  "technical_tested_requirement_count": 108
+  "technical_tested_requirement_count": 111
 }
 

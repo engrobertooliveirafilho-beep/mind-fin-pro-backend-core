@@ -402,6 +402,11 @@ class EvaluationAndGovernanceCertification(unittest.TestCase):
             self.assertEqual(result["run_state"], "EXPLORATORY_ONLY")
             self.assertEqual(len(result["protocols_frozen_before_scoring"]), 6)
             self.assertEqual(len(result["model_results"]), 6)
+            board = result["leaderboard"]
+            self.assertEqual(len(board["rows"]), 6)
+            self.assertEqual([row["rank_by_exploratory_mean_hits"] for row in board["rows"]], list(range(1, 7)))
+            self.assertEqual(board["status"], "EXPLORATORY_ONLY_NO_CHAMPION_SELECTED")
+            self.assertIsNone(board["promoted_model"])
             self.assertTrue(all(not row["confirmatory_holdout_selected"] for row in result["model_results"]))
             self.assertEqual(ledger.verify_ledger(root / "runs.jsonl")["events"], 1)
             self.assertEqual(len(storage.EldoraStore(root / "research.sqlite").list_experiments()), 1)

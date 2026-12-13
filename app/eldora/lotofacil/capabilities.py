@@ -19,6 +19,7 @@ IMPLEMENTED_EXPERIMENTAL = frozenset({
     50, 51, 52, 54, 55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 72, 73, 74, 75, 76,
     77, 78, 79, 80, 81, 83, 84, 85, 86, 91, 93, 94, 108, 109, 110, 111, 112, 114, 116, 117, 118, 120, 121, 125, 126,
     165, 167, 168, 169, 170, 171, 172, 173, 193, 197,
+    313, 314, 319,
     254, 255, 256, 260, 265, 266, 270, 271, 281, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307,
 })
 
@@ -138,6 +139,9 @@ TECHNICAL_TEST_EVIDENCE = {
     305: "EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram",
     306: "EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram",
     307: "EvaluationAndGovernanceCertification.test_walk_forward_only_exposes_past_and_emits_full_hit_histogram",
+    313: "EvaluationAndGovernanceCertification.test_end_to_end_model_comparison_freezes_protocol_and_stores_result",
+    314: "EvaluationAndGovernanceCertification.test_end_to_end_model_comparison_freezes_protocol_and_stores_result",
+    319: "EvaluationAndGovernanceCertification.test_end_to_end_model_comparison_freezes_protocol_and_stores_result",
 }
 
 
