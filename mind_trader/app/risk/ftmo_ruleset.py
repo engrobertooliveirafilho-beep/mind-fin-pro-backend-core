@@ -274,10 +274,10 @@ def audit_rule_application(
                 "symbol_not_restricted": trade["symbol"] not in config["restricted_symbols"],
                 "daily_trades_ok": trade["daily_trades"] < config["max_daily_trades"],
                 "risk_inside_daily_limit": (
-                    abs(trade["daily_pnl"]) + trade["risk_amount"] <= config["max_daily_loss"]
+                    trade["risk_amount"] - trade["daily_pnl"] <= config["max_daily_loss"]
                 ),
                 "risk_inside_total_limit": (
-                    abs(trade["total_pnl"]) + trade["risk_amount"] <= config["max_total_loss"]
+                    trade["risk_amount"] - trade["total_pnl"] <= config["max_total_loss"]
                 ),
                 "has_stop": trade["stop"] > 0,
             })
