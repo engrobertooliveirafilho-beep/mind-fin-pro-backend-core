@@ -1,0 +1,57 @@
+{
+  "schema": "eldora.targeted-validation.v1",
+  "date": "2026-12-16",
+  "requirement": "ET248",
+  "tested_code_commit": "8b0a70901315252d6f37012e5a04499d727e37db",
+  "validated_branch_commit": "5e57218254e9be35c68fc5ac2819fea0b8f02f55",
+  "code_git_blob": "67f4077d0b96819cb6c291816f042364911c6b59",
+  "test_git_blob": "2765d5de6ebf127b90a5c437e7468ae6d84dd5c7",
+  "python": "3.12.7",
+  "pytest": "8.4.2",
+  "scope": "LOCAL_OFFLINE_SYNTHETIC_TARGETED_NO_REPLAY",
+  "snapshot_sources": [
+    {
+      "path": "mind_trader/app/risk/ftmo_ruleset.py",
+      "git_blob": "67f4077d0b96819cb6c291816f042364911c6b59"
+    },
+    {
+      "path": "mind_trader/app/engines/core.py",
+      "git_blob": "ce2f59e9d8d0b3c335d12e174e2823f936382351"
+    },
+    {
+      "path": "mind_trader/tests/test_p846_ftmo_ruleset.py",
+      "git_blob": "1fd9c4431e92cd076f586350a8b36505e116440d"
+    }
+  ],
+  "initial_run": {
+    "exit_code": 1,
+    "counts": [
+      {
+        "tests": "5",
+        "failures": "2",
+        "errors": "0",
+        "skipped": "0"
+      }
+    ],
+    "log_sha256": "92bc6e3fb3f1b68ab87a62b04168969a786283f2729e908ff92d66c3c3255d7d",
+    "junit_sha256": "84818dbf47ab3db83adcc9d008132a7beb2a1263e7b5b0eabf8d58a978eba089"
+  },
+  "certification": "NOT_GRANTED",
+  "production": "BLOCKED",
+  "fixture_adjustment": "Default configuration is unverified; tests now use explicit synthetic verified metadata. Production defaults unchanged.",
+  "final_run": {
+    "exit_code": 0,
+    "counts": [
+      {
+        "tests": "7",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      }
+    ],
+    "log_sha256": "91ce4ea58821ca2c814ab58c962e78bfee3700bd0047288f15919ee1e021bcbc",
+    "junit_sha256": "596db74f11c4e31b365f5492b3054dbcccdacabdc3028c962f4f0319c817c508",
+    "test_blob": "2765d5de6ebf127b90a5c437e7468ae6d84dd5c7"
+  },
+  "local_evidence_directory": "eldora_forensic_audit/et248_signed_pnl_20261216/validation_evidence"
+}
